@@ -1,13 +1,12 @@
 package app.amarnote.core.store
 
 import app.amarnote.core.util.formatTimestamp
-import app.amarnote.core.util.slugify
 import app.amarnote.domain.Note
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /**
- * Markdown rendering shared by GitHub sync and NotesRepository.exportMarkdown.
+ * Markdown rendering for NotesRepository.exportMarkdown (the share sheet).
  *
  * Format: YAML front matter, then one paragraph per speaker segment, "**Speaker 1** [0:03]: text".
  */
@@ -16,15 +15,7 @@ object MarkdownExport {
     const val ASR_MODEL = "parakeet-tdt-0.6b-v3-int8"
     const val DIARIZATION_MODEL = "nemotron-3-diarization-fp16"
 
-    private val DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd")
     private val ISO = DateTimeFormatter.ISO_OFFSET_DATE_TIME
-
-    /** File name for the synced note: "<yyyy-MM-dd>-<slug>-<uid>.md". */
-    fun fileName(note: Note): String {
-        val date = note.createdAt.atZone(ZoneId.systemDefault()).toLocalDate().format(DATE)
-        val slug = slugify(note.title ?: fallbackTitle(note))
-        return "$date-$slug-${note.uid}.md"
-    }
 
     /** Title fallback when the user has not set one: the first six words of the transcript. */
     fun fallbackTitle(note: Note): String {

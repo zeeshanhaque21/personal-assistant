@@ -1,9 +1,7 @@
 package app.amarnote.ui.note
 
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.animateColor
@@ -42,11 +40,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ErrorOutline
@@ -103,7 +99,6 @@ import app.amarnote.domain.Note
 import app.amarnote.domain.NoteStatus
 import app.amarnote.domain.ProcessingProgress
 import app.amarnote.domain.Speaker
-import app.amarnote.domain.SyncState
 import app.amarnote.ui.Format
 import app.amarnote.ui.LocalServices
 import app.amarnote.ui.components.AmarProgressBar
@@ -149,7 +144,6 @@ private sealed interface DetailRow {
     data object Status : DetailRow { override val key = "status" }
     data object TranscriptLabel : DetailRow { override val key = "t-label" }
     data class Turn(val index: Int) : DetailRow { override val key = "turn-$index" }
-    data object SyncCard : DetailRow { override val key = "sync" }
     data object Details : DetailRow { override val key = "details" }
 }
 
@@ -221,7 +215,6 @@ private fun NoteContent(note: Note, progress: ProcessingProgress?) {
                 add(DetailRow.TranscriptLabel)
                 turns.indices.forEach { add(DetailRow.Turn(it)) }
             }
-            if (note.status == NoteStatus.READY) add(DetailRow.SyncCard)
             add(DetailRow.Details)
         }
     }
@@ -295,7 +288,6 @@ private fun NoteContent(note: Note, progress: ProcessingProgress?) {
                             onRename = { sheets.show { RenameSpeakerSheet(note, speaker ?: Speaker(turn.segment.speakerId, "Speaker ${turn.segment.speakerId + 1}"), sheets) } },
                         )
                     }
-                    DetailRow.SyncCard -> SyncCard(note, context)
                     DetailRow.Details -> DetailsFooter(note, onDelete = { sheets.show { DeleteSheet(note, sheets) } })
                 }
             }
@@ -548,69 +540,6 @@ private fun StatusCard(note: Note, progress: ProcessingProgress?, onRetry: () ->
 }
 
 @Composable
-private fun SyncCard(note: Note, context: Context) {
-    val c = AmarTheme.colors
-    val services = LocalServices.current
-    val nav = LocalNavigator.current
-    val messenger = LocalMessenger.current
-    val scope = rememberCoroutineScope()
-    val settings by services.sync.settings.collectAsStateWithLifecycle()
-    var busy by remember { mutableStateOf(false) }
-    val configured = settings.githubRepo != null && settings.tokenConfigured
-    val sync = note.sync
-
-    fun syncNow() {
-        scope.launch {
-            busy = true
-            services.sync.syncNote(note.uid).fold(
-                onSuccess = { messenger.show("Synced to ${settings.githubRepo}") },
-                onFailure = { messenger.show(it.message ?: "Sync failed") },
-            )
-            busy = false
-        }
-    }
-
-    GlassCard(Modifier.fillMaxWidth().padding(top = Space.xs)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.CloudSync, null, tint = if (sync is SyncState.Failed) c.warning else c.info, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.width(Space.s))
-            Text("GitHub sync", style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
-        }
-        Spacer(Modifier.height(Space.xs))
-        val (line, lineColor) = when {
-            !configured -> "Sync is not set up. Notes stay only on this phone." to c.textSecondary
-            sync is SyncState.Synced -> "Synced ${Format.ago(sync.at).lowercase()} to ${settings.githubRepo}/${settings.folder}" to c.textSecondary
-            sync is SyncState.Failed -> sync.message to c.warning
-            sync is SyncState.Pending -> "Waiting to sync." to c.textSecondary
-            else -> "Not synced yet." to c.textSecondary
-        }
-        Text(line, style = MaterialTheme.typography.bodyLarge, color = lineColor)
-        Spacer(Modifier.height(Space.m))
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.xs), verticalAlignment = Alignment.CenterVertically) {
-            if (!configured) {
-                SecondaryButton("Set up sync", onClick = { nav.selectTab(Route.Settings) })
-            } else {
-                SecondaryButton(
-                    if (sync is SyncState.Synced) "Sync again" else if (sync is SyncState.Failed) "Retry" else "Sync now",
-                    onClick = ::syncNow,
-                    loading = busy || sync is SyncState.Pending,
-                )
-                if (sync is SyncState.Synced) {
-                    QuietButton("Open", onClick = {
-                        try {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(sync.url)))
-                        } catch (e: ActivityNotFoundException) {
-                            messenger.show("No app can open this link")
-                        }
-                    })
-                    Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, tint = c.accent, modifier = Modifier.size(16.dp))
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun DetailsFooter(note: Note, onDelete: () -> Unit) {
     val c = AmarTheme.colors
     Column(Modifier.fillMaxWidth().padding(top = Space.s, start = Space.xxs, end = Space.xxs)) {
@@ -713,7 +642,7 @@ private fun MoreSheet(note: Note, sheets: SheetController) {
         app.amarnote.ui.components.ActionRow(Icons.Rounded.IosShare, "Share as Markdown", onClick = {
             sheets.hide()
             shareMarkdown(note, services, context, scope, messenger)
-        }, subtitle = "Same format as the GitHub sync", showChevron = false)
+        }, subtitle = "Transcript with speakers and tags", showChevron = false)
     }
     app.amarnote.ui.components.ActionRow(Icons.Rounded.Refresh, "Reprocess", onClick = {
         sheets.hide()
@@ -844,7 +773,7 @@ private fun TagSheet(note: Note, sheets: SheetController) {
         sheets.hide()
         if (v !in note.tags) scope.launch { services.notes.setTags(note.uid, note.tags + v) }
     }
-    SheetTitle("Add a tag", "Tags become Obsidian tags in the synced Markdown.")
+    SheetTitle("Add a tag", "Tags help you find notes and are included when you share as Markdown.")
     GlassTextField(
         value = tag,
         onValueChange = { tag = it },

@@ -9,17 +9,14 @@ import app.amarnote.core.secret.SecretStore
 import app.amarnote.core.store.DeviceStore
 import app.amarnote.core.store.NoteStore
 import app.amarnote.core.store.SettingsStore
-import app.amarnote.core.sync.SyncRepositoryImpl
 import app.amarnote.core.transfer.PendingScanReceiver
 import app.amarnote.domain.AmarServices
 import app.amarnote.domain.DeviceRepository
 import app.amarnote.domain.ModelRepository
 import app.amarnote.domain.NotesRepository
-import app.amarnote.domain.NoteStatus
 import app.amarnote.domain.ProcessingQueue
 import app.amarnote.domain.ProcessingSettings
 import app.amarnote.domain.SettingsRepository
-import app.amarnote.domain.SyncRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -30,7 +27,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.io.File
 
-/** Settings backed by [SettingsStore]; the sync half is owned by [SyncRepositoryImpl]. */
+/** Settings backed by [SettingsStore]. */
 internal class SettingsRepositoryImpl(private val store: SettingsStore) : SettingsRepository {
     private val _processing = MutableStateFlow(ProcessingSettings(false, false))
     override val processing: StateFlow<ProcessingSettings> = _processing.asStateFlow()
@@ -52,15 +49,12 @@ internal class AmarEngine(
     val notesRepo: NotesRepositoryImpl,
     val deviceRepo: DeviceRepositoryImpl,
     val modelsRepo: ModelRepositoryImpl,
-    val syncRepo: SyncRepositoryImpl,
     val queue: ProcessingQueueImpl,
     val settingsRepo: SettingsRepositoryImpl,
-    private val autoSync: Boolean,
 ) : AmarServices {
     override val notes: NotesRepository = notesRepo
     override val device: DeviceRepository = deviceRepo
     override val models: ModelRepository = modelsRepo
-    override val sync: SyncRepository = syncRepo
     override val processing: ProcessingQueue = queue
     override val settings: SettingsRepository = settingsRepo
 
@@ -71,7 +65,6 @@ internal class AmarEngine(
             queue.start()
             queue.enqueuePending()
             runCatching { modelsRepo.downloadAll() }
-            if (autoSync) runCatching { syncRepo.syncAll() }
         }
         runCatching { PendingScanReceiver.ensureArmed(context) }
     }
@@ -110,6 +103,8 @@ object AmarCore {
         val store = NoteStore(notesDir)
         val settingsStore = SettingsStore(File(files, "settings.json"))
         val secrets = SecretStore(File(files, "secrets"))
+        // Builds before 2026-09-26 stored a GitHub token for note sync; the feature is gone, so drop it.
+        secrets.delete("github_token")
         val deviceStore = DeviceStore(File(files, "device.json"))
 
         // Read persisted settings synchronously so every repository starts with real values.
@@ -117,7 +112,6 @@ object AmarCore {
         val settings = SettingsRepositoryImpl(settingsStore).apply { setInitial(snapshot.processing) }
 
         lateinit var queue: ProcessingQueueImpl
-        lateinit var sync: SyncRepositoryImpl
 
         val notes = NotesRepositoryImpl(
             store = store,
@@ -134,26 +128,7 @@ object AmarCore {
             models = models,
             notes = notes,
             scope = scope,
-            onNoteReady = { note ->
-                if (sync.settings.value.autoSync) runCatching { sync.syncNote(note.uid) }
-            },
         )
-
-        sync = SyncRepositoryImpl(
-            settingsStore = settingsStore,
-            secrets = secrets,
-            noteProvider = { uid -> notes.find(uid) },
-            markSynced = { note, _ -> notes.upsert(note) },
-            readyUids = {
-                notes.current()
-                    .filter { it.status == NoteStatus.READY }
-                    .sortedBy { it.createdAt }
-                    .map { it.uid }
-            },
-            onSettingsChanged = { },
-        )
-        sync.setInitial(snapshot.sync)
-        sync.refreshTokenFlag()
 
         val device = DeviceRepositoryImpl(
             context = app,
@@ -176,10 +151,8 @@ object AmarCore {
             notesRepo = notes,
             deviceRepo = device,
             modelsRepo = models,
-            syncRepo = sync,
             queue = queue,
             settingsRepo = settings,
-            autoSync = snapshot.sync.autoSync,
         )
     }
 }

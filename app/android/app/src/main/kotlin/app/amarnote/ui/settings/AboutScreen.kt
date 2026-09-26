@@ -119,7 +119,7 @@ fun AboutScreen() {
                 }
                 Spacer(Modifier.height(Space.m))
                 Text(
-                    "Recordings are transcribed and labeled on this phone. Nothing is sent to a cloud service. The only network traffic is the optional GitHub sync you set up, plus the one-time model download.",
+                    "Recordings are transcribed and labeled on this phone. Notes are stored only on this phone and nothing is sent to a cloud service. The only internet traffic is the one-time model download.",
                     style = MaterialTheme.typography.bodyLarge,
                     color = c.textPrimary,
                 )

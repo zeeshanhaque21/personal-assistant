@@ -38,7 +38,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Bluetooth
-import androidx.compose.material.icons.rounded.CloudSync
+import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.RecordVoiceOver
@@ -200,7 +200,7 @@ private fun WelcomeStep(onNext: () -> Unit) {
             Spacer(Modifier.height(Space.xl))
             Feature(Icons.Rounded.Lock, "Private by design", "Recording, transcription and speaker labels all happen on devices you own.")
             Feature(Icons.Rounded.RecordVoiceOver, "Knows who said what", "Every line is labeled by speaker, with word-level timing you can tap to replay.")
-            Feature(Icons.Rounded.CloudSync, "Lands in your vault", "Optionally sync Markdown to a GitHub repo you use with Obsidian.")
+            Feature(Icons.Rounded.PhoneAndroid, "Stays on this phone", "Notes are stored only in the app on this phone. Share any note as Markdown when you want to.")
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = Space.gutter, vertical = Space.m)) {
             PrimaryButton("Get started", onClick = onNext, modifier = Modifier.fillMaxWidth())

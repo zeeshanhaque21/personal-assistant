@@ -268,7 +268,6 @@ internal class DeviceRepositoryImpl(
                         status = app.amarnote.domain.NoteStatus.QUEUED,
                         audioPath = target.absolutePath,
                         transcript = null,
-                        sync = app.amarnote.domain.SyncState.Pending,
                         error = null,
                     ),
                     null,

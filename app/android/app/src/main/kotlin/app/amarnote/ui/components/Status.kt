@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -36,12 +35,11 @@ import androidx.compose.ui.unit.dp
 import app.amarnote.domain.Note
 import app.amarnote.domain.NoteStatus
 import app.amarnote.domain.ProcessingStage
-import app.amarnote.domain.SyncState
 import app.amarnote.ui.theme.AmarColors
 import app.amarnote.ui.theme.AmarTheme
 import app.amarnote.ui.theme.speaker
 
-/** What a note card shows: the pipeline status, with READY + synced folded into SYNCED. */
+/** What a note card shows: the pipeline status. */
 enum class DisplayStatus(val label: String, val inProgress: Boolean) {
     ON_DEVICE("On device", false),
     TRANSFERRING("Transferring", true),
@@ -49,7 +47,6 @@ enum class DisplayStatus(val label: String, val inProgress: Boolean) {
     TRANSCRIBING("Transcribing", true),
     LABELING("Labeling speakers", true),
     READY("Ready", false),
-    SYNCED("Synced", false),
     FAILED("Failed", false),
 }
 
@@ -59,7 +56,7 @@ fun Note.displayStatus(): DisplayStatus = when (status) {
     NoteStatus.QUEUED -> DisplayStatus.QUEUED
     NoteStatus.TRANSCRIBING -> DisplayStatus.TRANSCRIBING
     NoteStatus.DIARIZING -> DisplayStatus.LABELING
-    NoteStatus.READY -> if (sync is SyncState.Synced) DisplayStatus.SYNCED else DisplayStatus.READY
+    NoteStatus.READY -> DisplayStatus.READY
     NoteStatus.FAILED -> DisplayStatus.FAILED
 }
 
@@ -68,7 +65,6 @@ fun DisplayStatus.color(c: AmarColors): Color = when (this) {
     DisplayStatus.TRANSFERRING -> c.info
     DisplayStatus.TRANSCRIBING, DisplayStatus.LABELING -> c.accent
     DisplayStatus.READY -> c.success
-    DisplayStatus.SYNCED -> c.info
     DisplayStatus.FAILED -> c.danger
 }
 
@@ -77,7 +73,6 @@ fun ProcessingStage.label(): String = when (this) {
     ProcessingStage.TRANSCRIBE -> "Transcribing"
     ProcessingStage.DIARIZE -> "Labeling speakers"
     ProcessingStage.ALIGN -> "Aligning words"
-    ProcessingStage.SYNC -> "Syncing to GitHub"
 }
 
 @Composable
@@ -96,7 +91,6 @@ fun StatusChip(status: DisplayStatus, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         when (status) {
-            DisplayStatus.SYNCED -> Icon(Icons.Rounded.CloudDone, null, tint = color, modifier = Modifier.size(14.dp))
             DisplayStatus.FAILED -> Icon(Icons.Rounded.ErrorOutline, null, tint = color, modifier = Modifier.size(14.dp))
             else -> StatusDot(color, pulsing = status.inProgress)
         }

@@ -56,17 +56,6 @@ fun sha256Hex(file: File): String {
     return md.digest().joinToString("") { "%02x".format(it) }
 }
 
-/** Slug used in the GitHub markdown file name: lowercase alphanumerics and single dashes. */
-fun slugify(text: String, maxWords: Int = 20): String {
-    val words = text.lowercase()
-        .replace(Regex("[^a-z0-9]+"), " ")
-        .trim()
-        .split(' ')
-        .filter { it.isNotEmpty() }
-        .take(maxWords)
-    val slug = words.joinToString("-")
-    return slug.ifEmpty { "note" }
-}
 
 /** Formats an milliseconds offset as "H:MM:SS" or "M:SS". */
 fun formatTimestamp(ms: Long): String {

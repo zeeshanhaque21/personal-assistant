@@ -9,7 +9,6 @@ import app.amarnote.domain.Note
 import app.amarnote.domain.NoteStatus
 import app.amarnote.domain.Speaker
 import app.amarnote.domain.SpeakerSegment
-import app.amarnote.domain.SyncState
 import app.amarnote.domain.Transcript
 import app.amarnote.domain.Word
 import org.json.JSONArray
@@ -39,7 +38,6 @@ internal object NoteCodec {
         put("status", note.status.name)
         put("audioPath", note.audioPath ?: JSONObject.NULL)
         put("transcript", note.transcript?.let(::transcriptJson) ?: JSONObject.NULL)
-        put("sync", syncJson(note.sync))
         put("error", note.error ?: JSONObject.NULL)
     }
 
@@ -72,14 +70,7 @@ internal object NoteCodec {
         })
     }
 
-    private fun syncJson(s: SyncState): JSONObject = when (s) {
-        is SyncState.Off -> JSONObject().put("state", "off")
-        is SyncState.Pending -> JSONObject().put("state", "pending")
-        is SyncState.Synced -> JSONObject().put("state", "synced")
-            .put("at", s.at.toEpochMilli()).put("url", s.url)
-        is SyncState.Failed -> JSONObject().put("state", "failed").put("message", s.message)
-    }
-
+    /** Reads only known keys, so note.json files written by older builds (with a `sync` object) still load. */
     fun decode(json: JSONObject, fallbackAudio: File): Note {
         val deviceMac = json.getString("deviceMac")
         val uid = json.getString("uid")
@@ -96,7 +87,6 @@ internal object NoteCodec {
             status = runCatching { NoteStatus.valueOf(json.optString("status")) }.getOrDefault(NoteStatus.QUEUED),
             audioPath = audioPath,
             transcript = transcript,
-            sync = syncFrom(json.optJSONObject("sync")),
             error = json.optStringOrNull("error"),
         )
     }
@@ -136,19 +126,6 @@ internal object NoteCodec {
         } ?: emptyList(),
     )
 
-    private fun syncFrom(j: JSONObject?): SyncState {
-        if (j == null) return SyncState.Off
-        return when (j.optString("state")) {
-            "off" -> SyncState.Off
-            "pending" -> SyncState.Pending
-            "synced" -> SyncState.Synced(
-                at = Instant.ofEpochMilli(j.optLong("at", 0L)),
-                url = j.optString("url"),
-            )
-            "failed" -> SyncState.Failed(j.optString("message"))
-            else -> SyncState.Off
-        }
-    }
 }
 
 /** One note's directory: reads and writes note.json, audio.wav and transcript.json. */

@@ -15,7 +15,6 @@ data class Note(
     /** Absolute path of the verified WAV in app storage once transferred, else null. */
     val audioPath: String?,
     val transcript: Transcript?,
-    val sync: SyncState,
     /** Human-readable reason when status is FAILED. */
     val error: String?,
 )
@@ -39,13 +38,6 @@ data class SpeakerSegment(val speakerId: Int, val startMs: Long, val endMs: Long
 
 /** [label] defaults to "Speaker N" and is user-renamable per note. */
 data class Speaker(val id: Int, val label: String)
-
-sealed interface SyncState {
-    data object Off : SyncState
-    data object Pending : SyncState
-    data class Synced(val at: Instant, val url: String) : SyncState
-    data class Failed(val message: String) : SyncState
-}
 
 enum class LinkState { UNPAIRED, SEARCHING, BLE_CONNECTED, TRANSFERRING, IDLE, OFFLINE }
 
@@ -87,19 +79,9 @@ data class ModelStatus(
     val error: String?,
 )
 
-enum class ProcessingStage { TRANSFER, TRANSCRIBE, DIARIZE, ALIGN, SYNC }
+enum class ProcessingStage { TRANSFER, TRANSCRIBE, DIARIZE, ALIGN }
 
 data class ProcessingProgress(val noteUid: String, val stage: ProcessingStage, val fraction: Float?)
-
-data class SyncSettings(
-    /** "owner/name", or null when not configured. */
-    val githubRepo: String?,
-    val branch: String,
-    /** Folder inside the repo, e.g. "VoiceNotes" (an Obsidian vault subfolder). */
-    val folder: String,
-    val tokenConfigured: Boolean,
-    val autoSync: Boolean,
-)
 
 data class ProcessingSettings(
     /** Only process while charging. */

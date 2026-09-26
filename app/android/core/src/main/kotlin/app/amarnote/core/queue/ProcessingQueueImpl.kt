@@ -15,7 +15,6 @@ import app.amarnote.domain.NoteStatus
 import app.amarnote.domain.ProcessingProgress
 import app.amarnote.domain.ProcessingQueue
 import app.amarnote.domain.ProcessingStage
-import app.amarnote.domain.SyncState
 import app.amarnote.domain.Transcript
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,7 +39,6 @@ internal class ProcessingQueueImpl(
     private val models: ModelRepositoryImpl,
     private val notes: NotesRepositoryImpl,
     private val scope: CoroutineScope,
-    private val onNoteReady: suspend (Note) -> Unit,
 ) : ProcessingQueue {
 
     private val _active = MutableStateFlow<ProcessingProgress?>(null)
@@ -138,7 +136,6 @@ internal class ProcessingQueueImpl(
                 status = NoteStatus.READY,
                 transcript = transcript,
                 error = null,
-                sync = if (note.sync is SyncState.Off) SyncState.Off else SyncState.Pending,
             )
             notes.upsert(ready)
             Log.i(
@@ -147,7 +144,6 @@ internal class ProcessingQueueImpl(
                     "asr=${sttResult.decodeMs}ms diar=${diarResult?.diarizeMs ?: 0}ms " +
                     "accel=$accelerator config=${guarded.configLabel} retry=${guarded.retryReason ?: "none"}",
             )
-            onNoteReady(ready)
         } catch (t: Throwable) {
             Log.w(TAG, "processing $uid failed", t)
             fail(note, t.message ?: t.javaClass.simpleName)

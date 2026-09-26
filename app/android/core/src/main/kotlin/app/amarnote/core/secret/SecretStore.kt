@@ -10,8 +10,8 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * Small secret store backed by an Android Keystore AES-GCM key. Used for the device HTTP bearer token and
- * the GitHub token. The ciphertext (nonce || payload) lives in a plain file; the key never leaves the Keystore.
+ * Small secret store backed by an Android Keystore AES-GCM key. Used for the device HTTP bearer token.
+ * The ciphertext (nonce || payload) lives in a plain file; the key never leaves the Keystore.
  */
 internal class SecretStore(private val dir: File) {
 

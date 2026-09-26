@@ -1,6 +1,7 @@
 # Amar Note companion (Android)
 
-Receives voice notes from the Amar Note ESP32-S3 device, transcribes them on the phone (Parakeet v3 int8 via sherpa-onnx, CPU), labels speakers (Nemotron-3-Diarization LiteRT, GPU FP16), and syncs Markdown to GitHub/Obsidian.
+Receives voice notes from the Amar Note ESP32-S3 device, transcribes them on the phone (Parakeet v3 int8 via sherpa-onnx, CPU), labels speakers (Nemotron-3-Diarization LiteRT, GPU FP16), and keeps notes in local app storage on the phone (shareable as Markdown).
+Cloud backup via Google Drive is planned (issue #6); notes are never pushed to a git repository.
 Model choices come from `bench/*/RESULTS.md`; the device link is specified in `docs/PHONE_LINK_PROTOCOL.md`.
 
 ## Modules and ownership
@@ -8,7 +9,7 @@ Model choices come from `bench/*/RESULTS.md`; the device link is specified in `d
 | Module | Owner | Contents |
 |---|---|---|
 | `:domain` | orchestrator (frozen) | `Model.kt`, `Services.kt`: the only interface between UI and engine. Request changes, do not edit. |
-| `:core` | engine agent | BLE, Wi-Fi transfer, storage, model download, transcription, diarization, alignment, GitHub sync. Entry point `AmarCore.create(context)`. |
+| `:core` | engine agent | BLE, Wi-Fi transfer, storage, model download, transcription, diarization, alignment, Markdown export. Entry point `AmarCore.create(context)`. |
 | `:app` | UX agent | Compose UI, theme, navigation, ViewModels, and the `demo` flavor fakes (`app/src/demo`). |
 | `app/src/live/.../ServicesProvider.kt` | orchestrator | One line wiring `AmarCore.create`. |
 

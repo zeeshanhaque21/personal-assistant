@@ -6,9 +6,6 @@ import app.amarnote.domain.SpeakerSegment
 import app.amarnote.domain.Transcript
 import app.amarnote.domain.Word
 
-/** How a demo note's GitHub sync starts out. */
-internal enum class DemoSync { OFF, PENDING, SYNCED, FAILED }
-
 internal data class Script(
     val uid: String,
     val daysAgo: Int,
@@ -19,7 +16,6 @@ internal data class Script(
     val title: String? = null,
     val tags: List<String> = emptyList(),
     val speakerNames: List<String>? = null,
-    val sync: DemoSync = DemoSync.OFF,
     val error: String? = null,
     /** Starting fraction for the note that is mid-transcription at launch. */
     val startFraction: Float = 0f,
@@ -49,14 +45,14 @@ internal val DemoScripts = listOf(
         turns = listOf(0 to "Note to self. The battery estimate on the device is optimistic by about ten percent. Log the voltage under load tomorrow and fit a better curve."),
     ),
     Script(
-        "demo-05", 0, 7, 45, NoteStatus.READY, title = "Morning pages", tags = listOf("journal", "ideas"), sync = DemoSync.SYNCED,
+        "demo-05", 0, 7, 45, NoteStatus.READY, title = "Morning pages", tags = listOf("journal", "ideas"),
         turns = listOf(
             0 to "Slept well for once. Three things for today. Finish the transcript view so the words follow the audio. Call the accountant about the quarterly filing. And go for a proper run, not just a walk. I keep thinking the device should show the first line of the last note on its sleep screen. That would make it feel alive.",
         ),
     ),
     Script(
         "demo-06", 1, 14, 5, NoteStatus.READY, title = "Design review: pairing flow", tags = listOf("work", "design"),
-        speakerNames = listOf("Zee", "Priya", "Marcus"), sync = DemoSync.PENDING,
+        speakerNames = listOf("Zee", "Priya", "Marcus"),
         turns = listOf(
             0 to "Let's start with the pairing screen. The code shows on the device and Android asks for it, so our screen should only explain what is happening.",
             1 to "I like that. Can we show a picture of the device with the code area highlighted? People will look at the phone, not the device.",
@@ -76,7 +72,6 @@ internal val DemoScripts = listOf(
     ),
     Script(
         "demo-08", 3, 20, 15, NoteStatus.READY, tags = listOf("family"), speakerNames = listOf("Me", "Dad"),
-        sync = DemoSync.FAILED,
         turns = listOf(
             1 to "The tomatoes are finally turning red, but the basil got eaten by something again.",
             0 to "Probably slugs. Try crushed eggshells around the base, or a copper strip.",
@@ -86,14 +81,14 @@ internal val DemoScripts = listOf(
         ),
     ),
     Script(
-        "demo-09", 4, 12, 30, NoteStatus.READY, title = "Idea: e-paper sleep screen", tags = listOf("ideas", "amar-note"), sync = DemoSync.SYNCED,
+        "demo-09", 4, 12, 30, NoteStatus.READY, title = "Idea: e-paper sleep screen", tags = listOf("ideas", "amar-note"),
         turns = listOf(
             0 to "What if the sleep screen showed the time of the last recording and how many notes are waiting? Partial refresh once a minute is cheap. It would answer the question, did it actually save, without waking the whole thing up. Keep the font big and the layout calm.",
         ),
     ),
     Script(
         "demo-10", 5, 16, 45, NoteStatus.READY, title = "Interview notes: Sam, backend", tags = listOf("work", "hiring"),
-        speakerNames = listOf("Me", "Sam"), sync = DemoSync.SYNCED,
+        speakerNames = listOf("Me", "Sam"),
         turns = listOf(
             0 to "Tell me about a system you designed that you are proud of.",
             1 to "We rebuilt the ingestion pipeline for sensor data. The old one lost messages under load, so we moved to an append-only log with idempotent consumers.",
@@ -103,13 +98,13 @@ internal val DemoScripts = listOf(
         ),
     ),
     Script(
-        "demo-11", 6, 8, 5, NoteStatus.READY, tags = listOf("health"), sync = DemoSync.SYNCED,
+        "demo-11", 6, 8, 5, NoteStatus.READY, tags = listOf("health"),
         turns = listOf(
             0 to "Run notes. Five kilometers in twenty eight minutes, felt easy until the hill. Left knee was fine this time. Next week, intervals on Tuesday and a longer slow run on Saturday. Drink water before, not during.",
         ),
     ),
     Script(
-        "demo-12", 6, 21, 40, NoteStatus.READY, tags = listOf("reading"), sync = DemoSync.SYNCED,
+        "demo-12", 6, 21, 40, NoteStatus.READY, tags = listOf("reading"),
         turns = listOf(
             0 to "Quote from the book tonight. We are all just walking each other home. I want to remember that one. Also look up the author's other essays, someone mentioned a collection about attention.",
         ),

@@ -12,7 +12,6 @@ interface AmarServices {
     val notes: NotesRepository
     val device: DeviceRepository
     val models: ModelRepository
-    val sync: SyncRepository
     val processing: ProcessingQueue
     val settings: SettingsRepository
 }
@@ -28,7 +27,7 @@ interface NotesRepository {
     suspend fun renameSpeaker(uid: String, speakerId: Int, label: String): Result<Unit>
     suspend fun reprocess(uid: String): Result<Unit>
     suspend fun delete(uid: String, alsoOnDevice: Boolean): Result<Unit>
-    /** Markdown export (same format as the GitHub sync) for the Android share sheet. */
+    /** Markdown export for the Android share sheet. */
     suspend fun exportMarkdown(uid: String): Result<String>
 }
 
@@ -57,20 +56,9 @@ interface ModelRepository {
     suspend fun delete(id: String): Result<Unit>
 }
 
-interface SyncRepository {
-    val settings: StateFlow<SyncSettings>
-    /** A null token keeps the stored one. */
-    suspend fun configure(repo: String, branch: String, folder: String, token: String?, autoSync: Boolean): Result<Unit>
-    /** Checks repo access with the stored token; returns the repo's HTML URL. */
-    suspend fun test(): Result<String>
-    suspend fun syncNote(uid: String): Result<Unit>
-    suspend fun syncAll(): Result<Int>
-    suspend fun clearToken(): Result<Unit>
-}
-
 interface ProcessingQueue {
     val active: StateFlow<ProcessingProgress?>
-    /** Number of notes waiting (transfer, transcription or sync). */
+    /** Number of notes waiting (transfer or transcription). */
     val backlog: StateFlow<Int>
 }
 

@@ -23,9 +23,6 @@ import app.amarnote.domain.ProcessingQueue
 import app.amarnote.domain.ProcessingSettings
 import app.amarnote.domain.ProcessingStage
 import app.amarnote.domain.SettingsRepository
-import app.amarnote.domain.SyncRepository
-import app.amarnote.domain.SyncSettings
-import app.amarnote.domain.SyncState
 import app.amarnote.domain.WifiState
 import java.io.File
 import java.time.Instant
@@ -63,7 +60,6 @@ class DemoServices(private val context: Context) : AmarServices, DebugControls {
     private val liveCounter = AtomicInteger(0)
     private val missingAudio = mutableListOf<Triple<String, File, Timed>>()
 
-    private val syncSettingsFlow = MutableStateFlow(SyncSettings("zee/obsidian-vault", "main", "VoiceNotes", tokenConfigured = true, autoSync = false))
     private val processingSettingsFlow = MutableStateFlow(ProcessingSettings(chargingOnly = false, deleteFromDeviceAfterTransfer = true))
     private val notesFlow = MutableStateFlow(buildNotes())
     private val deviceFlow = MutableStateFlow(if (prefs.getBoolean("paired", false)) pairedDevice() else unpairedDevice())
@@ -275,49 +271,6 @@ class DemoServices(private val context: Context) : AmarServices, DebugControls {
         }
     }
 
-    override val sync: SyncRepository = object : SyncRepository {
-        override val settings: StateFlow<SyncSettings> = syncSettingsFlow.asStateFlow()
-
-        override suspend fun configure(repo: String, branch: String, folder: String, token: String?, autoSync: Boolean): Result<Unit> {
-            delay(400)
-            syncSettingsFlow.update {
-                SyncSettings(repo, branch, folder, tokenConfigured = it.tokenConfigured || !token.isNullOrBlank(), autoSync = autoSync)
-            }
-            return Result.success(Unit)
-        }
-
-        override suspend fun test(): Result<String> {
-            delay(1_300)
-            val s = syncSettingsFlow.value
-            if (s.githubRepo == null) return Result.failure(IllegalStateException("Add a repository first"))
-            if (!s.tokenConfigured) return Result.failure(IllegalStateException("Add a personal access token first"))
-            return Result.success("https://github.com/${s.githubRepo}")
-        }
-
-        override suspend fun syncNote(uid: String): Result<Unit> {
-            val s = syncSettingsFlow.value
-            if (s.githubRepo == null || !s.tokenConfigured) return Result.failure(IllegalStateException("GitHub sync is not set up"))
-            val n = notesFlow.value.firstOrNull { it.uid == uid } ?: return Result.failure(IllegalStateException("Note not found"))
-            if (n.status != NoteStatus.READY) return Result.failure(IllegalStateException("Only ready notes can sync"))
-            edit(uid) { it.copy(sync = SyncState.Pending) }
-            delay(1_800)
-            edit(uid) { it.copy(sync = SyncState.Synced(Instant.now(), noteUrl(it))) }
-            return Result.success(Unit)
-        }
-
-        override suspend fun syncAll(): Result<Int> {
-            val targets = notesFlow.value.filter { it.status == NoteStatus.READY && it.sync !is SyncState.Synced }
-            var count = 0
-            for (n in targets) syncNote(n.uid).onSuccess { count++ }
-            return Result.success(count)
-        }
-
-        override suspend fun clearToken(): Result<Unit> {
-            syncSettingsFlow.update { it.copy(tokenConfigured = false) }
-            return Result.success(Unit)
-        }
-    }
-
     override val processing: ProcessingQueue = object : ProcessingQueue {
         override val active: StateFlow<ProcessingProgress?> = activeFlow.asStateFlow()
         override val backlog: StateFlow<Int> = backlogFlow.asStateFlow()
@@ -403,11 +356,8 @@ class DemoServices(private val context: Context) : AmarServices, DebugControls {
         activeFlow.value = ProcessingProgress(uid, ProcessingStage.ALIGN, null)
         delay(1_200)
         pendingTranscripts.remove(uid)
-        val s = syncSettingsFlow.value
-        val auto = s.autoSync && s.githubRepo != null && s.tokenConfigured
-        edit(uid) { it.copy(status = NoteStatus.READY, transcript = timed.transcript, sync = if (auto) SyncState.Pending else SyncState.Off) }
+        edit(uid) { it.copy(status = NoteStatus.READY, transcript = timed.transcript) }
         activeFlow.value = null
-        if (auto) scope.launch { sync.syncNote(uid) }
     }
 
     private suspend fun runDevice() {
@@ -435,7 +385,7 @@ class DemoServices(private val context: Context) : AmarServices, DebugControls {
         val uid = "live-${System.currentTimeMillis()}"
         val timed = timeScript(turns, null)
         pendingTranscripts[uid] = timed
-        val note = Note(uid, MAC, Instant.now(), timed.durationMs, null, emptyList(), NoteStatus.ON_DEVICE, null, null, SyncState.Off, null)
+        val note = Note(uid, MAC, Instant.now(), timed.durationMs, null, emptyList(), NoteStatus.ON_DEVICE, null, null, null)
         notesFlow.update { listOf(note) + it }
         deviceFlow.update { d -> d.copy(pendingNotes = notesFlow.value.count { it.status == NoteStatus.ON_DEVICE }) }
     }
@@ -487,7 +437,7 @@ class DemoServices(private val context: Context) : AmarServices, DebugControls {
             if (hasAudio && !file.exists()) missingAudio += Triple(s.uid, file, timed)
             if (s.status != NoteStatus.READY) pendingTranscripts[s.uid] = timed
             if (s.startFraction > 0f) startFractions[s.uid] = s.startFraction
-            val base = Note(
+            Note(
                 uid = s.uid,
                 deviceMac = MAC,
                 createdAt = created,
@@ -497,26 +447,9 @@ class DemoServices(private val context: Context) : AmarServices, DebugControls {
                 status = s.status,
                 audioPath = audio,
                 transcript = if (s.status == NoteStatus.READY) timed.transcript else null,
-                sync = SyncState.Off,
                 error = s.error,
             )
-            base.copy(
-                sync = when (s.sync) {
-                    DemoSync.OFF -> SyncState.Off
-                    DemoSync.PENDING -> SyncState.Pending
-                    DemoSync.SYNCED -> SyncState.Synced(created.plusSeconds(90), noteUrl(base))
-                    DemoSync.FAILED -> SyncState.Failed("GitHub rejected the push: the token expired. Add a new token in Settings, then retry.")
-                },
-            )
         }.sortedByDescending { it.createdAt }
-    }
-
-    private fun noteUrl(n: Note): String {
-        val s = syncSettingsFlow.value
-        val date = DateTimeFormatter.ISO_LOCAL_DATE.format(n.createdAt.atZone(zone))
-        val slug = (n.title ?: n.transcript?.text?.split(" ")?.take(6)?.joinToString(" ") ?: n.uid)
-            .lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
-        return "https://github.com/${s.githubRepo}/blob/${s.branch}/${s.folder}/$date-$slug.md"
     }
 
     private fun markdown(n: Note, t: app.amarnote.domain.Transcript): String {

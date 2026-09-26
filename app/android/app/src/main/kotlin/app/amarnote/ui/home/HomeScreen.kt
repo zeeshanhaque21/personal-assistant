@@ -36,7 +36,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FilterListOff
 import androidx.compose.material.icons.rounded.Mic
@@ -84,7 +83,6 @@ import app.amarnote.domain.ModelStatus
 import app.amarnote.domain.Note
 import app.amarnote.domain.NoteStatus
 import app.amarnote.domain.ProcessingProgress
-import app.amarnote.domain.SyncState
 import app.amarnote.ui.Format
 import app.amarnote.ui.LocalServices
 import app.amarnote.ui.components.AmarProgressBar
@@ -178,14 +176,12 @@ private fun Modifier.edgeFade(state: LazyListState, width: androidx.compose.ui.u
 private enum class StatusFilter(val label: String) {
     PROCESSING("In progress"),
     READY("Ready"),
-    SYNCED("Synced"),
     FAILED("Failed"),
     ON_DEVICE("On device");
 
     fun matches(note: Note): Boolean = when (this) {
         PROCESSING -> note.status in setOf(NoteStatus.TRANSFERRING, NoteStatus.QUEUED, NoteStatus.TRANSCRIBING, NoteStatus.DIARIZING)
         READY -> note.displayStatus() == DisplayStatus.READY
-        SYNCED -> note.displayStatus() == DisplayStatus.SYNCED
         FAILED -> note.status == NoteStatus.FAILED
         ON_DEVICE -> note.status == NoteStatus.ON_DEVICE
     }
@@ -224,7 +220,7 @@ fun HomeScreen() {
     val refresh: () -> Unit = {
         if (!refreshing) scope.launch {
             refreshing = true
-            messenger.show(syncEverything(services))
+            messenger.show(pullFromDevice(services))
             refreshing = false
         }
     }
@@ -358,26 +354,13 @@ fun HomeScreen() {
     }
 }
 
-/** Pull from the device, then push to GitHub when sync is configured. Returns a one-line summary. */
-private suspend fun syncEverything(services: AmarServices): String {
-    val device = services.device.state.value
-    val parts = mutableListOf<String>()
-    if (device.link != LinkState.UNPAIRED) {
-        services.device.syncNow().fold(
-            onSuccess = { n -> parts += if (n == 0) "No new notes on the device" else "$n new note${if (n == 1) "" else "s"} from the device" },
-            onFailure = { parts += it.message ?: "Could not reach the device" },
-        )
-    } else {
-        parts += "No Amar Note paired"
-    }
-    val sync = services.sync.settings.value
-    if (sync.githubRepo != null && sync.tokenConfigured) {
-        services.sync.syncAll().fold(
-            onSuccess = { n -> if (n > 0) parts += "$n synced to GitHub" },
-            onFailure = { parts += "GitHub: ${it.message ?: "sync failed"}" },
-        )
-    }
-    return parts.joinToString(". ")
+/** Pull new notes from the device. Returns a one-line summary. */
+private suspend fun pullFromDevice(services: AmarServices): String {
+    if (services.device.state.value.link == LinkState.UNPAIRED) return "No Amar Note paired"
+    return services.device.syncNow().fold(
+        onSuccess = { n -> if (n == 0) "No new notes on the device" else "$n new note${if (n == 1) "" else "s"} from the device" },
+        onFailure = { it.message ?: "Could not reach the device" },
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -638,7 +621,6 @@ private fun NoteCard(note: Note, progress: ProcessingProgress?, onClick: () -> U
             note.cardBody()?.let { add(if (it.length > 160) it.take(160).substringBeforeLast(' ') + "..." else it) }
             note.transcript?.speakers?.takeIf { it.isNotEmpty() }?.let { s -> add(s.joinToString(prefix = "Speakers: ") { it.label }) }
             if (note.tags.isNotEmpty()) add(note.tags.joinToString(prefix = "Tags: "))
-            if (note.sync is SyncState.Failed) add("Sync failed")
         }.joinToString(". ")
     }
     GlassCard(
@@ -686,8 +668,7 @@ private fun NoteCard(note: Note, progress: ProcessingProgress?, onClick: () -> U
             }
         }
         val speakers = note.transcript?.speakers.orEmpty()
-        val syncFailed = note.sync is SyncState.Failed
-        if (speakers.isNotEmpty() || note.tags.isNotEmpty() || syncFailed) {
+        if (speakers.isNotEmpty() || note.tags.isNotEmpty()) {
             Spacer(Modifier.height(Space.s))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(Space.xs),
@@ -714,13 +695,6 @@ private fun NoteCard(note: Note, progress: ProcessingProgress?, onClick: () -> U
                         color = c.accent,
                         modifier = Modifier.clip(CircleShape).background(c.accentSoft).padding(horizontal = 8.dp, vertical = 3.dp),
                     )
-                }
-                if (syncFailed) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.CloudOff, null, tint = c.warning, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Sync failed", style = MaterialTheme.typography.labelMedium, color = c.warning)
-                    }
                 }
             }
         }

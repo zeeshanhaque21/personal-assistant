@@ -12,7 +12,7 @@ Owner: Android engine agent. Evidence paths are relative to the repo root.
 | 5 | Diarization (Nemotron port) | done | `core/src/main/kotlin/app/amarnote/core/diar/`; validation A below |
 | 6 | Alignment | done | `core/src/main/kotlin/app/amarnote/core/align/Aligner.kt` |
 | 7 | Processing queue | done | `core/src/main/kotlin/app/amarnote/core/queue/ProcessingQueueImpl.kt` |
-| 8 | GitHub sync (SyncRepository) | done | `core/src/main/kotlin/app/amarnote/core/sync/SyncRepositoryImpl.kt` |
+| 8 | GitHub sync (SyncRepository) | removed | Decision 2026-09-26: notes stay in local storage; Google Drive later (issue #6). Markdown export kept for sharing. |
 | 9 | Settings persistence | done | `core/src/main/kotlin/app/amarnote/core/store/SettingsStore.kt` |
 | A | Pipeline on Pixel (WER/DER) | done | WER 0.1538 (bar 0.20), DER 0.0134 @ collar 0.25 (bar 0.05); `bench/app-pipeline/latest/pyannote_sample/` |
 | B | Mock device transport | done | full download + ack + range resume + truncated rejection on the wire; `logs/mock_device.log`, `MockDeviceTransportTest` 2/2 passed |
