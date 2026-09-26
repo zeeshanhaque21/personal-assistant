@@ -30,6 +30,22 @@ class DayGroupingTest {
     }
 
     @Test
+    fun unsetDeviceClockGroupsAsUnknownAfterRealDays() {
+        val z = ZoneId.of("America/Los_Angeles")
+        val result = group(
+            z,
+            Item("epoch", Instant.EPOCH),
+            Item("real", at(z, "2026-09-26T03:00:00")),
+        )
+        assertEquals(
+            listOf(LocalDate.of(2026, 9, 26) to listOf("real"), Format.UNKNOWN_DAY to listOf("epoch")),
+            result,
+        )
+        assertEquals("Date unknown", Format.dayLabel(Format.UNKNOWN_DAY))
+        assertEquals("Time unknown", Format.time(Instant.EPOCH))
+    }
+
+    @Test
     fun usesLocalDateNotUtc() {
         // 20:00 in Los Angeles is already the next day in UTC; it must still group under the local day.
         val z = ZoneId.of("America/Los_Angeles")

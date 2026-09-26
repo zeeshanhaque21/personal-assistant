@@ -17,16 +17,25 @@ object Format {
     private val monthDay = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault())
     private val fullDate = DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.getDefault())
 
+    /** Group key for notes recorded before the device clock was set; sorts after every real day. */
+    val UNKNOWN_DAY: LocalDate = LocalDate.MIN
+
+    /** The device reports created = 0 (1970) when its clock was never set; it rejects anything before late 2023. */
+    fun isKnown(instant: Instant): Boolean = instant.epochSecond >= 1_700_000_000L
+
     fun localDate(instant: Instant, zone: ZoneId = this.zone): LocalDate = instant.atZone(zone).toLocalDate()
 
     /**
      * Notes grouped by the calendar day they were recorded on in [zone], newest day first, keeping
-     * the input order within a day. Uses the local wall-clock date, never UTC.
+     * the input order within a day. Uses the local wall-clock date, never UTC. Notes with an unknown
+     * date form a single [UNKNOWN_DAY] group at the end.
      */
     fun <T> groupByDay(items: List<T>, zone: ZoneId = this.zone, instantOf: (T) -> Instant): List<Pair<LocalDate, List<T>>> =
-        items.groupBy { localDate(instantOf(it), zone) }.toList().sortedByDescending { it.first }
+        items.groupBy { instantOf(it).let { at -> if (isKnown(at)) localDate(at, zone) else UNKNOWN_DAY } }
+            .toList().sortedByDescending { it.first }
 
     fun dayLabel(date: LocalDate, today: LocalDate = LocalDate.now(zone)): String {
+        if (date == UNKNOWN_DAY) return "Date unknown"
         val days = ChronoUnit.DAYS.between(date, today)
         return when {
             days == 0L -> "Today"
@@ -36,9 +45,10 @@ object Format {
         }
     }
 
-    fun time(instant: Instant): String = time.format(instant.atZone(zone))
+    fun time(instant: Instant): String = if (isKnown(instant)) time.format(instant.atZone(zone)) else "Time unknown"
 
     fun fullDate(instant: Instant): String {
+        if (!isKnown(instant)) return "Date unknown"
         val date = localDate(instant)
         val today = LocalDate.now(zone)
         val prefix = when (ChronoUnit.DAYS.between(date, today)) {
@@ -99,7 +109,7 @@ fun Note.displayTitle(): String {
         val head = words.take(7).joinToString(" ").trimEnd(',', '.', ';', ':')
         return if (words.size > 7) "$head..." else head
     }
-    return "Voice note at ${Format.time(createdAt)}"
+    return if (Format.isKnown(createdAt)) "Voice note at ${Format.time(createdAt)}" else "Voice note"
 }
 
 fun Note.snippet(): String? = transcript?.text?.trim()?.takeIf { it.isNotEmpty() }

@@ -16,7 +16,7 @@ Changes go through the orchestrator; do not change it unilaterally.
 - At boot the device loads the time from the PCF85063 RTC, which keeps running on the LiPo.
 - If the RTC was never set (or the battery ran flat) and Wi-Fi is configured, the device brings Wi-Fi up once at boot and fetches NTP in the background, then writes the RTC.
 - The phone also sends `set_time` on every connection, which corrects drift and the timezone.
-- Notes recorded before any of these succeed carry `created = 0`; the phone shows them as "Date unknown" and orders them by transfer time.
+- Notes recorded before any of these succeed carry `created = 0`; the phone lists them under "Date unknown" after all dated notes.
 
 ## Recording format
 
