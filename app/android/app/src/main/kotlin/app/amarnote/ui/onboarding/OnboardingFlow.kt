@@ -266,7 +266,8 @@ private fun PairStep(onNext: () -> Unit, onSkip: () -> Unit) {
     val device by services.device.state.collectAsStateWithLifecycle()
     val pairing by services.device.pairing.collectAsStateWithLifecycle()
     // Already paired before this flow started (not just now): say so instead of scanning.
-    val alreadyPaired = device.link != LinkState.UNPAIRED && pairing.step != PairingStep.DONE
+    // SEARCHING comes from this step's own scan, so it does not count as paired.
+    val alreadyPaired = device.link != LinkState.UNPAIRED && device.link != LinkState.SEARCHING && pairing.step != PairingStep.DONE
     StepScaffold(
         title = "Pair your Amar Note",
         body = "Keep it within arm's reach. It shows a code; Android asks you to type it.",

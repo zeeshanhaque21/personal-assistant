@@ -176,7 +176,7 @@ class DemoServices(private val context: Context) : AmarServices, DebugControls {
                 pairingFlow.value = PairingState(PairingStep.CONNECTING, name, null)
                 delay(1_400)
                 if (target?.pairingMode == false) {
-                    pairingFlow.value = PairingState(PairingStep.FAILED, name, "$name is not in pairing mode. Hold its button for 3 seconds until the screen says Pairing, then try again.")
+                    pairingFlow.value = PairingState(PairingStep.FAILED, name, "$name is not in pairing mode. On the device, open Settings > Phone > Pair, then try again.")
                     return@launch
                 }
                 pairingFlow.value = PairingState(PairingStep.AWAITING_PASSKEY, name, null)

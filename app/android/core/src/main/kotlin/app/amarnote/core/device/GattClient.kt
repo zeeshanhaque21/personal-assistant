@@ -64,8 +64,9 @@ internal class GattClient(
     private lateinit var commandChar: BluetoothGattCharacteristic
     private lateinit var responseChar: BluetoothGattCharacteristic
 
+    private val pendingDescriptors = ConcurrentHashMap<UUID, CompletableDeferred<Int>>()
+
     private val ready = CompletableDeferred<Unit>()
-    private val notifications = CompletableDeferred<Unit>()
 
     private val callback = object : BluetoothGattCallback() {
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
@@ -103,15 +104,11 @@ internal class GattClient(
         }
 
         override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {
-            subscribe(g, statusChar)
-            subscribe(g, responseChar)
             ready.complete(Unit)
         }
 
         override fun onDescriptorWrite(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int) {
-            if (d.characteristic.uuid == BleProtocol.RESPONSE && !notifications.isCompleted) {
-                notifications.complete(Unit)
-            }
+            pendingDescriptors.remove(d.characteristic.uuid)?.complete(status)
         }
 
         override fun onCharacteristicRead(
@@ -174,12 +171,13 @@ internal class GattClient(
         }
     }
 
-    suspend fun awaitNotifications(timeoutMs: Long = 5_000L) {
-        try {
-            withTimeout(timeoutMs) { notifications.await() }
-        } catch (_: TimeoutCancellationException) {
-            Log.w(TAG, "notification subscription not confirmed")
-        }
+    /**
+     * Subscribes to Status and Response. Both need an encrypted link, so call this after bonding. Android runs one
+     * GATT operation at a time, so each descriptor write is awaited before the next starts.
+     */
+    suspend fun enableNotifications() {
+        subscribe(statusChar)
+        subscribe(responseChar)
     }
 
     suspend fun readInfo(): Info {
@@ -202,16 +200,17 @@ internal class GattClient(
     }
 
     /** Sends a command and waits for its matching Response notification. */
-    suspend fun command(payload: JSONObject): JSONObject {
+    suspend fun command(payload: JSONObject, timeoutMs: Long = BleProtocol.COMMAND_TIMEOUT_MS): JSONObject {
         val id = commandId.incrementAndGet()
         val body = JSONObject(payload.toString()).put("id", id)
         val deferred = CompletableDeferred<JSONObject>()
         pendingCommands[id] = deferred
         try {
             write(commandChar, body.toString().toByteArray(Charsets.UTF_8))
-            return withTimeout(BleProtocol.COMMAND_TIMEOUT_MS) { deferred.await() }
+            return withTimeout(timeoutMs) { deferred.await() }
         } catch (t: TimeoutCancellationException) {
-            throw IllegalStateException("command timed out: $payload")
+            // Only the op name: the payload can carry the Wi-Fi password.
+            throw IllegalStateException("device did not answer ${payload.optString("op")}")
         } finally {
             pendingCommands.remove(id)
         }
@@ -242,16 +241,28 @@ internal class GattClient(
         }
     }
 
-    private fun subscribe(g: BluetoothGatt, c: BluetoothGattCharacteristic) {
+    private suspend fun subscribe(c: BluetoothGattCharacteristic) {
+        val g = gatt ?: throw IllegalStateException("not connected")
         g.setCharacteristicNotification(c, true)
-        val cccd = c.getDescriptor(DESCRIPTOR_CCCD) ?: return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            g.writeDescriptor(cccd, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
-        } else {
-            @Suppress("DEPRECATION")
-            cccd.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
-            @Suppress("DEPRECATION")
-            g.writeDescriptor(cccd)
+        val cccd = c.getDescriptor(DESCRIPTOR_CCCD) ?: throw IllegalStateException("no CCCD on ${c.uuid}")
+        val deferred = CompletableDeferred<Int>()
+        pendingDescriptors[c.uuid] = deferred
+        try {
+            val started = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                g.writeDescriptor(cccd, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE) == BluetoothStatusCodes.SUCCESS
+            } else {
+                @Suppress("DEPRECATION")
+                cccd.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+                @Suppress("DEPRECATION")
+                g.writeDescriptor(cccd)
+            }
+            if (!started) throw IllegalStateException("writeDescriptor refused for ${c.uuid}")
+            val status = withTimeout(READ_TIMEOUT_MS) { deferred.await() }
+            if (status != BluetoothGatt.GATT_SUCCESS) throw IllegalStateException("subscribe status $status for ${c.uuid}")
+        } catch (t: TimeoutCancellationException) {
+            throw IllegalStateException("subscribe timed out for ${c.uuid}")
+        } finally {
+            pendingDescriptors.remove(c.uuid)
         }
     }
 
@@ -279,6 +290,8 @@ internal class GattClient(
         pendingCommands.clear()
         pendingReads.values.forEach { it.completeExceptionally(IllegalStateException(reason)) }
         pendingReads.clear()
+        pendingDescriptors.values.forEach { it.completeExceptionally(IllegalStateException(reason)) }
+        pendingDescriptors.clear()
     }
 
     companion object {

@@ -3,7 +3,11 @@
     xmlns:tools="http://schemas.android.com/tools">
 
   <!-- Device link: Bluetooth LE (scan + connect). -->
-  <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
+  <!-- Without neverForLocation, Android 12+ drops every scan result unless the app also holds location. -->
+  <uses-permission
+      android:name="android.permission.BLUETOOTH_SCAN"
+      android:usesPermissionFlags="neverForLocation"
+      tools:targetApi="s" />
   <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
   <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" tools:node="remove" />
   <!-- Legacy BLE permissions for the API 31 floor. -->

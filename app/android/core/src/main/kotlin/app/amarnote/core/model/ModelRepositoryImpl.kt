@@ -80,6 +80,10 @@ internal class ModelRepositoryImpl(
     /** True once every parakeet and nemotron file is present at the right size. */
     fun ready(): Boolean = groups.all { isComplete(it) }
 
+    /** True when some model bytes are on disk but not all, i.e. a download began and did not finish. */
+    fun downloadStarted(): Boolean =
+        !ready() && ModelCatalog.files.any { file(it).isFile || part(it).isFile }
+
     override suspend fun downloadAll(): Result<Unit> = runCatching {
         val running = job
         if (running?.isActive == true) return@runCatching

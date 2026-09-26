@@ -85,6 +85,7 @@ import app.amarnote.ui.glass.LocalHazeState
 import app.amarnote.ui.theme.AmarTheme
 import app.amarnote.ui.theme.Space
 import dev.chrisbanes.haze.hazeSource
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 
 private val BluetoothPermissions = setOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
@@ -135,7 +136,8 @@ fun PairContent(onPaired: () -> Unit, modifier: Modifier = Modifier) {
         }
         DisposableEffect(Unit) {
             scope.launch { services.device.startScan() }
-            onDispose { scope.launch { services.device.stopScan() } }
+            // The composition scope is already cancelled here; NonCancellable lets stopScan still run.
+            onDispose { scope.launch(NonCancellable) { services.device.stopScan() } }
         }
         AnimatedContent(
             targetState = pairing.step,
@@ -164,10 +166,16 @@ private fun ScanList(devices: List<DiscoveredDevice>, onPick: (DiscoveredDevice)
                 Spacer(Modifier.width(Space.m))
                 Column(Modifier.weight(1f)) {
                     Text("Looking for nearby Amar Notes", style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
-                    Text("On the device, hold the button for 3 seconds until the screen says Pairing.", style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+                    Text("A new Amar Note is ready to pair for 3 minutes after it turns on.", style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
                 }
             }
         }
+        Text(
+            "Not showing up? On the device, press PWR to open the menu, PWR 3 times to Settings, REC, PWR 3 times to Phone, REC, then REC on Pair.",
+            style = MaterialTheme.typography.bodySmall,
+            color = c.textSecondary,
+            modifier = Modifier.padding(horizontal = Space.xxs),
+        )
         devices.sortedByDescending { it.pairingMode }.forEach { d ->
             GlassCard(Modifier.fillMaxWidth(), onClick = { onPick(d) }, onClickLabel = "Pair with ${d.name}", contentPadding = PaddingValues(Space.m)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

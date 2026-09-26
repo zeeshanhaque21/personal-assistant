@@ -34,6 +34,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 import java.io.File
 import java.time.Instant
@@ -144,27 +145,23 @@ internal class DeviceRepositoryImpl(
         val client = GattClient(context, device)
         try {
             client.connect()
-            client.awaitNotifications()
+            // Info is readable before bonding; Status, Command and Response need the encrypted link.
             val info = client.readInfo()
             _pairing.value = PairingState(PairingStep.AWAITING_PASSKEY, info.name, null)
 
             // LE Secure Connections bonding: createBond triggers the system passkey dialog.
             if (device.bondState != BluetoothDevice.BOND_BONDED) {
                 device.createBond()
-                val ok = awaitBond(device, 60_000L)
+                val ok = awaitBond(device, 90_000L)
                 if (!ok) throw IllegalStateException("bonding failed or was cancelled")
             }
             _pairing.value = PairingState(PairingStep.BONDED, info.name, null)
+            client.enableNotifications()
 
-            val status = runCatching { client.refreshStatus() }.getOrDefault(client.statusSnapshot())
+            val status = client.refreshStatus()
             _pairing.value = PairingState(PairingStep.FETCHING_TOKEN, info.name, null)
-            val token = if (status.optString("wifi") == "up" || status.optString("ip").isNotEmpty()) {
-                fetchToken(client)
-            } else {
-                null
-            }
-            token?.let { secrets.put(TOKEN_NAME, it) }
-            store.save(mac = info.mac.ifEmpty { address }, name = info.name, firmware = info.firmware)
+            secrets.put(TOKEN_NAME, fetchToken(client))
+            store.save(mac = info.mac.ifEmpty { address }, address = address, name = info.name, firmware = info.firmware)
 
             gatt = client
             _pairing.value = PairingState(PairingStep.DONE, info.name, null)
@@ -179,13 +176,16 @@ internal class DeviceRepositoryImpl(
 
     override suspend fun provisionWifi(ssid: String, password: String): Result<Unit> = runCatching {
         require(ssid.isNotBlank()) { "SSID required" }
-        val client = requireGatt()
-        val resp = client.command(JSONObject().apply {
-            put("cmd", "wifi_provision")
-            put("ssid", ssid)
-            put("password", password)
-        })
-        if (!resp.optBoolean("ok", false)) throw IllegalStateException(resp.optString("err", "wifi_provision failed"))
+        val client = ensureConnected()
+        val resp = client.command(
+            JSONObject().apply {
+                put("op", "wifi")
+                put("ssid", ssid)
+                put("pass", password)
+            },
+            WIFI_TIMEOUT_MS,
+        )
+        if (!resp.optBoolean("ok", false)) throw IllegalStateException(wifiError(resp.optString("err")))
         refreshState()
     }
 
@@ -195,6 +195,15 @@ internal class DeviceRepositoryImpl(
 
     override suspend fun forget(): Result<Unit> = runCatching {
         stopScan()
+        // Best effort: free the device's single bond slot, then drop Android's bond so a later pairing starts clean.
+        runCatching { withTimeout(10_000L) { ensureConnected().command(JSONObject().put("op", "unpair")) } }
+            .onFailure { Log.w(TAG, "unpair not confirmed by the device", it) }
+        store.address()?.let { address ->
+            runCatching {
+                val device = adapter?.getRemoteDevice(address)
+                device?.javaClass?.getMethod("removeBond")?.invoke(device)
+            }.onFailure { Log.w(TAG, "removeBond failed", it) }
+        }
         gatt?.close()
         gatt = null
         statusJob?.cancel()
@@ -227,21 +236,42 @@ internal class DeviceRepositoryImpl(
     }
 
     private suspend fun connectStored(address: String) {
-        val device = adapter?.getRemoteDevice(address) ?: return
+        val device = adapter?.getRemoteDevice(address) ?: throw IllegalStateException("Bluetooth adapter unavailable")
         val client = GattClient(context, device)
-        client.connect()
-        client.awaitNotifications()
+        try {
+            client.connect()
+            client.enableNotifications()
+            applyStatus(client.refreshStatus(), null)
+        } catch (t: Throwable) {
+            client.close()
+            throw t
+        }
         gatt = client
         watchStatus(client)
     }
 
+    /** The live GATT link, reconnecting to the paired device when it dropped. */
+    private suspend fun ensureConnected(): GattClient {
+        gatt?.takeIf { it.connected.value }?.let { return it }
+        val address = store.address() ?: throw IllegalStateException("no paired device")
+        connectStored(address)
+        return gatt ?: throw IllegalStateException("device not connected")
+    }
+
     private suspend fun transferPending(): Int {
-        val client = gatt
-        val mac = _state.value.mac ?: store.mac()
-        val ip = _state.value.ip
-        val token = secrets.get(TOKEN_NAME)
-        if (client == null || mac == null || ip.isNullOrEmpty() || token == null) {
-            throw IllegalStateException("device not ready: link/ip/token missing")
+        val client = ensureConnected()
+        val mac = _state.value.mac ?: store.mac() ?: throw IllegalStateException("no paired device")
+        val token = secrets.get(TOKEN_NAME) ?: fetchToken(client).also { secrets.put(TOKEN_NAME, it) }
+
+        // Protocol step 2: Wi-Fi is only up on request, so ask for it unless Status already says up.
+        val status = client.refreshStatus()
+        var ip = status.optString("ip")
+        if (status.optString("wifi") != "up" || ip.isEmpty()) {
+            val resp = client.command(JSONObject().put("op", "wifi_up"), WIFI_TIMEOUT_MS)
+            if (!resp.optBoolean("ok", false)) throw IllegalStateException(wifiError(resp.optString("err")))
+            ip = resp.optString("ip").ifEmpty { client.refreshStatus().optString("ip") }
+            if (ip.isEmpty()) throw IllegalStateException("device reported no Wi-Fi address")
+            _state.value = _state.value.copy(ip = ip, wifi = WifiState.UP)
         }
 
         val http = DeviceHttp(token)
@@ -286,7 +316,7 @@ internal class DeviceRepositoryImpl(
     }
 
     private suspend fun fetchToken(client: GattClient): String {
-        val resp = client.command(JSONObject().put("cmd", "get_token"))
+        val resp = client.command(JSONObject().put("op", "get_token"))
         if (!resp.optBoolean("ok", true)) throw IllegalStateException(resp.optString("err", "get_token failed"))
         return resp.optString("token").ifEmpty { throw IllegalStateException("empty device token") }
     }
@@ -344,8 +374,11 @@ internal class DeviceRepositoryImpl(
         else -> WifiState.UNCONFIGURED
     }
 
-    private fun requireGatt(): GattClient =
-        gatt?.takeIf { it.connected.value } ?: throw IllegalStateException("device not connected")
+    private fun wifiError(code: String): String = when (code) {
+        "wifi_failed" -> "The device could not join the network. Check the name and password, and use a 2.4 GHz network."
+        "" -> "The device did not confirm Wi-Fi"
+        else -> "The device refused the request ($code)"
+    }
 
     private val scanCallback = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
@@ -354,7 +387,8 @@ internal class DeviceRepositoryImpl(
             val mf = record.getManufacturerSpecificData(BleProtocol.COMPANY_ID)
             var pairingMode = false
             var pending = 0
-            if (mf != null && mf.size >= 6) {
+            // Payload after the company id: [version, flags, pending, battery].
+            if (mf != null && mf.size >= 4) {
                 val flags = mf[1].toInt() and 0xff
                 pending = mf[2].toInt() and 0xff
                 pairingMode = flags and BleProtocol.FLAG_PAIRING != 0
@@ -398,5 +432,8 @@ internal class DeviceRepositoryImpl(
         private const val TAG = "AmarDevice"
         private const val TOKEN_NAME = "device_token"
         private const val BLE_UNKNOWN = "AmarNote"
+
+        /** The device answers `wifi`/`wifi_up` after joining, or `wifi_failed` after its own 20 s. */
+        private const val WIFI_TIMEOUT_MS = 30_000L
     }
 }

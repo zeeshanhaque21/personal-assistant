@@ -58,13 +58,14 @@ internal class AmarEngine(
     override val processing: ProcessingQueue = queue
     override val settings: SettingsRepository = settingsRepo
 
-    /** First-run work: load the index, start the worker, download models, queue what is pending. */
+    /** Startup work: load the index, start the worker, queue what is pending, resume a started model download. */
     fun bootstrap() {
         scope.launch {
             notesRepo.load()
             queue.start()
             queue.enqueuePending()
-            runCatching { modelsRepo.downloadAll() }
+            // The user starts the first download from onboarding or Settings; only resume one already begun.
+            if (modelsRepo.downloadStarted()) runCatching { modelsRepo.downloadAll() }
         }
         runCatching { PendingScanReceiver.ensureArmed(context) }
     }
