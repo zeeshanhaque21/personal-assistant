@@ -152,7 +152,7 @@ internal class DeviceRepositoryImpl(
 
             // LE Secure Connections bonding: createBond triggers the system passkey dialog.
             if (device.bondState != BluetoothDevice.BOND_BONDED) {
-                device.createBond()
+                if (!device.createBond()) throw IllegalStateException("Android could not start pairing")
                 val ok = awaitBond(device, 90_000L)
                 if (!ok) throw IllegalStateException("bonding failed or was cancelled")
             }
@@ -356,11 +356,16 @@ internal class DeviceRepositoryImpl(
     }
 
     private suspend fun awaitBond(device: BluetoothDevice, timeoutMs: Long): Boolean {
-        val deadline = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < deadline) {
+        val start = System.currentTimeMillis()
+        // createBond() is asynchronous: bondState reads BOND_NONE until the stack reports BONDING, so
+        // NONE only means failure once BONDING was seen (or it never started within the grace period).
+        var sawBonding = false
+        while (System.currentTimeMillis() - start < timeoutMs) {
             when (device.bondState) {
                 BluetoothDevice.BOND_BONDED -> return true
-                BluetoothDevice.BOND_NONE -> return false
+                BluetoothDevice.BOND_BONDING -> sawBonding = true
+                BluetoothDevice.BOND_NONE ->
+                    if (sawBonding || System.currentTimeMillis() - start > BOND_START_GRACE_MS) return false
             }
             delay(200)
         }
@@ -514,5 +519,6 @@ internal class DeviceRepositoryImpl(
         /** The device answers `wifi`/`wifi_up` after joining, or `wifi_failed` after its own 20 s. */
         private const val WIFI_TIMEOUT_MS = 30_000L
         private const val AUTO_RETRY_MS = 60_000L
+        private const val BOND_START_GRACE_MS = 5_000L
     }
 }
