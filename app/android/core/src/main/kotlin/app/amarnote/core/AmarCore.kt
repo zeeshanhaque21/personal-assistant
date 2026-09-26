@@ -91,8 +91,12 @@ object AmarCore {
         }
     }
 
-    /** Non-creating accessor for services and receivers that only run after the app created the engine. */
-    fun services(context: Context): AmarServices? = engine
+    /**
+     * Accessor for services and receivers. Creates the engine when the process was started by the system
+     * (background scan, boot, a restarted service) rather than by the UI; returning null there dropped
+     * background transfers and left queued notes unprocessed.
+     */
+    fun services(context: Context): AmarServices? = runCatching { create(context) }.getOrNull()
 
     private fun build(app: Context): AmarEngine {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
