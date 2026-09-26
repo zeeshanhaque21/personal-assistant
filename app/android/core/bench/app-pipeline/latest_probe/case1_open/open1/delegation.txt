@@ -1,0 +1,2 @@
+09-25 23:26:53.166 29688 29789 I tflite  : Replacing 2 out of 2 node(s) with delegate (LITERT_CL) node, yielding 1 partitions for subgraph 0 (main).
+09-25 23:26:53.386 29688 29789 I tflite  : Replacing 2919 out of 2919 node(s) with delegate (LITERT_CL) node, yielding 1 partitions for subgraph 0 (main).

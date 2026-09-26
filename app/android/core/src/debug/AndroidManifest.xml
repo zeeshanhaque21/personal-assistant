@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+  <!--
+    Debug-only probe service. Exported so `adb shell am start-foreground-service` can drive it from a normal
+    app process (the instrumentation process cannot load OpenCL, so it cannot exercise the GPU path).
+  -->
+  <application>
+    <service
+        android:name="app.amarnote.core.probe.PipelineProbeService"
+        android:exported="true"
+        android:foregroundServiceType="dataSync"
+        tools:ignore="ExportedService" />
+  </application>
+
+</manifest>

@@ -1,0 +1,476 @@
+--- t=1 ---
+Threads: 15 total,   3 running,  12 sleeping,   0 stopped,   0 zombie
+  Mem:    11468M total,     8603M used,     2864M free,        1M buffers
+ Swap:     5734M total,     3597M used,     2136M free,     2173M cached
+800%cpu 196%user 142%nice 146%sys 269%idle  15%iow  19%irq  12%sirq   0%host
+%CPU
+96.1
+50.0
+19.2
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+1277000 1277000 2253000 1598000 
+app.amarnote 
+Signal Catcher 
+perfetto_hprof_ 
+ADB-JDWP Connec 
+Jit thread pool 
+HeapTaskDaemon 
+ReferenceQueueD 
+FinalizerDaemon 
+FinalizerWatchd 
+binder:12422_1 
+binder:12422_2 
+binder:12422_3 
+--- t=10 ---
+Threads: 18 total,   1 running,  17 sleeping,   0 stopped,   0 zombie
+  Mem:    11468M total,     9447M used,     2020M free,        1M buffers
+ Swap:     5734M total,     3554M used,     2179M free,     2772M cached
+800%cpu 170%user   7%nice  96%sys 500%idle   4%iow  15%irq   7%sirq   0%host
+%CPU
+96.2
+14.8
+11.1
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+2048000 2048000 1836000 1197000 
+app.amarnote 
+Signal Catcher 
+perfetto_hprof_ 
+ADB-JDWP Connec 
+Jit thread pool 
+HeapTaskDaemon 
+ReferenceQueueD 
+FinalizerDaemon 
+FinalizerWatchd 
+binder:12422_1 
+binder:12422_2 
+binder:12422_3 
+--- t=11 ---
+Threads: 16 total,   1 running,  15 sleeping,   0 stopped,   0 zombie
+  Mem:    11468M total,     9553M used,     1914M free,        1M buffers
+ Swap:     5734M total,     3493M used,     2240M free,     2843M cached
+800%cpu 270%user  85%nice 170%sys 237%idle   4%iow  22%irq  11%sirq   0%host
+%CPU
+33.3
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+2048000 2048000 1491000 1197000 
+app.amarnote 
+Signal Catcher 
+perfetto_hprof_ 
+ADB-JDWP Connec 
+Jit thread pool 
+HeapTaskDaemon 
+ReferenceQueueD 
+FinalizerDaemon 
+FinalizerWatchd 
+binder:12422_1 
+binder:12422_2 
+binder:12422_3 
+--- t=12 ---
+Threads: 16 total,   0 running,  16 sleeping,   0 stopped,   0 zombie
+  Mem:    11468M total,     9411M used,     2056M free,        1M buffers
+ Swap:     5734M total,     3479M used,     2254M free,     2857M cached
+800%cpu 115%user   0%nice 131%sys 496%idle  15%iow  23%irq  19%sirq   0%host
+%CPU
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+2188000 2188000 1328000 1197000 
+app.amarnote 
+Signal Catcher 
+perfetto_hprof_ 
+ADB-JDWP Connec 
+Jit thread pool 
+HeapTaskDaemon 
+ReferenceQueueD 
+FinalizerDaemon 
+FinalizerWatchd 
+binder:12422_1 
+binder:12422_2 
+binder:12422_3 
+--- t=13 ---
+Threads: 16 total,   0 running,  16 sleeping,   0 stopped,   0 zombie
+  Mem:    11468M total,     9404M used,     2063M free,        1M buffers
+ Swap:     5734M total,     3484M used,     2249M free,     2860M cached
+800%cpu 115%user  19%nice  70%sys 559%idle   4%iow  22%irq  11%sirq   0%host
+%CPU
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+2802000 2802000 1836000 1197000 
+app.amarnote 
+Signal Catcher 
+perfetto_hprof_ 
+ADB-JDWP Connec 
+Jit thread pool 
+HeapTaskDaemon 
+ReferenceQueueD 
+FinalizerDaemon 
+FinalizerWatchd 
+binder:12422_1 
+binder:12422_2 
+binder:12422_3 
+--- t=14 ---
+Threads: 16 total,   0 running,  16 sleeping,   0 stopped,   0 zombie
+  Mem:    11468M total,     9386M used,     2081M free,        1M buffers
+ Swap:     5734M total,     3484M used,     2250M free,     2864M cached
+800%cpu  75%user   0%nice  71%sys 625%idle   0%iow  18%irq  11%sirq   0%host
+%CPU
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+2048000 2048000 910000 1098000 
+app.amarnote 
+Signal Catcher 
+perfetto_hprof_ 
+ADB-JDWP Connec 
+Jit thread pool 
+HeapTaskDaemon 
+ReferenceQueueD 
+FinalizerDaemon 
+FinalizerWatchd 
+binder:12422_1 
+binder:12422_2 
+binder:12422_3 
+--- t=2 ---
+Threads: 18 total,   1 running,  17 sleeping,   0 stopped,   0 zombie
+  Mem:    11468M total,     9803M used,     1664M free,        1M buffers
+ Swap:     5734M total,     3593M used,     2140M free,     2762M cached
+800%cpu 177%user   4%nice  69%sys 519%idle   4%iow  19%irq   8%sirq   0%host
+%CPU
+96.1
+15.3
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+2188000 2188000 2253000 1328000 
+app.amarnote 
+Signal Catcher 
+perfetto_hprof_ 
+ADB-JDWP Connec 
+Jit thread pool 
+HeapTaskDaemon 
+ReferenceQueueD 
+FinalizerDaemon 
+FinalizerWatchd 
+binder:12422_1 
+binder:12422_2 
+binder:12422_3 
+--- t=3 ---
+Threads: 18 total,   1 running,  17 sleeping,   0 stopped,   0 zombie
+  Mem:    11468M total,     9775M used,     1692M free,        1M buffers
+ Swap:     5734M total,     3591M used,     2142M free,     2761M cached
+800%cpu 333%user   4%nice 152%sys 289%idle   0%iow  15%irq   7%sirq   0%host
+%CPU
+81.4
+37.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+2802000 2802000 2253000 1598000 
+app.amarnote 
+Signal Catcher 
+perfetto_hprof_ 
+ADB-JDWP Connec 
+Jit thread pool 
+HeapTaskDaemon 
+ReferenceQueueD 
+FinalizerDaemon 
+FinalizerWatchd 
+binder:12422_1 
+binder:12422_2 
+binder:12422_3 
+--- t=4 ---
+Threads: 24 total,   5 running,  19 sleeping,   0 stopped,   0 zombie
+  Mem:    11468M total,     9991M used,     1476M free,        1M buffers
+ Swap:     5734M total,     3594M used,     2139M free,     2761M cached
+800%cpu 523%user   4%nice 127%sys 115%idle   0%iow  19%irq  12%sirq   0%host
+%CPU
+96.1
+92.3
+76.9
+73.0
+50.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+2802000 2802000 2130000 1401000 
+app.amarnote 
+Signal Catcher 
+perfetto_hprof_ 
+ADB-JDWP Connec 
+Jit thread pool 
+HeapTaskDaemon 
+ReferenceQueueD 
+FinalizerDaemon 
+FinalizerWatchd 
+binder:12422_1 
+binder:12422_2 
+binder:12422_3 
+--- t=5 ---
+Threads: 24 total,   5 running,  19 sleeping,   0 stopped,   0 zombie
+  Mem:    11468M total,     9980M used,     1487M free,        1M buffers
+ Swap:     5734M total,     3594M used,     2139M free,     2761M cached
+800%cpu 438%user   4%nice  77%sys 262%idle   0%iow  15%irq   4%sirq   0%host
+%CPU
+ 103
+92.3
+84.6
+84.6
+26.9
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+2802000 2802000 2130000 1401000 
+app.amarnote 
+Signal Catcher 
+perfetto_hprof_ 
+ADB-JDWP Connec 
+Jit thread pool 
+HeapTaskDaemon 
+ReferenceQueueD 
+FinalizerDaemon 
+FinalizerWatchd 
+binder:12422_1 
+binder:12422_2 
+binder:12422_3 
+--- t=6 ---
+Threads: 24 total,   4 running,  20 sleeping,   0 stopped,   0 zombie
+  Mem:    11468M total,    10002M used,     1466M free,        1M buffers
+ Swap:     5734M total,     3594M used,     2139M free,     2762M cached
+800%cpu 473%user   0%nice  77%sys 231%idle   0%iow  15%irq   4%sirq   0%host
+%CPU
+ 103
+96.1
+92.3
+88.4
+61.5
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+851000 851000 2130000 1401000 
+app.amarnote 
+Signal Catcher 
+perfetto_hprof_ 
+ADB-JDWP Connec 
+Jit thread pool 
+HeapTaskDaemon 
+ReferenceQueueD 
+FinalizerDaemon 
+FinalizerWatchd 
+binder:12422_1 
+binder:12422_2 
+binder:12422_3 
+--- t=7 ---
+Threads: 24 total,   5 running,  19 sleeping,   0 stopped,   0 zombie
+  Mem:    11468M total,     9988M used,     1480M free,        1M buffers
+ Swap:     5734M total,     3593M used,     2140M free,     2762M cached
+800%cpu 427%user   0%nice  96%sys 258%idle   0%iow  12%irq   8%sirq   0%host
+%CPU
+ 103
+96.1
+92.3
+92.3
+42.3
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+2704000 2704000 1999000 1328000 
+app.amarnote 
+Signal Catcher 
+perfetto_hprof_ 
+ADB-JDWP Connec 
+Jit thread pool 
+HeapTaskDaemon 
+ReferenceQueueD 
+FinalizerDaemon 
+FinalizerWatchd 
+binder:12422_1 
+binder:12422_2 
+binder:12422_3 
+--- t=8 ---
+Threads: 15 total,   1 running,  14 sleeping,   0 stopped,   0 zombie
+  Mem:    11468M total,     9304M used,     2164M free,        1M buffers
+ Swap:     5734M total,     3592M used,     2141M free,     2762M cached
+800%cpu 288%user   4%nice 135%sys 350%idle   0%iow  15%irq   8%sirq   0%host
+%CPU
+84.6
+34.6
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+1745000 1745000 1999000 1328000 
+app.amarnote 
+Signal Catcher 
+perfetto_hprof_ 
+ADB-JDWP Connec 
+Jit thread pool 
+HeapTaskDaemon 
+ReferenceQueueD 
+FinalizerDaemon 
+FinalizerWatchd 
+binder:12422_1 
+binder:12422_2 
+binder:12422_3 
+--- t=9 ---
+Threads: 18 total,   1 running,  17 sleeping,   0 stopped,   0 zombie
+  Mem:    11468M total,     9696M used,     1771M free,        1M buffers
+ Swap:     5734M total,     3592M used,     2141M free,     2765M cached
+800%cpu 200%user   0%nice  96%sys 475%idle   0%iow  18%irq  11%sirq   0%host
+%CPU
+96.4
+21.4
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+2401000 2401000 910000 1328000 
+app.amarnote 
+Signal Catcher 
+perfetto_hprof_ 
+ADB-JDWP Connec 
+Jit thread pool 
+HeapTaskDaemon 
+ReferenceQueueD 
+FinalizerDaemon 
+FinalizerWatchd 
+binder:12422_1 
+binder:12422_2 
+binder:12422_3 

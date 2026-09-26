@@ -1,0 +1,21 @@
+{
+  "name": "five_minute",
+  "samples": 4800000,
+  "sample_rate": 16000,
+  "duration_s": 300.0,
+  "text": "Hello. Oh hello I didn't know you there. This is the man in New Jersey. I'm Sheila and Texas. Well there isn't that much difference. Hello. Oh hello I didn't know you there. This is the man in New Jersey. I'm Sheila and Texas. Well there isn't that much difference. Hello. Oh hello I didn't know you there. This is the main in New Jersey. I'm Sheila and Texas. Well there isn't that much difference. This is the man in New Jersey. Oh hello, I didn't know you there. This is the man in New Jersey. Oh hello, I didn't know you there. This is the man in New Jersey. Oh hello, I didn't know you there. This is the man in New Jersey. Oh hello, I didn't know you there. This is the man in New Jersey. Oh hello, I didn't know you there. This is the man in New Jersey. I'm Sheila and Texas. Hello. Oh hello, I didn't know you there. This is the man in New Jersey.",
+  "words": 171,
+  "speakers": 2,
+  "runs": 90,
+  "frames": 30001,
+  "accelerator": "cpu",
+  "gpu_fallback": "gpu_init_failed: LiteRtException: ERROR: [./third_party/odml/litert/litert/cc/litert_tensor_buffer.h:128]",
+  "read_ms": 3997,
+  "stt_load_ms": 11576,
+  "stt_decode_ms": 378396,
+  "diar_load_ms": 2190,
+  "diar_run_ms": 147176,
+  "total_ms": 544793,
+  "peak_pss_kb": 2879950,
+  "peak_heap_kb": 96844
+}

@@ -1,0 +1,5 @@
+selfcheck: configs=[gpu_fp16, gpu_fp32, gpu_accum, cpu] clip=128000 samples pid=30429
+selfcheck gpu_fp16: passed=false runs=0 spread=3.4004 rows=801 speakers=8 min=-5.7617 max=-2.3613 mean=-3.4912 nan=0 inf=0 maxProb=0.0862 reason=0 speaker runs on a known-speech clip (maxProb=0.0862 max=-2.3613)
+selfcheck gpu_fp32: passed=true runs=6 spread=48.6963 rows=801 speakers=8 min=-42.9725 max=5.7238 mean=-16.1781 nan=0 inf=0 maxProb=0.9967 reason=none
+selfcheck gpu_accum: passed=false runs=0 spread=3.4023 rows=801 speakers=8 min=-5.7617 max=-2.3594 mean=-3.4905 nan=0 inf=0 maxProb=0.0863 reason=0 speaker runs on a known-speech clip (maxProb=0.0863 max=-2.3594)
+selfcheck cpu: passed=true runs=6 spread=48.6963 rows=801 speakers=8 min=-42.9725 max=5.7238 mean=-16.1781 nan=0 inf=0 maxProb=0.9967 reason=none

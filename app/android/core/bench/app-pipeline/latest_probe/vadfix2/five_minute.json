@@ -1,0 +1,23 @@
+{
+  "name": "five_minute",
+  "pid": 5612,
+  "samples": 4800000,
+  "sample_rate": 16000,
+  "duration_s": 300.0,
+  "text": "Hello? Hello. Oh hello. I didn't know you were there. I thought you know this is Dann in New Jersey. And I'm Sheila in Texas. Originally from Chicago. I'm originally from Chicago. I'm in New Jersey now though. Well, there isn't that much difference. At least um you know, they all call me a Yankee down here, so it's kinda I don't hear that in New Jersey now. Hello. Oh hello. I didn't know you were there. Neither did I I thought you know. This is Diane in New Jersey. And I'm Sheila in Texas, originally from Chicago. I'm originally from Chicago. So I'm in New Jersey now though. Well, there isn't that much difference. At least um, you know, they all call me a Yankee down here, so it's I don't hear that in New Jersey though. Hello? Hello. Oh hello. I didn't know you were there. I thought you know this is Dann in New Jersey. And I'm Sheila in Texas. Originally from Chicago. I'm originally from Chicago. I'm in New Jersey now though. Well, there isn't that much difference. At least um you know, they all call me a Yankee down here, so it's kinda I don't hear that in New Jersey now. Hello. Oh hello. I didn't know you were there. Neither did I I thought you know. This is Diane in New Jersey. And I'm Sheila in Texas, originally from Chicago. I'm originally from Chicago. So I'm in New Jersey now though. Well, there isn't that much difference. At least um, you know, they all call me a Yankee down here, so it's I don't hear that in New Jersey though. Hello? Hello. Oh hello. I didn't know you were there. I thought you know this is Dann in New Jersey. And I'm Sheila in Texas. Originally from Chicago. I'm originally from Chicago. I'm in New Jersey now though. Well, there isn't that much difference. At least um you know, they all call me a Yankee down here, so it's kinda I don't hear that in New Jersey now. Hello. Oh hello. I didn't know you were there. Neither did I I thought you know. This is Diane in New Jersey. And I'm Sheila in Texas, originally from Chicago. I'm originally from Chicago. So I'm in New Jersey now though. Well, there isn't that much difference. At least um, you know, they all call me a Yankee down here, so it's I don't hear that in New Jersey though. Hello? Hello. Oh hello. I didn't know you were there. I thought you know this is Dann in New Jersey. And I'm Sheila in Texas. Originally from Chicago. I'm originally from Chicago. I'm in New Jersey now though. Well, there isn't that much difference. At least um you know, they all call me a Yankee down here, so it's kinda I don't hear that in New Jersey now. Hello. Oh hello. I didn't know you were there. Neither did I I thought you know. This is Diane in New Jersey. And I'm Sheila in Texas, originally from Chicago. I'm originally from Chicago. So I'm in New Jersey now though. Well, there isn't that much difference. At least um, you know, they all call me a Yankee down here, so it's I don't hear that in New Jersey though. Hello? Hello. Oh hello. I didn't know you were there. I thought you know this is Dann in New Jersey. And I'm Sheila in Texas. Originally from Chicago. I'm originally from Chicago. I'm in New Jersey now though. Well, there isn't that much difference. At least um you know, they all call me a Yankee down here, so it's kinda I don't hear that in New Jersey now.",
+  "words": 620,
+  "speakers": 2,
+  "runs": 90,
+  "frames": 30001,
+  "accelerator": "gpu",
+  "gpu_fallback": null,
+  "read_ms": 163,
+  "stt_load_ms": 2990,
+  "stt_decode_ms": 26798,
+  "stt_chunks": 9,
+  "diar_load_ms": 3051,
+  "diar_run_ms": 8132,
+  "total_ms": 41477,
+  "peak_pss_kb": 1236246,
+  "peak_heap_kb": 128504
+}

@@ -1,0 +1,10 @@
+09-25 22:59:08.304 11892 11921 I native  : I0000 00:00:1790402348.304486   11921 delegate_opencl.cc:603] options->hint_waiting_for_completion: false
+09-25 22:59:08.304 11892 11921 I native  : I0000 00:00:1790402348.304917   11921 delegate_opencl.cc:605] options->kernel_batch_size: -1
+09-25 22:59:08.322 11892 11921 I tflite  : Loaded OpenCL library with dlopen.
+09-25 22:59:08.323 11892 11921 I litert  : [gpu_environment.cc:220] Created OpenCL device from provided device id and platform id.
+09-25 22:59:08.326 11892 11921 I tflite  : Replacing 2 out of 2 node(s) with delegate (LITERT_CL) node, yielding 1 partitions for subgraph 0 (main).
+09-25 22:59:08.331 11892 11921 I native  : I0000 00:00:1790402348.331899   11921 delegate_kernel.cc:911] Initializing OpenCL-based API from graph.
+09-25 22:59:08.639 11892 11921 I native  : I0000 00:00:1790402348.639165   11921 delegate_opencl.cc:603] options->hint_waiting_for_completion: false
+09-25 22:59:08.639 11892 11921 I native  : I0000 00:00:1790402348.639243   11921 delegate_opencl.cc:605] options->kernel_batch_size: 0
+09-25 22:59:08.651 11892 11921 I tflite  : Replacing 2919 out of 2919 node(s) with delegate (LITERT_CL) node, yielding 1 partitions for subgraph 0 (main).
+09-25 22:59:10.210 11892 11921 I native  : I0000 00:00:1790402350.210798   11921 delegate_kernel.cc:911] Initializing OpenCL-based API from graph.

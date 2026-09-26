@@ -1,0 +1,4 @@
+five_minute: 4800000 samples @ 16000 Hz, read 169ms, pid=6736
+five_minute: stt load=2823ms decode=26615ms words=620 chunks=9
+five_minute: diar load=3097ms run=8248ms runs=90 accel=gpu fallback=none
+five_minute: wrote /storage/emulated/0/Android/data/app.amarnote/files/probe/five_minute.json total=41301ms peakPss=1240723KB heap=123456KB

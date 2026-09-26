@@ -1,0 +1,6 @@
+--------- beginning of main
+09-25 22:58:55.134 11892 11921 I AmarProbe: pyannote_sample: 480000 samples @ 16000 Hz, read 177ms, pid=11892
+09-25 22:59:08.244 11892 11921 I AmarProbe: pyannote_sample: stt load=4126ms decode=8791ms words=75
+09-25 22:59:12.612 11892 11921 I AmarDiar: diar engine ready: accelerator=gpu load=4364ms fallback=none
+09-25 22:59:14.352 11892 11921 I AmarProbe: pyannote_sample: diar load=4368ms run=1647ms runs=9 accel=gpu fallback=none
+09-25 22:59:14.370 11892 11921 I AmarProbe: pyannote_sample: wrote /storage/emulated/0/Android/data/app.amarnote/files/probe/pyannote_sample.json total=19397ms peakPss=1079698KB heap=15448KB

@@ -1,0 +1,22 @@
+{
+  "name": "pyannote_sample",
+  "pid": 11892,
+  "samples": 480000,
+  "sample_rate": 16000,
+  "duration_s": 30.0,
+  "text": "Hello? Hello. Oh hello. I didn't know you were there. Neither did I I thought you know, I heard a beep. This is Diane in New Jersey. And I'm Sheila and Texas, originally from Chicago. Oh, I'm originally from Chicago also. I'm in New Jersey now though. Well there isn't that much difference. At least um you know they all call me a Yankee down here, so we'll kinda hear that in New Jersey now.",
+  "words": 75,
+  "speakers": 2,
+  "runs": 9,
+  "frames": 3001,
+  "accelerator": "gpu",
+  "gpu_fallback": null,
+  "read_ms": 177,
+  "stt_load_ms": 4126,
+  "stt_decode_ms": 8791,
+  "diar_load_ms": 4368,
+  "diar_run_ms": 1647,
+  "total_ms": 19397,
+  "peak_pss_kb": 1079698,
+  "peak_heap_kb": 15448
+}

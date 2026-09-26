@@ -1,0 +1,8 @@
+
+app.amarnote.core.PipelineBenchTest:.
+
+Time: 544.884
+
+OK (1 test)
+
+

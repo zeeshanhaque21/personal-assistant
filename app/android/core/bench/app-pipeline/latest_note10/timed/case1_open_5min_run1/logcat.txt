@@ -1,0 +1,4 @@
+five_minute: 4800000 samples @ 16000 Hz, read 215ms, pid=5907
+five_minute: stt load=4503ms decode=55966ms words=719 chunks=20 per_chunk=[33, 35, 37, 35, 34, 41, 32, 40, 31, 41, 30, 39, 34, 41, 32, 40, 31, 41, 30, 42] starts=[0.0, 17.5, 29.3, 46.8, 58.76, 76.26, 88.7, 106.2, 118.72, 136.22, 149.22, 166.72, 178.76, 196.26, 208.7, 226.2, 238.72, 256.22, 269.22, 286.72]
+five_minute: diar load=8502ms run=15269ms runs=90 cfg=gpu_fp32 accel=gpu fallback=none logits=[rows=30001 speakers=8 min=-71.1381 max=14.5301 mean=-22.1112 nan=0 inf=0 maxProb=1.0000]
+five_minute: wrote /storage/emulated/0/Android/data/app.amarnote/files/probe/five_minute.json total=84933ms peakPss=1377635KB heap=109833KB

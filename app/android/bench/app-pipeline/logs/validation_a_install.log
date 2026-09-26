@@ -1,0 +1,72 @@
+> Task :domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :domain:compileKotlin UP-TO-DATE
+> Task :domain:compileJava NO-SOURCE
+> Task :domain:processResources NO-SOURCE
+> Task :domain:classes UP-TO-DATE
+> Task :domain:jar UP-TO-DATE
+> Task :core:preBuild UP-TO-DATE
+> Task :core:preDebugBuild UP-TO-DATE
+> Task :core:generateDebugResources UP-TO-DATE
+> Task :core:packageDebugResources UP-TO-DATE
+> Task :core:processDebugNavigationResources UP-TO-DATE
+> Task :core:parseDebugLocalResources UP-TO-DATE
+> Task :core:generateDebugRFile UP-TO-DATE
+> Task :core:compileDebugKotlin UP-TO-DATE
+> Task :core:javaPreCompileDebug UP-TO-DATE
+> Task :core:compileDebugJavaWithJavac NO-SOURCE
+> Task :core:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core:preDebugAndroidTestBuild UP-TO-DATE
+> Task :core:generateDebugAndroidTestResources UP-TO-DATE
+> Task :core:packageDebugAndroidTestResources UP-TO-DATE
+> Task :core:processDebugAndroidTestNavigationResources UP-TO-DATE
+> Task :core:parseDebugAndroidTestLocalResources UP-TO-DATE
+> Task :core:generateDebugAndroidTestRFile UP-TO-DATE
+> Task :core:compileDebugAndroidTestKotlin UP-TO-DATE
+> Task :core:javaPreCompileDebugAndroidTest UP-TO-DATE
+> Task :core:compileDebugAndroidTestJavaWithJavac NO-SOURCE
+> Task :core:generateDebugAndroidTestAssets UP-TO-DATE
+> Task :core:generateDebugAssets UP-TO-DATE
+> Task :core:mergeDebugAssets UP-TO-DATE
+> Task :core:mergeDebugAndroidTestAssets UP-TO-DATE
+> Task :core:compressDebugAndroidTestAssets UP-TO-DATE
+> Task :core:generateDebugAndroidTestGlobalSynthetics UP-TO-DATE
+> Task :core:processDebugAndroidTestJavaRes UP-TO-DATE
+> Task :core:processDebugJavaRes UP-TO-DATE
+> Task :core:mergeDebugAndroidTestJavaResource UP-TO-DATE
+> Task :core:checkDebugAndroidTestDuplicateClasses UP-TO-DATE
+> Task :core:desugarDebugAndroidTestFileDependencies UP-TO-DATE
+> Task :core:mergeExtDexDebugAndroidTest UP-TO-DATE
+> Task :core:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :core:writeDebugAarMetadata UP-TO-DATE
+> Task :core:checkDebugAndroidTestAarMetadata UP-TO-DATE
+> Task :core:mergeLibDexDebugAndroidTest UP-TO-DATE
+> Task :core:mapDebugAndroidTestSourceSetPaths UP-TO-DATE
+> Task :core:compileDebugAndroidTestNavigationResources UP-TO-DATE
+> Task :core:mapDebugSourceSetPaths UP-TO-DATE
+> Task :core:compileDebugLibraryResources UP-TO-DATE
+> Task :core:mergeDebugAndroidTestResources UP-TO-DATE
+> Task :core:extractDeepLinksDebug UP-TO-DATE
+> Task :core:processDebugManifest UP-TO-DATE
+> Task :core:mergeDebugAndroidTestManifest UP-TO-DATE
+> Task :core:processDebugAndroidTestManifest UP-TO-DATE
+> Task :core:processDebugAndroidTestResources UP-TO-DATE
+> Task :core:dexBuilderDebugAndroidTest
+> Task :core:mergeDebugJniLibFolders UP-TO-DATE
+> Task :core:mergeDebugNativeLibs UP-TO-DATE
+> Task :core:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :core:mergeDebugAndroidTestJniLibFolders UP-TO-DATE
+> Task :core:mergeDebugAndroidTestNativeLibs UP-TO-DATE
+> Task :core:stripDebugAndroidTestDebugSymbols UP-TO-DATE
+> Task :core:validateSigningDebugAndroidTest UP-TO-DATE
+> Task :core:writeDebugAndroidTestSigningConfigVersions UP-TO-DATE
+> Task :core:mergeProjectDexDebugAndroidTest
+> Task :core:packageDebugAndroidTest
+> Task :core:createDebugAndroidTestApkListingFileRedirect UP-TO-DATE
+
+> Task :core:installDebugAndroidTest
+Installing APK 'core-debug-androidTest.apk' on 'Pixel 7 Pro - 17' for :core:debug-androidTest
+Installed on 1 device.
+
+BUILD SUCCESSFUL in 7s
+54 actionable tasks: 4 executed, 50 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html

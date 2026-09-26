@@ -1,0 +1,80 @@
+=== gradle :app:installLiveDebug Fri Sep 25 23:59:57 PDT 2026 ===
+> Task :domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :domain:compileKotlin UP-TO-DATE
+> Task :domain:compileJava NO-SOURCE
+> Task :domain:processResources NO-SOURCE
+> Task :domain:classes UP-TO-DATE
+> Task :domain:jar UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preLiveDebugBuild UP-TO-DATE
+> Task :app:generateLiveDebugBuildConfig UP-TO-DATE
+> Task :app:generateLiveDebugResources UP-TO-DATE
+> Task :app:packageLiveDebugResources UP-TO-DATE
+> Task :core:preBuild UP-TO-DATE
+> Task :core:preDebugBuild UP-TO-DATE
+> Task :core:processDebugNavigationResources UP-TO-DATE
+> Task :app:processLiveDebugNavigationResources UP-TO-DATE
+> Task :app:parseLiveDebugLocalResources UP-TO-DATE
+> Task :app:generateLiveDebugRFile UP-TO-DATE
+> Task :core:generateDebugResources UP-TO-DATE
+> Task :core:packageDebugResources UP-TO-DATE
+> Task :core:parseDebugLocalResources UP-TO-DATE
+> Task :core:generateDebugRFile UP-TO-DATE
+> Task :core:compileDebugKotlin UP-TO-DATE
+> Task :core:javaPreCompileDebug UP-TO-DATE
+> Task :core:compileDebugJavaWithJavac NO-SOURCE
+> Task :core:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :app:compileLiveDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileLiveDebug UP-TO-DATE
+> Task :app:compileLiveDebugJavaWithJavac UP-TO-DATE
+> Task :app:generateLiveDebugAssets UP-TO-DATE
+> Task :core:generateDebugAssets UP-TO-DATE
+> Task :core:mergeDebugAssets UP-TO-DATE
+> Task :app:mergeLiveDebugAssets UP-TO-DATE
+> Task :app:compressLiveDebugAssets UP-TO-DATE
+> Task :app:generateLiveDebugGlobalSynthetics UP-TO-DATE
+> Task :app:checkLiveDebugDuplicateClasses UP-TO-DATE
+> Task :app:desugarLiveDebugFileDependencies UP-TO-DATE
+> Task :app:mergeExtDexLiveDebug UP-TO-DATE
+> Task :core:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :app:processLiveDebugJavaRes UP-TO-DATE
+> Task :core:processDebugJavaRes UP-TO-DATE
+> Task :app:mergeLibDexLiveDebug UP-TO-DATE
+> Task :app:mergeLiveDebugJavaResource UP-TO-DATE
+> Task :core:writeDebugAarMetadata UP-TO-DATE
+> Task :app:checkLiveDebugAarMetadata UP-TO-DATE
+> Task :app:mapLiveDebugSourceSetPaths UP-TO-DATE
+> Task :app:compileLiveDebugNavigationResources UP-TO-DATE
+> Task :app:mergeLiveDebugResources UP-TO-DATE
+> Task :app:createLiveDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksLiveDebug UP-TO-DATE
+> Task :core:extractDeepLinksDebug UP-TO-DATE
+> Task :core:processDebugManifest UP-TO-DATE
+> Task :app:processLiveDebugMainManifest UP-TO-DATE
+> Task :app:processLiveDebugManifest UP-TO-DATE
+> Task :app:processLiveDebugManifestForPackage UP-TO-DATE
+> Task :core:mapDebugSourceSetPaths UP-TO-DATE
+> Task :core:compileDebugLibraryResources UP-TO-DATE
+> Task :app:processLiveDebugResources UP-TO-DATE
+> Task :app:dexBuilderLiveDebug UP-TO-DATE
+> Task :app:mergeProjectDexLiveDebug UP-TO-DATE
+> Task :app:mergeLiveDebugJniLibFolders UP-TO-DATE
+> Task :core:mergeDebugJniLibFolders UP-TO-DATE
+> Task :core:mergeDebugNativeLibs UP-TO-DATE
+> Task :core:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :app:mergeLiveDebugNativeLibs UP-TO-DATE
+> Task :app:stripLiveDebugDebugSymbols UP-TO-DATE
+> Task :app:validateSigningLiveDebug UP-TO-DATE
+> Task :app:writeLiveDebugAppMetadata UP-TO-DATE
+> Task :app:writeLiveDebugSigningConfigVersions UP-TO-DATE
+> Task :app:packageLiveDebug UP-TO-DATE
+> Task :app:createLiveDebugApkListingFileRedirect UP-TO-DATE
+
+> Task :app:installLiveDebug
+Installing APK 'app-live-debug.apk' on 'SM-N975U1 - 12' for :app:live-debug
+Installed on 1 device.
+
+BUILD SUCCESSFUL in 1m 23s
+60 actionable tasks: 1 executed, 59 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html
+=== exit 0 ===

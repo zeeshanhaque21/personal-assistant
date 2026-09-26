@@ -1,0 +1,23 @@
+{
+  "name": "five_minute",
+  "pid": 4787,
+  "samples": 4800000,
+  "sample_rate": 16000,
+  "duration_s": 300.0,
+  "text": "Yeah.",
+  "words": 1,
+  "speakers": 1,
+  "runs": 90,
+  "frames": 30001,
+  "accelerator": "gpu",
+  "gpu_fallback": null,
+  "read_ms": 166,
+  "stt_load_ms": 3023,
+  "stt_decode_ms": 1285,
+  "stt_chunks": 1,
+  "diar_load_ms": 2914,
+  "diar_run_ms": 7875,
+  "total_ms": 15517,
+  "peak_pss_kb": 1173473,
+  "peak_heap_kb": 121924
+}

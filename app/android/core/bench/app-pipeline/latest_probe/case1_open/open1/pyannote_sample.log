@@ -1,0 +1,4 @@
+pyannote_sample: 480000 samples @ 16000 Hz, read 67ms, pid=29688
+pyannote_sample: stt load=3042ms decode=2582ms words=75 chunks=1
+pyannote_sample: diar load=3033ms run=1393ms runs=9 accel=gpu fallback=none
+pyannote_sample: wrote /storage/emulated/0/Android/data/app.amarnote/files/probe/pyannote_sample.json total=10364ms peakPss=1175061KB heap=16356KB

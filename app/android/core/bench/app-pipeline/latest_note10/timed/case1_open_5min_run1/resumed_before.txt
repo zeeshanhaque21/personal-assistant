@@ -1,0 +1,1 @@
+    mResumedActivity: ActivityRecord{501342c u0 app.amarnote/.MainActivity t5296}

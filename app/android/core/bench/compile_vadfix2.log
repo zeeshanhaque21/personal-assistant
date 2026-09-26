@@ -1,0 +1,8 @@
+> Task :core:compileDebugKotlin
+> Task :core:compileDebugJavaWithJavac NO-SOURCE
+> Task :core:bundleLibCompileToJarDebug
+> Task :core:compileDebugAndroidTestKotlin UP-TO-DATE
+
+BUILD SUCCESSFUL in 528ms
+16 actionable tasks: 2 executed, 14 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html

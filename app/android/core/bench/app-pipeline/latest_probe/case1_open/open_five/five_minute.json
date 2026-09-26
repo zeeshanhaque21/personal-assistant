@@ -1,0 +1,22 @@
+{
+  "name": "five_minute",
+  "pid": 20240,
+  "samples": 4800000,
+  "sample_rate": 16000,
+  "duration_s": 300.0,
+  "text": "Hello. Oh hello I didn't know you there. This is the man in New Jersey. I'm Sheila and Texas. Well there isn't that much difference. Hello. Oh hello I didn't know you there. This is the man in New Jersey. I'm Sheila and Texas. Well there isn't that much difference. Hello. Oh hello I didn't know you there. This is the main in New Jersey. I'm Sheila and Texas. Well there isn't that much difference. This is the man in New Jersey. Oh hello, I didn't know you there. This is the man in New Jersey. Oh hello, I didn't know you there. This is the man in New Jersey. Oh hello, I didn't know you there. This is the man in New Jersey. Oh hello, I didn't know you there. This is the man in New Jersey. Oh hello, I didn't know you there. This is the man in New Jersey. I'm Sheila and Texas. Hello. Oh hello, I didn't know you there. This is the man in New Jersey.",
+  "words": 171,
+  "speakers": 2,
+  "runs": 90,
+  "frames": 30001,
+  "accelerator": "gpu",
+  "gpu_fallback": null,
+  "read_ms": 217,
+  "stt_load_ms": 3343,
+  "stt_decode_ms": 171999,
+  "diar_load_ms": 7710,
+  "diar_run_ms": 11667,
+  "total_ms": 195950,
+  "peak_pss_kb": 3044269,
+  "peak_heap_kb": 118280
+}

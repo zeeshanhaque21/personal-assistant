@@ -1,0 +1,34 @@
+--- t=6 ---
+Threads: 24 total,   4 running,  20 sleeping,   0 stopped,   0 zombie
+  Mem:    11468M total,    10002M used,     1466M free,        1M buffers
+ Swap:     5734M total,     3594M used,     2139M free,     2762M cached
+800%cpu 473%user   0%nice  77%sys 231%idle   0%iow  15%irq   4%sirq   0%host
+%CPU
+ 103
+96.1
+92.3
+88.4
+61.5
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+851000 851000 2130000 1401000 
+app.amarnote 
+Signal Catcher 
+perfetto_hprof_ 
+ADB-JDWP Connec 
+Jit thread pool 
+HeapTaskDaemon 
+ReferenceQueueD 
+FinalizerDaemon 
+FinalizerWatchd 
+binder:12422_1 
+binder:12422_2 
+binder:12422_3 

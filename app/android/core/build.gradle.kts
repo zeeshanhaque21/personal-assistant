@@ -16,6 +16,10 @@ android {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
   }
+
+  // The LiteRT model files must not be compressed in the apk's assets (we stream them from filesDir anyway,
+  // but the sample convention is kept so an asset-backed path stays possible).
+  androidResources { noCompress += "tflite" }
 }
 
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
@@ -24,4 +28,25 @@ dependencies {
   api(project(":domain"))
   implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
   implementation("androidx.core:core-ktx:1.15.0")
+
+  // HTTP client for the device LAN API and the GitHub Contents API, plus model downloads.
+  implementation("com.squareup.okhttp3:okhttp:4.12.0")
+
+  // Diarization runtime (Nemotron-3-Diarization, ported from the LiteRT community sample).
+  // litert-api carries the Kotlin API and liblitert_jni.so; the runtime libLiteRt*.so is fetched into
+  // src/main/jniLibs by fetch-libs.sh (AGP 9 rejects the duplicate com.google.ai.edge.litert namespace
+  // that shipping both AARs produces).
+  implementation(files("libs/litert-api-classes.jar"))
+
+  // Offline speech-to-text. Both runtimes are unpacked by fetch-libs.sh into gitignored classes jars
+  // (see .gitignore); a local .aar dependency is rejected by AGP for a library module.
+  implementation(files("libs/sherpa-onnx-classes.jar"))
+
+  // Instrumented test harness (validation A/C run the real pipeline on device).
+  androidTestImplementation("androidx.test:runner:1.6.2")
+  androidTestImplementation("androidx.test:rules:1.6.1")
+  androidTestImplementation("androidx.test.ext:junit:1.2.1")
+
+  // JVM unit tests for pure logic with no Android or model dependency (chunk tiling).
+  testImplementation("junit:junit:4.13.2")
 }

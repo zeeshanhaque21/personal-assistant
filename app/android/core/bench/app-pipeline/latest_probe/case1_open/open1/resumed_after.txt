@@ -1,0 +1,1 @@
+    topResumedActivity=ActivityRecord{214039934 u0 app.amarnote/.MainActivity t15612}

@@ -1,2 +1,96 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" />
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+  <!-- Device link: Bluetooth LE (scan + connect). -->
+  <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
+  <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+  <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" tools:node="remove" />
+  <!-- Legacy BLE permissions for the API 31 floor. -->
+  <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+  <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
+
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+  <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+
+  <!-- Transfer + processing run in a foreground service so they survive the app leaving the foreground. -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+  <uses-feature android:name="android.hardware.bluetooth_le" android:required="true" />
+  <uses-feature android:name="android.hardware.npu" android:required="false" />
+
+  <application android:networkSecurityConfig="@xml/network_security_config">
+    <!-- Plain HTTP is confined to the device's LAN API, see res/xml/network_security_config.xml. -->
+
+    <!--
+      Native libraries LiteRT reaches at runtime. These declarations normally merge from the `litert`/`litert-api`
+      AAR manifests, but `:core` depends on the unpacked classes jars (AGP 9.4.1 rejects the AAR shape in a library
+      module; see build.gradle.kts and fetch-libs.sh), which drop that manifest. They are copied here verbatim from
+      the AAR, whose own comment says: "Developers need to copy permission declarations to their app's manifest."
+
+      Without `libOpenCL.so` / `libvndksupport.so` the app namespace cannot load the OpenCL ICD, so LiteRT falls
+      back to the OpenGL accelerator, which cannot allocate this diarization model's input buffers
+      (litert_tensor_buffer.h:128) and forces the CPU path.
+    -->
+    <uses-native-library android:name="libOpenCL.so" android:required="false" />
+    <uses-native-library android:name="libOpenCL-car.so" android:required="false" />
+    <uses-native-library android:name="libOpenCL-pixel.so" android:required="false" />
+    <uses-native-library android:name="libvndksupport.so" android:required="false" />
+    <!-- Qualcomm NPU -->
+    <uses-native-library android:name="libcdsprpc.so" android:required="false" />
+    <!-- Google Tensor NPU -->
+    <uses-native-library android:name="libedgetpu_util.so" android:required="false" />
+    <uses-native-library android:name="libedgetpu_litert.so" android:required="false" />
+    <!-- MTK NPU utils -->
+    <uses-native-library android:name="libneuron_sys_util.mtk.so" android:required="false" />
+    <uses-native-library android:name="libneuronusdk_adapter.mtk.so" android:required="false" />
+    <uses-native-library android:name="libneuronusdk_adapter.9.mtk.so" android:required="false" />
+    <uses-native-library android:name="libneuron_adapter_mgvi.so" android:required="false" />
+    <!-- MTK NPU AIDL service -->
+    <uses-native-library android:name="libapuwareutils_v2.mtk.so" android:required="false" />
+    <uses-native-library android:name="libapuwareutils.mtk.so" android:required="false" />
+    <uses-native-library android:name="libapuwareapusys_v2.mtk.so" android:required="false" />
+    <!-- MTK DSP -->
+    <uses-native-library android:name="libmvpuop_mtk_nn.mtk.so" android:required="false" />
+    <uses-native-library android:name="libmvpuop_mtk_cv.mtk.so" android:required="false" />
+    <uses-native-library android:name="libmvpu_runtime_pub.mtk.so" android:required="false" />
+    <uses-native-library android:name="libmvpu_engine_pub.mtk.so" android:required="false" />
+    <uses-native-library android:name="libmvpu_pattern_pub.mtk.so" android:required="false" />
+    <uses-native-library android:name="libmvpuop25_mtk_nn.mtk.so" android:required="false" />
+    <uses-native-library android:name="libmvpuop25_mtk_cv.mtk.so" android:required="false" />
+    <uses-native-library android:name="libmvpu_runtime_25_pub.mtk.so" android:required="false" />
+    <uses-native-library android:name="libmvpu_engine_25_pub.mtk.so" android:required="false" />
+    <uses-native-library android:name="libmvpu_pattern_25_pub.mtk.so" android:required="false" />
+    <uses-native-library android:name="libmvpu_config.mtk.so" android:required="false" />
+    <uses-native-library android:name="libmvpup30_mtk_nn.mtk.so" android:required="false" />
+    <uses-native-library android:name="libmvpup30_mtk_cv.mtk.so" android:required="false" />
+    <uses-native-library android:name="libmvpu_runtime_30.mtk.so" android:required="false" />
+    <uses-native-library android:name="libmvpu_engine_30.mtk.so" android:required="false" />
+    <uses-native-library android:name="libmvpu_pattern_30.mtk.so" android:required="false" />
+    <uses-native-library android:name="libmvpuop30_mtk_nn.mtk.so" android:required="false" />
+
+    <service
+        android:name="app.amarnote.core.transfer.TransferService"
+        android:exported="false"
+        android:foregroundServiceType="connectedDevice|dataSync" />
+
+    <receiver
+        android:name="app.amarnote.core.transfer.PendingScanReceiver"
+        android:exported="false" />
+
+    <receiver
+        android:name="app.amarnote.core.transfer.BootReceiver"
+        android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+      </intent-filter>
+    </receiver>
+  </application>
+</manifest>

@@ -1,0 +1,9 @@
+Starting service: Intent { cmp=app.amarnote/.core.probe.PipelineProbeService (has extras) }
+[moved] pid=15177 cgroup=3:cpuset:/foreground 2:cpu:/ 1:blkio:/ 0::/apps/uid_10333/pid_15177 
+/system/bin/sh: can't create /dev/cpuset/top-app/tasks: Permission denied
+/system/bin/sh: can't create /dev/cpuset/top-app/tasks: Permission denied
+/system/bin/sh: can't create /dev/cpuset/top-app/tasks: Permission denied
+[moved] allowed now: Cpus_allowed_list:	0-5
+Cpus_allowed_list:	0-3
+09-25 23:01:27.094 15177 15201 I AmarProbe: pyannote_sample: stt load=5575ms decode=15025ms words=75
+09-25 23:01:35.986 15177 15201 I AmarProbe: pyannote_sample: diar load=6489ms run=2081ms runs=9 accel=gpu fallback=none

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The device serves its LAN API over plain HTTP (docs/PHONE_LINK_PROTOCOL.md). Public traffic stays
+  HTTPS-only: cleartext is permitted for the device's mDNS name and for the RFC 1918 / link-local ranges it
+  advertises over BLE. Android's <domain> entries do not match bare IP literals, so cleartext is enabled at
+  the base level and the app only ever sends plain HTTP to the address handed over in the BLE Status object.
+-->
+<network-security-config>
+  <base-config cleartextTrafficPermitted="true">
+    <trust-anchors>
+      <certificates src="system" />
+    </trust-anchors>
+  </base-config>
+</network-security-config>

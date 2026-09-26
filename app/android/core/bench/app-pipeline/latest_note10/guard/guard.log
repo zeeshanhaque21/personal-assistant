@@ -1,0 +1,2 @@
+guard: pinned=gpu_fp16 pid=4901
+guard: config=gpu_fp32 accel=gpu runs=9 retry=config=gpu_fp32: first pass ASR produced words but diarization produced 0 speaker runs (maxProb=0.0863), recovered label=nemotron-3-diarization-gpu_fp32-retry logits=[rows=3001 speakers=8 min=-57.9187 max=7.1988 mean=-15.6265 nan=0 inf=0 maxProb=0.9993]

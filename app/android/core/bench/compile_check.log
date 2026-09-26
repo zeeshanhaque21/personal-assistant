@@ -1,0 +1,43 @@
+=== compile Sat Sep 26 00:54:13 PDT 2026 ===
+> Task :domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :domain:processResources NO-SOURCE
+> Task :core:preBuild UP-TO-DATE
+> Task :core:preDebugBuild UP-TO-DATE
+> Task :core:generateDebugResources
+> Task :core:packageDebugResources
+> Task :core:processDebugNavigationResources
+> Task :core:preDebugAndroidTestBuild UP-TO-DATE
+> Task :core:javaPreCompileDebug
+> Task :core:generateDebugAndroidTestResources
+> Task :core:packageDebugAndroidTestResources
+> Task :core:parseDebugLocalResources
+> Task :core:processDebugAndroidTestNavigationResources
+> Task :core:preDebugUnitTestBuild UP-TO-DATE
+> Task :core:generateDebugRFile
+> Task :core:parseDebugAndroidTestLocalResources
+> Task :core:generateDebugAndroidTestRFile
+> Task :core:generateDebugUnitTestStubRFile
+> Task :domain:compileKotlin
+> Task :domain:compileJava NO-SOURCE
+> Task :domain:classes UP-TO-DATE
+> Task :domain:jar
+
+> Task :core:compileDebugKotlin
+w: file:///Users/zeeshanhaque/Projects/ai-tools/personal-assistant/app/android/core/src/main/kotlin/app/amarnote/core/device/DeviceRepositoryImpl.kt:95:79 Unnecessary safe call on a non-null receiver of type 'BluetoothManager'.
+w: file:///Users/zeeshanhaque/Projects/ai-tools/personal-assistant/app/android/core/src/main/kotlin/app/amarnote/core/device/GattClient.kt:127:22 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///Users/zeeshanhaque/Projects/ai-tools/personal-assistant/app/android/core/src/main/kotlin/app/amarnote/core/device/GattClient.kt:142:22 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///Users/zeeshanhaque/Projects/ai-tools/personal-assistant/app/android/core/src/main/kotlin/app/amarnote/core/device/GattClient.kt:168:23 'fun connectGatt(p0: Context!, p1: Boolean, p2: BluetoothGattCallback!, p3: Int): BluetoothGatt!' is deprecated. Deprecated in Java.
+
+> Task :core:compileDebugJavaWithJavac NO-SOURCE
+> Task :core:bundleLibCompileToJarDebug
+> Task :core:compileDebugUnitTestKotlin
+
+> Task :core:compileDebugAndroidTestKotlin
+w: file:///Users/zeeshanhaque/Projects/ai-tools/personal-assistant/app/android/core/src/androidTest/kotlin/app/amarnote/core/PipelineBenchTest.kt:180:89 Unnecessary non-null assertion (!!) on a non-null receiver of type 'String'.
+
+[Incubating] Problems report is available at: file:///Users/zeeshanhaque/Projects/ai-tools/personal-assistant/app/android/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 1s
+18 actionable tasks: 18 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html
+=== exit 0 ===
