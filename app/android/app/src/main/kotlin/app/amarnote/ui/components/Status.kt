@@ -1,0 +1,140 @@
+package app.amarnote.ui.components
+
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import app.amarnote.domain.Note
+import app.amarnote.domain.NoteStatus
+import app.amarnote.domain.ProcessingStage
+import app.amarnote.domain.SyncState
+import app.amarnote.ui.theme.AmarColors
+import app.amarnote.ui.theme.AmarTheme
+import app.amarnote.ui.theme.speaker
+
+/** What a note card shows: the pipeline status, with READY + synced folded into SYNCED. */
+enum class DisplayStatus(val label: String, val inProgress: Boolean) {
+    ON_DEVICE("On device", false),
+    TRANSFERRING("Transferring", true),
+    QUEUED("Queued", false),
+    TRANSCRIBING("Transcribing", true),
+    LABELING("Labeling speakers", true),
+    READY("Ready", false),
+    SYNCED("Synced", false),
+    FAILED("Failed", false),
+}
+
+fun Note.displayStatus(): DisplayStatus = when (status) {
+    NoteStatus.ON_DEVICE -> DisplayStatus.ON_DEVICE
+    NoteStatus.TRANSFERRING -> DisplayStatus.TRANSFERRING
+    NoteStatus.QUEUED -> DisplayStatus.QUEUED
+    NoteStatus.TRANSCRIBING -> DisplayStatus.TRANSCRIBING
+    NoteStatus.DIARIZING -> DisplayStatus.LABELING
+    NoteStatus.READY -> if (sync is SyncState.Synced) DisplayStatus.SYNCED else DisplayStatus.READY
+    NoteStatus.FAILED -> DisplayStatus.FAILED
+}
+
+fun DisplayStatus.color(c: AmarColors): Color = when (this) {
+    DisplayStatus.ON_DEVICE, DisplayStatus.QUEUED -> c.neutralChip
+    DisplayStatus.TRANSFERRING -> c.info
+    DisplayStatus.TRANSCRIBING, DisplayStatus.LABELING -> c.accent
+    DisplayStatus.READY -> c.success
+    DisplayStatus.SYNCED -> c.info
+    DisplayStatus.FAILED -> c.danger
+}
+
+fun ProcessingStage.label(): String = when (this) {
+    ProcessingStage.TRANSFER -> "Transferring from device"
+    ProcessingStage.TRANSCRIBE -> "Transcribing"
+    ProcessingStage.DIARIZE -> "Labeling speakers"
+    ProcessingStage.ALIGN -> "Aligning words"
+    ProcessingStage.SYNC -> "Syncing to GitHub"
+}
+
+@Composable
+fun StatusChip(status: DisplayStatus, modifier: Modifier = Modifier) {
+    val c = AmarTheme.colors
+    val color = status.color(c)
+    Row(
+        modifier
+            .clip(CircleShape)
+            .background(color.copy(alpha = if (c.isDark) 0.14f else 0.10f))
+            .border(1.dp, color.copy(alpha = 0.22f), CircleShape)
+            .heightIn(min = 26.dp)
+            .padding(horizontal = 10.dp, vertical = 3.dp)
+            .semantics { contentDescription = "Status: ${status.label}" },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        when (status) {
+            DisplayStatus.SYNCED -> Icon(Icons.Rounded.CloudDone, null, tint = color, modifier = Modifier.size(14.dp))
+            DisplayStatus.FAILED -> Icon(Icons.Rounded.ErrorOutline, null, tint = color, modifier = Modifier.size(14.dp))
+            else -> StatusDot(color, pulsing = status.inProgress)
+        }
+        Text(status.label, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1)
+    }
+}
+
+@Composable
+fun StatusDot(color: Color, pulsing: Boolean, modifier: Modifier = Modifier, size: Int = 7) {
+    val alpha = if (pulsing && !AmarTheme.reduceMotion) {
+        val t = rememberInfiniteTransition(label = "dot")
+        val a by t.animateFloat(1f, 0.25f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "dot-a")
+        a
+    } else {
+        1f
+    }
+    Box(
+        modifier
+            .size(size.dp)
+            .graphicsLayer { this.alpha = alpha }
+            .clip(CircleShape)
+            .background(color),
+    )
+}
+
+/** Solid speaker badge with the label's initial; always paired with a text label nearby. */
+@Composable
+fun SpeakerAvatar(speakerId: Int, label: String, modifier: Modifier = Modifier, size: Int = 28) {
+    val c = AmarTheme.colors
+    val color = c.speaker(speakerId)
+    Box(
+        modifier.size(size.dp).clip(CircleShape).background(color),
+        contentAlignment = Alignment.Center,
+    ) {
+        val default = Regex("^Speaker (\\d+)$").find(label.trim())?.groupValues?.get(1)
+        Text(
+            default ?: label.trim().firstOrNull()?.uppercase() ?: "?",
+            style = if (size >= 28) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelSmall,
+            color = if (c.isDark) Color(0xFF10121C) else Color.White,
+            textAlign = TextAlign.Center,
+        )
+    }
+}

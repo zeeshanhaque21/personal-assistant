@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="window_bg">#EDEFF6</color>
+  <color name="icon_bg_start">#4640C2</color>
+  <color name="icon_bg_end">#0A7064</color>
+
+  <style name="Theme.Amar" parent="android:Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">@color/window_bg</item>
+    <item name="android:windowSplashScreenBackground">@color/window_bg</item>
+    <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+    <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bg_start</item>
+  </style>
+</resources>
