@@ -1,0 +1,1 @@
+screen_off_timeout=1800000 stay_on_while_plugged_in=0

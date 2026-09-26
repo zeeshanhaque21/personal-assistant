@@ -10,6 +10,8 @@
 /bench/*/src/
 /bench/*/data/
 /bench/*/logs/
+/bench/.phone-lock/
+*.wav
 .gradle/
 build/
 *.bin
