@@ -5,7 +5,12 @@
 # Device flash dumps and serial logs (may contain Wi-Fi credentials from NVS)
 /backup/
 
-# Build output and model weights
+# Build output, model weights, benchmark clones and audio
+/models/
+/bench/*/src/
+/bench/*/data/
+/bench/*/logs/
+.gradle/
 build/
 *.bin
 *.elf
