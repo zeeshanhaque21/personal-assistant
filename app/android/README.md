@@ -32,4 +32,7 @@ Each owner adds dependencies only in its own module's `build.gradle.kts`, with l
 - Timed or long-running work on the Pixel needs the lock (installs and screenshots do not):
   `cd /Users/zeeshanhaque/Projects/ai-tools/personal-assistant && mkdir -p .locks && for i in $(seq 1 90); do mkdir .locks/pixel 2>/dev/null && { echo "<owner> $(date +%s)" > .locks/pixel/owner; echo ACQUIRED; break; }; sleep 20; done`
   Release with `rm -rf .locks/pixel`; hold it at most 20 minutes; never delete someone else's lock.
+- While another agent holds `.locks/pixel`, do not launch or drive apps on the Pixel (screenshots included); wait for the lock to clear.
+  The holder force-stops `app.amarnote.demo` before timing anything, because a running demo UI costs about one CPU core.
+- Performance numbers only count from a normal app process (the `live` app or a service in it), never from an instrumentation test process: instrumentation runs cannot load OpenCL (no GPU) and may be scheduled off the big cores.
 - ESP32 serial port `/dev/cu.usbmodem*`: firmware agent only.
