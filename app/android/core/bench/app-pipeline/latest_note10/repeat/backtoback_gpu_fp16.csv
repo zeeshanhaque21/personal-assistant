@@ -1,0 +1,13 @@
+repeat: cfg=gpu_fp16 count=10 pid=9636 samples=480000
+repeat: compiled cfg=gpu_fp16 accel=gpu fallback=none
+pass,cfg,runs,speakers,maxProb,nan,inf,validSpread
+0,gpu_fp16,0,0,0.0862,0,0,true
+1,gpu_fp16,0,0,0.0862,0,0,true
+2,gpu_fp16,0,0,0.0862,0,0,true
+3,gpu_fp16,0,0,0.0862,0,0,true
+4,gpu_fp16,0,0,0.0862,0,0,true
+5,gpu_fp16,0,0,0.0862,0,0,true
+6,gpu_fp16,0,0,0.0862,0,0,true
+7,gpu_fp16,0,0,0.0862,0,0,true
+8,gpu_fp16,0,0,0.0862,0,0,true
+9,gpu_fp16,0,0,0.0862,0,0,true

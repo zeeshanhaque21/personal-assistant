@@ -51,8 +51,10 @@ class PipelineProbeService : Service() {
         val configLabel = intent?.getStringExtra(EXTRA_DIAR_CONFIG)
         val selfCheck = intent?.getBooleanExtra(EXTRA_SELFCHECK, false) ?: false
         val guardCheck = intent?.getBooleanExtra(EXTRA_GUARD, false) ?: false
+        val repeat = intent?.getIntExtra(EXTRA_REPEAT, 0) ?: 0
         Thread({
             when {
+                repeat > 0 -> runRepeat(configLabel, repeat)
                 guardCheck -> runGuardCheck(configLabel)
                 selfCheck -> runSelfCheck(configLabel)
                 else -> runProbe(wavName, configLabel)
@@ -114,6 +116,69 @@ class PipelineProbeService : Service() {
             }
         }
         File(external, "selfcheck.log").writeText(sb.toString())
+        stopSelf()
+    }
+
+    /**
+     * `--ei repeat N` runs [N] back-to-back diarizations on ONE freshly compiled engine for the requested config,
+     * recording per-run pass index, logits stats, speaker count and the RTTM. This is the experiment that separates
+     * a genuinely broken precision path from a first-run-after-compile hazard: a config that fails only on pass 0
+     * (and never again) is a synchronization problem, not a numeric one.
+     *
+     * Each launch of the service is one fresh process, so the caller can also compare pass 0 across processes.
+     */
+    private fun runRepeat(configLabel: String?, count: Int) {
+        val modelsDir = File(filesDir, "models")
+        val external = getExternalFilesDir("probe") ?: filesDir
+        external.mkdirs()
+        val sb = StringBuilder()
+        fun say(line: String) {
+            Log.i(TAG, line)
+            sb.append(line).append('\n')
+        }
+        val config = LiteRtEngine.Config.entries.firstOrNull { it.label == configLabel } ?: LiteRtEngine.Config.GPU_FP32
+        val input = File(File(filesDir, "probe"), "pyannote_sample.wav")
+        val wav = WavReader.read(input)
+        say("repeat: cfg=${config.label} count=$count pid=${android.os.Process.myPid()} samples=${wav.samples.size}")
+
+        val env = com.google.ai.edge.litert.Environment.create()
+        val engine = try {
+            LiteRtEngine.create(modelsDir, env, config)
+        } catch (t: Throwable) {
+            say("repeat: LOAD FAILED ${t.javaClass.simpleName}: ${t.message}")
+            File(external, "repeat.log").writeText(sb.toString())
+            stopSelf()
+            return
+        }
+        say("repeat: compiled cfg=${engine.configLabel} accel=${engine.acceleratorLabel} fallback=${engine.fallbackReason ?: "none"}")
+        try {
+            val filters = floats(File(modelsDir, Diarizer.ASSET_FILTERS))
+            val hann = floats(File(modelsDir, Diarizer.ASSET_HANN))
+            val silence = floats(File(modelsDir, Diarizer.ASSET_SILENCE))
+            val diar = Diarizer.forProbe(engine, filters, hann, silence)
+            // Header matches the CSV parsed on the host.
+            say("pass,cfg,runs,speakers,maxProb,nan,inf,validSpread")
+            for (pass in 0 until count) {
+                val r = try {
+                    diar.run(wav.samples)
+                } catch (t: Throwable) {
+                    say("$pass,${config.label},ERROR,,,,,,${t.javaClass.simpleName}:${t.message}")
+                    continue
+                }
+                val st = r.logitsStats
+                val speakers = r.runs.map { it.speaker }.distinct().size
+                say(
+                    "$pass,${config.label},${r.runs.size},$speakers," +
+                        "${"%.4f".format(st?.maxProb ?: -1f)},${st?.nanCount ?: -1},${st?.infCount ?: -1}," +
+                        "${st?.let { it.max > it.min } ?: false}",
+                )
+                // Keep the RTTM of every pass so DER can be scored per pass on the host.
+                File(external, "repeat_${config.label}_pass$pass.rttm").writeText(rttm("sample", r.runs))
+            }
+        } finally {
+            engine.close()
+        }
+        File(external, "repeat.log").writeText(sb.toString())
         stopSelf()
     }
 
@@ -349,6 +414,9 @@ class PipelineProbeService : Service() {
 
         /** `--ez guard true` runs diarization through the production DiarizerGuard to exercise its retry path. */
         const val EXTRA_GUARD = "guard"
+
+        /** `--ei repeat N` runs N back-to-back diarizations on one engine for the requested config. */
+        const val EXTRA_REPEAT = "repeat"
 
         fun start(context: Context, wav: String) {
             val i = Intent(context, PipelineProbeService::class.java).putExtra(EXTRA_WAV, wav)

@@ -116,8 +116,12 @@ With diarization fixed, the 5-minute note still failed the word-count bar: **620
   not start on a phrase boundary. Per-chunk log on the 5-minute note: chunk 0 `[0..30]` decoded the full 75-word
   copy (`tail='New Jersey now.'`), but chunk 1 `[29..59]` decoded only 43 of ~73 expected words
   (`tail='that much difference.'`, the tail silently dropped). A 10 s chunk decoded its copy fully.
-- Fix: `MAX_CHUNK_SECONDS` lowered 30 -> 20 (below the unreliable tail zone) and `OVERLAP_SECONDS` raised
-  1.0 -> 2.5, so a boundary word survives whole in one of two neighbours.
+- `OVERLAP_SECONDS` raised 1.0 -> 2.5, so a boundary word survives whole in one of two neighbours.
+- **A first attempt at lowering `MAX_CHUNK_SECONDS` 30 -> 20 regressed the 30 s clip**: splitting a clip that fits in a
+  single decode lost an *interior* span (`"I thought you know, I heard a beep."`) and dropped 75 words to 69
+  (WER 0.1125 -> 0.175). The decoder still reported a "full" `lastWordEnd`, so neither cap size nor tail feedback
+  catches an interior drop. Fixed by decoupling the thresholds: a clip at most `SINGLE_CHUNK_MAX_SECONDS = 30` is one
+  decode, longer notes use `MAX_CHUNK_SECONDS = 15` with the feedback loop. Both bars now pass simultaneously.
 - **Root cause was deeper than the cap.** Per-chunk diagnostics on the corrected build showed the decoder stopping
   at 12.8-14.0 s of a 20 s window on *some* chunks and 19.8 s on others - Parakeet itself terminates early, at a
   speaker turn, regardless of window length. A precomputed tiling cannot know where the decoder will stop, so a
@@ -128,15 +132,15 @@ With diarization fixed, the 5-minute note still failed the word-count bar: **620
   **29.3 s** (= 17.5 + 12.8 - 1.0), re-covering the dropped tail. Every short-decoding chunk is now followed by a
   chunk that re-enters before its stop.
 - The advance rule is extracted to `ChunkedTranscriber.nextOffset(...)` and covered by
-  `src/test/kotlin/app/amarnote/core/stt/ChunkAdvanceTest.kt` (5/5 pass). The guard decision is covered by
-  `src/test/kotlin/app/amarnote/core/queue/DiarizerGuardLogicTest.kt` (7/7 pass). 12/12 JVM unit tests pass.
+  `src/test/kotlin/app/amarnote/core/stt/ChunkAdvanceTest.kt` (6/6 pass). The guard decision is covered by
+  `src/test/kotlin/app/amarnote/core/queue/DiarizerGuardLogicTest.kt` (7/7 pass). 13/13 JVM unit tests pass.
 
-### C results on the Note 10+ (corrected build)
+### C results on the Note 10+ (final build)
 
 | metric | value | bar | verdict |
 |---|---|---|---|
-| 5-min note words | 719 | >= 700 | pass |
-| 5-min note WER (vs `ref_five_minute.json`, 780 words) | 0.1923 | <= 0.20 | pass |
+| 5-min note words (Case 1 open, timed) | 755 | >= 700 | pass |
+| 5-min note WER (Case 1 open, timed) | 0.1872 | <= 0.20 | pass |
 | 30 s clip WER (vs `ref_groq_whisper-large-v3.json`, 80 words) | 0.1125 | <= 0.20 | pass |
 | 30 s clip WER (vs `ref_openai_gpt-4o-transcribe.json`, 78 words) | 0.1538 | <= 0.20 | pass |
 | 30 s clip DER @ collar 0.25 | 0.0134 | <= 0.05 | pass |
@@ -144,8 +148,30 @@ With diarization fixed, the 5-minute note still failed the word-count bar: **620
 | diarization accelerator | gpu (LITERT_CL, gpu_fp32) | gpu | pass |
 | 5-min note timestamps | monotonic, span the file | monotonic | pass |
 
-Untimed: 30 s clip `total=14998ms` (stt load 3082, decode 3596, diar load 5513, run 2430); 5-min note
-`total=86797ms` (stt load 4450, decode 55866, diar load 8640, run 16879), peak PSS 1382875 KB.
+Timed Case 1 (app open / top-app): 30 s runs 20809 / 20916 / 14692 ms (all 75 words); 5-min note 70039 ms
+(755 words, bar <= 90 s); background 30 s run 21750 ms (75 words). 30 s STT decode 3.4-4.8 s, so the <= 3.8 s bar is
+met intermittently, not reliably (open question in RESULTS.md). Background 5-min timed run produced no output, so its
+timing is not measured. Full table in `bench/app-pipeline/RESULTS.md`.
+
+### C diarization root cause is deterministic (repeat experiment)
+
+10 fresh-process launches + 10 back-to-back in-process passes per config, 30 s clip:
+
+| config | fresh | back-to-back | result per run |
+|---|---|---|---|
+| `gpu_fp16` | 10/10 fail | 10/10 fail | `runs=0 speakers=0 maxProb=0.0862` |
+| `gpu_fp32` | 10/10 pass | 10/10 pass | `runs=9 speakers=2 maxProb=0.9993` |
+| `cpu` | 10/10 pass | 10/10 pass | `runs=9 speakers=2 maxProb=0.9993` |
+
+`gpu_fp16` fails identically on pass 0 and pass 9, so it is not a first-pass async hazard and not "results read
+before the GPU finished". `gpu_fp32` passes 10/10 on a *fresh* first run, so the earlier "same config failed then
+succeeded" was a **reporting ambiguity**: the guard's first attempt was the pinned `gpu_fp16` (0.0862/0.0863 = FP16
+signature) and `gpu_fp32` was the *recovery*. Compile logging confirms the compiled graph matches the label
+(`requested precision=DEFAULT` for `gpu_fp16`, `=FP32` for `gpu_fp32`), so there is no stale-graph plumbing bug. All
+runs report `nan=0 inf=0 validSpread=true`, including the failing ones.
+
+The uncalibrated fallback (no calibration clip) now uses `GPU_FP32`, not the first preference, so a
+DEFAULT-precision-failing device cannot ship the broken config unverified.
 
 ### C guard behaviour on the Note 10+ (production `DiarizerGuard`, real hardware)
 
@@ -153,13 +179,22 @@ Pinned the first attempt to the broken `gpu_fp16` on the 30 s clip. The guard de
 on its own:
 
 ```
-AmarQueue: diarization looked wrong (ASR produced words but diarization produced 0 speaker runs (maxProb=0.0862)); retrying on a safer configuration
+AmarQueue: diarization looked wrong on gpu_fp16 (ASR produced words but diarization produced 0 speaker runs (maxProb=0.0862)); retrying on a safer configuration
 AmarDiar:  diar engine pinned to gpu_accum
-AmarQueue: diarization looked wrong (... 0 speaker runs (maxProb=0.0863)); retrying on a safer configuration
+AmarQueue: diarization looked wrong on gpu_accum (... 0 speaker runs (maxProb=0.0863)); retrying on a safer configuration
 AmarDiar:  diar engine pinned to gpu_fp32
 AmarQueue: diarization recovered on gpu_fp32
-AmarProbe: guard: config=gpu_fp32 accel=gpu runs=9 retry=config=gpu_fp32: first pass ASR produced words but diarization produced 0 speaker runs (maxProb=0.0863), recovered label=nemotron-3-diarization-gpu_fp32-retry
+AmarProbe: guard: config=gpu_fp32 accel=gpu runs=9 retry=first pass gpu_fp16: ASR produced words but diarization produced 0 speaker runs (maxProb=0.0863); recovered on gpu_fp32 label=nemotron-3-diarization-gpu_fp32-retry
 ```
 
 The note's front-matter label is `nemotron-3-diarization-gpu_fp32-retry`, so the fallback is never silent. Raw log:
 `bench/app-pipeline/latest_note10/guard/guard.log`.
+
+### Regression caught during wrap-up: accidental sync-contract deletion
+
+While checking that `:app` builds, the working tree was found to have deleted the sync surface: `SyncRepository` and
+`SyncState` (removed from the frozen `:domain` contract), `SyncRepositoryImpl.kt` (deleted from `:core`), the sync half
+of `SettingsStore.Snapshot`, and the sync UI in `:app`. That was outside this task's scope and broke `:app`.
+All of it was reverted to HEAD; the frozen contract is intact and `:domain`/`:app` have no source changes from this
+task. `:core:assembleDebug`, `:core:assembleRelease`, `:core:testDebugUnitTest`,
+`:core:compileDebugAndroidTestKotlin`, and `:app:assembleLiveDebug` all build green.

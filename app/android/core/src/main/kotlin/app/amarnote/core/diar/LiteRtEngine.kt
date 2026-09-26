@@ -122,6 +122,14 @@ class LiteRtEngine private constructor(
       listOf("logits"),
     )
     encoderCompileMs = (System.nanoTime() - t1) / 1e6
+    // Logs the requested accelerator and precision for graph B. This is the evidence that a run labelled e.g.
+    // gpu_fp32 really compiled FP32: any mismatch between the label the caller records and what was compiled here
+    // is the only way a "config=X with FP16-shaped logits" symptom can arise, and it must never be silent.
+    Log.i(
+      TAG,
+      "graphB compiled: requested precision=$precision accelerator=${accelerator.label} " +
+        "compileMs=${"%.0f".format(encoderCompileMs)}",
+    )
   }
 
   private fun optionsGPU(p: Precision): CompiledModel.Options {

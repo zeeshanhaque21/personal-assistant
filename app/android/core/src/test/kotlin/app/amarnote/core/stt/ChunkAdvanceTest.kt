@@ -19,6 +19,22 @@ class ChunkAdvanceTest {
     private val leadIn = (sampleRate * ChunkedTranscriber.LEAD_IN_SECONDS).toInt()
 
     @Test
+    fun aThirtySecondClipIsASinglePassNotASplitAtTheLongNoteWindow() {
+        // Measured regression: splitting a 30 s clip at the 20 s long-note window lost an interior phrase and dropped
+        // 75 words to 69 (WER 0.1125 -> 0.175). The single-chunk threshold must therefore be at least 30 s, and it is
+        // deliberately above the long-note window.
+        val clip30s = 30 * sampleRate
+        assertTrue(
+            "a 30 s clip must fit in the single-chunk threshold (${ChunkedTranscriber.SINGLE_CHUNK_MAX_SECONDS}s)",
+            clip30s <= ChunkedTranscriber.SINGLE_CHUNK_MAX_SECONDS * sampleRate,
+        )
+        assertTrue(
+            "the single-chunk threshold must exceed the long-note window so a 30 s clip is never split",
+            ChunkedTranscriber.SINGLE_CHUNK_MAX_SECONDS > ChunkedTranscriber.MAX_CHUNK_SECONDS,
+        )
+    }
+
+    @Test
     fun decoderStopsShortRestartsBeforeTheStopSoTheTailIsRedone() {
         // The exact on-device case: window [17.5s, 37.5s], decoder stopped at 12.8 s into the window (= 30.3 s).
         val offset = (17.5 * sampleRate).toInt()

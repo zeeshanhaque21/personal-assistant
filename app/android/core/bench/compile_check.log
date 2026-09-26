@@ -1,4 +1,4 @@
-=== compile Sat Sep 26 00:54:13 PDT 2026 ===
+=== compile Sat Sep 26 01:57:39 PDT 2026 ===
 > Task :domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :domain:processResources NO-SOURCE
 > Task :core:preBuild UP-TO-DATE
@@ -9,8 +9,8 @@
 > Task :core:preDebugAndroidTestBuild UP-TO-DATE
 > Task :core:javaPreCompileDebug
 > Task :core:generateDebugAndroidTestResources
-> Task :core:packageDebugAndroidTestResources
 > Task :core:parseDebugLocalResources
+> Task :core:packageDebugAndroidTestResources
 > Task :core:processDebugAndroidTestNavigationResources
 > Task :core:preDebugUnitTestBuild UP-TO-DATE
 > Task :core:generateDebugRFile
@@ -37,7 +37,7 @@ w: file:///Users/zeeshanhaque/Projects/ai-tools/personal-assistant/app/android/c
 
 [Incubating] Problems report is available at: file:///Users/zeeshanhaque/Projects/ai-tools/personal-assistant/app/android/build/reports/problems/problems-report.html
 
-BUILD SUCCESSFUL in 1s
+BUILD SUCCESSFUL in 2s
 18 actionable tasks: 18 executed
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html
 === exit 0 ===

@@ -1,4 +1,4 @@
-pyannote_sample: 480000 samples @ 16000 Hz, read 57ms, pid=5233
-pyannote_sample: stt load=4437ms decode=4811ms words=69 chunks=2 per_chunk=[33, 36] starts=[0.0, 17.5]
-pyannote_sample: diar load=8531ms run=3298ms runs=9 cfg=gpu_fp32 accel=gpu fallback=none logits=[rows=3001 speakers=8 min=-57.9187 max=7.1988 mean=-15.6265 nan=0 inf=0 maxProb=0.9993]
-pyannote_sample: wrote /storage/emulated/0/Android/data/app.amarnote/files/probe/pyannote_sample.json total=21567ms peakPss=1375320KB heap=17338KB
+pyannote_sample: 480000 samples @ 16000 Hz, read 40ms, pid=16704
+pyannote_sample: stt load=4502ms decode=4104ms words=75 chunks=1 per_chunk=[75] starts=[0.0]
+pyannote_sample: diar load=8527ms run=3253ms runs=9 cfg=gpu_fp32 accel=gpu fallback=none logits=[rows=3001 speakers=8 min=-57.9187 max=7.1988 mean=-15.6265 nan=0 inf=0 maxProb=0.9993]
+pyannote_sample: wrote /storage/emulated/0/Android/data/app.amarnote/files/probe/pyannote_sample.json total=20809ms peakPss=1389372KB heap=17569KB

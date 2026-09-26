@@ -180,8 +180,17 @@ class Diarizer private constructor(
     ): LiteRtEngine {
       val clip = DiarizationCalibration.loadClip(assets)
       if (clip == null) {
-        Log.w(TAG, "calibration clip unavailable (${DiarizationCalibration.CLIP_ASSET}); using ${CONFIG_PREFERENCE.first().label} unverified")
-        return LiteRtEngine.create(modelsDir, env, CONFIG_PREFERENCE.first())
+        // No verification clip, so the config cannot be checked. On a GPU whose DEFAULT-precision graph produces
+        // zero speakers (measured on the Adreno 640), the first preference would ship a silently-wrong result.
+        // Fall back to the numerically safe GPU config (FP32) instead: it is the same graph at full precision, so
+        // it is correct on every GPU seen, and it is what calibration converges to on a device like that anyway.
+        val safe = CONFIG_PREFERENCE.firstOrNull { it == LiteRtEngine.Config.GPU_FP32 }
+          ?: CONFIG_PREFERENCE.first()
+        Log.w(
+          TAG,
+          "calibration clip unavailable (${DiarizationCalibration.CLIP_ASSET}); using ${safe.label} unverified",
+        )
+        return LiteRtEngine.create(modelsDir, env, safe)
       }
       val cache = cacheDir?.let { File(it, CALIBRATION_FILE) }
       val cached = cache?.takeIf { it.isFile }?.readText()?.trim()?.let { label ->

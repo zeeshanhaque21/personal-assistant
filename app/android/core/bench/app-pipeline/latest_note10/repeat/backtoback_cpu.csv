@@ -1,0 +1,13 @@
+repeat: cfg=cpu count=10 pid=12388 samples=480000
+repeat: compiled cfg=cpu accel=cpu fallback=none
+pass,cfg,runs,speakers,maxProb,nan,inf,validSpread
+0,cpu,9,2,0.9993,0,0,true
+1,cpu,9,2,0.9993,0,0,true
+2,cpu,9,2,0.9993,0,0,true
+3,cpu,9,2,0.9993,0,0,true
+4,cpu,9,2,0.9993,0,0,true
+5,cpu,9,2,0.9993,0,0,true
+6,cpu,9,2,0.9993,0,0,true
+7,cpu,9,2,0.9993,0,0,true
+8,cpu,9,2,0.9993,0,0,true
+9,cpu,9,2,0.9993,0,0,true

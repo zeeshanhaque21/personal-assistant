@@ -9,7 +9,8 @@ import com.k2fsa.sherpa.onnx.VadModelConfig
 import java.io.File
 
 /**
- * Transcribes a long note by tiling it into chunks of at most [maxChunkSeconds] and decoding each with Parakeet,
+ * Transcribes a note by decoding it whole when it is at most [SINGLE_CHUNK_MAX_SECONDS] long, and otherwise by
+ * tiling it into chunks of at most [maxChunkSeconds] and decoding each with Parakeet,
  * offsetting every word timestamp by the chunk's start so the merged result spans the whole note.
  *
  * Why chunking exists: a single Parakeet pass over a 5-minute file silently drops content (the same 30 s clip
@@ -39,8 +40,11 @@ class ChunkedTranscriber private constructor(
         val overlapSamples = (sampleRate * OVERLAP_SECONDS).toInt()
         val leadInSamples = (sampleRate * LEAD_IN_SECONDS).toInt()
 
-        // Short note: one decode of the whole thing, exactly the single-pass behavior.
-        if (samples.size <= cap) {
+        // A clip at most [SINGLE_CHUNK_MAX_SECONDS] long decodes in exactly one pass. This is measured, not a
+        // guess: a 30 s clip decoded whole yields 75 words at WER 0.1125, while the same clip split at a 20 s cap
+        // loses an interior span ("I thought you know, I heard a beep.") and yields only 69 words at WER 0.175.
+        // The single-chunk threshold is therefore deliberately larger than the long-note window below.
+        if (samples.size <= SINGLE_CHUNK_MAX_SECONDS * sampleRate) {
             val r = recognizer.transcribe(samples, sampleRate)
             val words = r.words
             lastChunkCount = 1
@@ -207,17 +211,23 @@ class ChunkedTranscriber private constructor(
         /** Silero VAD model file name in the models directory. */
         const val VAD_FILE = "silero_vad.onnx"
         /**
-         * Cap for a single Parakeet decode window.
+         * Cap for a single Parakeet decode window inside a LONG note.
          *
-         * Parakeet is trained on 30 s windows, but the *tail* of a full 30 s window is unreliable when the window
-         * does not start exactly on a phrase boundary: measured on the Note 10+, a 30 s window starting 1 s into a
-         * source copy decoded only ~17-20 s of speech and silently dropped the rest (75 words expected, 43 decoded),
-         * while the same content in a window aligned to the start decoded fully.
-         *
-         * The cap is therefore set below the unreliable zone. A 20 s window decodes fully even when offset, so no
-         * tail is dropped, and [OVERLAP_SECONDS] guarantees a boundary word exists whole in one of two neighbours.
+         * Measured on the Note 10+ (5-minute note, 10 copies of a 30 s clip): a 20 s window with the decode-feedback
+         * loop below gives WER 0.1923, while a 30 s window gives WER 0.3282. Parakeet silently drops interior spans
+         * from a long window, and a smaller window bounds how much one drop can cost. [SINGLE_CHUNK_MAX_SECONDS]
+         * keeps clips short enough to decode whole out of this path entirely.
          */
-        const val MAX_CHUNK_SECONDS = 20
+        const val MAX_CHUNK_SECONDS = 15
+
+        /**
+         * A clip at most this long is decoded in a single pass, exactly as a short voice note always was.
+         *
+         * This is deliberately larger than [MAX_CHUNK_SECONDS]. Splitting a 30 s clip at a 20 s window loses an
+         * interior phrase and drops the word count from 75 to 69 (WER 0.1125 -> 0.175); decoding it whole is both
+         * faster and more accurate, so the single-chunk threshold is set at 30 s.
+         */
+        const val SINGLE_CHUNK_MAX_SECONDS = 30
 
         /**
          * Consecutive chunks share this much audio, so a word falling on a cut survives intact in one of them.

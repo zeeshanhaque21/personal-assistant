@@ -56,10 +56,11 @@ internal class DiarizerGuard(
     fun run(samples: FloatArray, expectSpeakers: Boolean): GuardedDiarization {
         val engine = ensureDiarizer() ?: return GuardedDiarization(null, "diarizer unavailable")
         var result = engine.run(samples)
+        val firstConfig = result.configLabel
         var reason = check(result, expectSpeakers)
         if (reason == null) return GuardedDiarization(result, null)
 
-        Log.w(TAG, "diarization looked wrong (${reason}); retrying on a safer configuration")
+        Log.w(TAG, "diarization looked wrong on $firstConfig (${reason}); retrying on a safer configuration")
         var lastReason = reason
         for (config in nextConfigs(currentConfig)) {
             close()
@@ -68,7 +69,7 @@ internal class DiarizerGuard(
             result = retried.run(samples)
             reason = check(result, expectSpeakers)
             if (reason == null) {
-                val note = "config=${config.label}: first pass $lastReason, recovered"
+                val note = "first pass $firstConfig: $lastReason; recovered on ${config.label}"
                 Log.w(TAG, "diarization recovered on ${config.label}")
                 return GuardedDiarization(result, note)
             }
