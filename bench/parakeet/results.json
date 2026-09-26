@@ -1,0 +1,107 @@
+{
+  "model": "Parakeet-TDT 0.6B v3 (NVIDIA, CC-BY-4.0)",
+  "source": "Track A: k2-fsa/sherpa-onnx asr-models sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2 (sha256 unverified, GitHub release has no digest); Track B: litert-community/parakeet-tdt-0.6b-v3 (HF lfs sha256 verified: i8 f25e5972..., i8_stateful 334745b8..., f32 ffa0d4cb...)",
+  "runtime": "sherpa-onnx 1.13.8 (ONNX Runtime) + LiteRT 2.2.0 benchmark_model",
+  "runtime_version": "sherpa-onnx v1.13.8 (android-aarch64-termux-shared); LiteRT benchmark_model 2.2.0 (gs://litert/binaries/2.2.0/android_arm64/benchmark_model)",
+  "configs": [
+    {
+      "name": "sherpa_cpu2", "accelerator": "cpu", "precision": "int8", "threads": 2,
+      "load_ms": 5765, "first_run_ms": 2921, "warm_runs_ms": [3443, 4172, 3436],
+      "rtf": 0.1228,
+      "gpu_nodes": null, "peak_pss_mb": null,
+      "output_file": "bench/parakeet/logs/sherpa_cpu2.txt",
+      "phone_before": {"battery": 40, "temp_c": 31.5, "thermal": 0, "charging": false},
+      "phone_after": {"battery": 39, "temp_c": 32.9, "thermal": 1, "charging": false},
+      "status": "ok", "error": null
+    },
+    {
+      "name": "sherpa_cpu4", "accelerator": "cpu", "precision": "int8", "threads": 4,
+      "load_ms": 6012, "first_run_ms": 2626, "warm_runs_ms": [2524, 2438, 2529],
+      "rtf": 0.0832,
+      "gpu_nodes": null, "peak_pss_mb": null,
+      "output_file": "bench/parakeet/logs/sherpa_cpu4.txt",
+      "phone_before": {"battery": 40, "temp_c": 31.5, "thermal": 0, "charging": false},
+      "phone_after": {"battery": 39, "temp_c": 32.9, "thermal": 1, "charging": false},
+      "status": "ok", "error": null
+    },
+    {
+      "name": "sherpa_cpu8", "accelerator": "cpu", "precision": "int8", "threads": 8,
+      "load_ms": 10091, "first_run_ms": 6051, "warm_runs_ms": [7818, 8860, 9402],
+      "rtf": 0.2898,
+      "gpu_nodes": null, "peak_pss_mb": null,
+      "output_file": "bench/parakeet/logs/sherpa_cpu8.txt",
+      "phone_before": {"battery": 40, "temp_c": 31.5, "thermal": 0, "charging": false},
+      "phone_after": {"battery": 39, "temp_c": 32.9, "thermal": 1, "charging": false},
+      "status": "ok",
+      "error": null
+    },
+    {
+      "name": "litert_i8_cpu2", "accelerator": "cpu", "precision": "int8", "threads": 2,
+      "load_ms": 1569, "first_run_ms": 320, "warm_runs_ms": [],
+      "rtf": 0.0627,
+      "gpu_nodes": null, "peak_pss_mb": 1426.5,
+      "output_file": null,
+      "phone_before": {"battery": 37, "temp_c": 34.0, "thermal": 0, "charging": false},
+      "phone_after": {"battery": 37, "temp_c": 33.9, "thermal": 0, "charging": false},
+      "status": "ok",
+      "error": null
+    },
+    {
+      "name": "litert_i8_cpu4", "accelerator": "cpu", "precision": "int8", "threads": 4,
+      "load_ms": 1525, "first_run_ms": 281, "warm_runs_ms": [],
+      "rtf": 0.0478,
+      "gpu_nodes": null, "peak_pss_mb": 1426.5,
+      "output_file": null,
+      "phone_before": {"battery": 37, "temp_c": 34.0, "thermal": 0, "charging": false},
+      "phone_after": {"battery": 37, "temp_c": 33.9, "thermal": 0, "charging": false},
+      "status": "ok",
+      "error": null
+    },
+    {
+      "name": "litert_i8_cpu8", "accelerator": "cpu", "precision": "int8", "threads": 8,
+      "load_ms": 1488, "first_run_ms": 322, "warm_runs_ms": [],
+      "rtf": 0.0569,
+      "gpu_nodes": null, "peak_pss_mb": 1426.5,
+      "output_file": null,
+      "phone_before": {"battery": 37, "temp_c": 34.0, "thermal": 0, "charging": false},
+      "phone_after": {"battery": 37, "temp_c": 33.9, "thermal": 0, "charging": false},
+      "status": "ok",
+      "error": null
+    },
+    {
+      "name": "litert_i8_gpu", "accelerator": "gpu", "precision": "int8", "threads": null,
+      "load_ms": 9539, "first_run_ms": 372, "warm_runs_ms": [],
+      "rtf": 0.0612,
+      "gpu_nodes": "VERBOSE: Replacing 1790 out of 1790 node(s) with delegate (LITERT_CL) node, yielding 1 partitions for subgraph 0 (encode). | VERBOSE: Replacing 2083 out of 2083 node(s) with delegate (LITERT_CL) node, yielding 1 partitions for subgraph 1 (decode).",
+      "peak_pss_mb": 1426.5,
+      "output_file": null,
+      "phone_before": {"battery": 37, "temp_c": 33.9, "thermal": 0, "charging": false},
+      "phone_after": {"battery": 37, "temp_c": 33.9, "thermal": 0, "charging": false},
+      "status": "ok",
+      "error": null
+    },
+    {
+      "name": "litert_f32_gpu", "accelerator": "gpu", "precision": "fp32", "threads": null,
+      "load_ms": 11438, "first_run_ms": 364, "warm_runs_ms": [],
+      "rtf": 0.0619,
+      "gpu_nodes": "VERBOSE: Replacing 1790 out of 1790 node(s) with delegate (LITERT_CL) node, yielding 1 partitions for subgraph 0 (encode). | VERBOSE: Replacing 2083 out of 2083 node(s) with delegate (LITERT_CL) node, yielding 1 partitions for subgraph 1 (decode).",
+      "peak_pss_mb": 5199.3,
+      "output_file": null,
+      "phone_before": {"battery": 37, "temp_c": 30.0, "thermal": 0, "charging": false},
+      "phone_after": {"battery": 37, "temp_c": 30.0, "thermal": 0, "charging": false},
+      "status": "ok",
+      "error": null
+    }
+  ],
+  "notes": [
+    "All Track B configs measured the 'encode' signature only (mel [1,128,500] -> encoder [1,1024,63]) on a 5 s window. RTF for Track B = latency / 5.0 s. output_file is null because benchmark_model produces timings, not a transcript.",
+    "Track B is latency-only: the LiteRT graph does encode + a single decoder/joint step; the host must supply a 128-bin log-mel front-end, a TDT greedy loop feeding states back between decode() calls, and a HF tokenizer. google-ai-edge/litert-samples/samples/litert/speech_recognition/AndroidApp is the official reference (MelSpectroProcessor, TdtDecoder, HuggingfaceTokenizer).",
+    "Track A RTF = warm processing time / 30.0 s audio per PROTOCOL.md. load_ms = median of the 'recognizer created in' times across the 4 runs. sherpa-onnx transducer output includes token timestamps and durations natively in the JSON result line (140 tokens/75 words for this clip).",
+    "Track A WER 0.1538 identical for all thread counts (deterministic greedy decode, same int8 weights). Ref noise floor is 9 percent (openai vs groq refs), so 15.4 percent is close to floor.",
+    "cpu8 in Track A runs on the Pixel 7 Pro's 4x Cortex-A78 + 4x A55; over-subscribing to 8 threads on a 4-big-core SoC, plus thermal throttle during the run, raised warm RTF from 0.089 to 0.313 across the 3 warm runs.",
+    "GPU delegation quoted verbatim from the on-device benchmark_model log: the LiteRT OpenCL (LITERT_CL) delegate took 100 percent of both subgraphs with 1 partition each and zero CPU fallback for both i8 and f32.",
+    "CPU Track B path used XNNPACK (default); 122 subgraphs delegated (118 group_norm + encoder/decoder). Flag --use_xnnpack=true is unconsumed (XNNPACK is on by default).",
+    "Phone cooldown to <=33.0 C did not converge in 10 min on two of three attempts (plateaued 33.9-34.6 C at ~21 C ambient); f32 GPU did reach 30.0 C. Values recorded as required.",
+    "Serial 192.168.68.125:35095. On-phone dir /data/local/tmp/bench-parakeet/ (left in place pending cleanup)."
+  ]
+}

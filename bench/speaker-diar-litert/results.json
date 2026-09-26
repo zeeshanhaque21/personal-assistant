@@ -1,0 +1,51 @@
+{
+  "model": "litert-community/Speaker-Diarization-LiteRT",
+  "source": "https://huggingface.co/litert-community/Speaker-Diarization-LiteRT",
+  "runtime": "LiteRT CompiledModel (embedding, GPU/CPU) + onnxruntime-android (segmentation, CPU)",
+  "runtime_version": "litert 2.1.5, onnxruntime-android 1.24.3",
+  "configs": [
+    {
+      "name": "gpu_fp16",
+      "accelerator": "gpu",
+      "precision": "fp16 (embedding) / fp32 (segmentation ONNX on CPU)",
+      "threads": null,
+      "load_ms": 737,
+      "first_run_ms": 916,
+      "warm_runs_ms": [761, 755, 772],
+      "rtf": 0.0254,
+      "gpu_nodes": "I tflite  : Replacing 108 out of 108 node(s) with delegate (LITERT_CL) node, yielding 1 partitions for subgraph 0.",
+      "peak_pss_mb": 123592,
+      "output_file": "bench/speaker-diar-litert/logs/gpu.rttm",
+      "phone_before": {"battery": 37, "temp_c": 30.0, "thermal": 0, "charging": true},
+      "phone_after": {"battery": 37, "temp_c": 30.0, "thermal": 0, "charging": true},
+      "status": "ok",
+      "error": null
+    },
+    {
+      "name": "cpu_xnnpack",
+      "accelerator": "cpu",
+      "precision": "fp16 weights, XNNPACK CPU delegate",
+      "threads": null,
+      "load_ms": 68,
+      "first_run_ms": 7432,
+      "warm_runs_ms": [7489, 7607, 7716],
+      "rtf": 0.2515,
+      "gpu_nodes": "I tflite  : Replacing 34 out of 108 node(s) with delegate (TfLiteXNNPackDelegate) node, yielding 34 partitions for subgraph 0.",
+      "peak_pss_mb": 120939,
+      "output_file": "bench/speaker-diar-litert/logs/cpu.rttm",
+      "phone_before": {"battery": 37, "temp_c": 30.0, "thermal": 0, "charging": true},
+      "phone_after": {"battery": 37, "temp_c": 30.0, "thermal": 0, "charging": true},
+      "status": "ok",
+      "error": null
+    }
+  ],
+  "notes": [
+    "Pipeline is a simplified pyannote/speaker-diarization-3.1: pyannote segmentation-3.0 (ONNX, CPU) -> powerset argmax -> per-(window, local speaker) units with >=1s solo speech -> WeSpeaker ResNet34 embedding (LiteRT) -> agglomerative clustering (centroid linkage, cosine threshold 0.7046) -> stitched timeline.",
+    "Only the embedding model runs in LiteRT (GPU or CPU); segmentation is ONNX on CPU and clustering is pure Kotlin host code. The card's GPU claim covers the embedding CNN only, not the whole pipeline.",
+    "GPU delegation confirmed on the Pixel 7 Pro (Mali-G710): 108/108 nodes LITERT_CL, 1 partition. Card's Pixel 8a figure reproduced exactly.",
+    "emb_ms in bench_*.txt includes the kaldi fbank front-end (host Kotlin) plus the embedding inference; seg_ms is ONNX segmentation; cluster_ms is host clustering.",
+    "Both configs found 1 speaker while the reference has 2, so DER is dominated by confusion. The clustering threshold 0.7046 or the solo-unit extraction merged the two speakers.",
+    "The card's '~1.2 ms per window' is per embedding window, not per pipeline; the full 30 s clip does 6 segmentation windows and several embeddings.",
+    "Timed runs had to be serialized: concurrent runs by other agents produced 37-53 s CPU warm outliers (logcat evidence), while clean locked runs were stable at ~7.5 s. All numbers above are from clean locked runs."
+  ]
+}

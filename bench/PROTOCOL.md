@@ -46,9 +46,19 @@ Hold it for at most 25 minutes, then release with `rm -rf bench/.phone-lock`, ev
 ## Before every timed configuration
 
 1. Force-stop other benchmark apps: `adb -s 192.168.68.125:35095 shell am force-stop <package>` for any package you installed.
-2. Wait until the phone is cool: battery temperature at most 33.0 C (`dumpsys battery` `temperature` at most 330) and `dumpsys thermalservice` `Thermal Status: 0`.
-   Poll every 20 s, at most 10 minutes, in one foreground command; record the values if it never cools.
-3. Record battery level, temperature, thermal status and charging state before and after, in `results.json`.
+2. Wait until the phone is not throttling: `dumpsys thermalservice` `Thermal Status: 0` and `VIRTUAL-SKIN` below 38.0 C.
+   Do not gate on battery temperature: this phone idles at about 34 C on battery, so a 33 C gate never passed and wasted 10 minutes per configuration.
+   Poll every 15 s, at most 3 minutes, in one foreground command; record the values and run anyway if it never cools.
+3. Record battery level, `VIRTUAL-SKIN`, `G3D`, `BIG` temperatures, thermal status and charging state before and after, in `results.json`.
+
+## Fail fast
+
+- Before any timed configuration, run one smoke run and confirm it produced the real output (text or RTTM) and that the output scores sensibly.
+- Every wait loop must also exit on failure signals, not only on success or timeout: check logcat for the app's error tag and for `FATAL`/`Exception` on each poll.
+- If a run shows no progress and no CPU/GPU activity for 3 minutes, stop it, record the exact error, and move on.
+- Never embed JSON or quoted text in an `adb shell "..."` string: the phone shell strips the quotes.
+  Pipe it over stdin (`printf '%s' "$JSON" | adb shell "run-as <pkg> sh -c 'cat > files/x.json'"`) and read it back to verify.
+- Push only the model variant you would ship; a larger variant needs a stated question that the shipping variant cannot answer.
 
 ## What to measure per configuration
 
