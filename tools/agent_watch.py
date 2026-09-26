@@ -90,8 +90,8 @@ def summary(reason, done):
         if prog.exists():
             lines = [l for l in prog.read_text().splitlines() if l.strip()]
             print("    " + "\n    ".join(lines[-4:]))
-    lock = ROOT / ".locks/pixel/owner"
-    print(f"- pixel lock: {lock.read_text().strip() if lock.exists() else 'free'}")
+    lock = ROOT / ".locks/note10/owner"
+    print(f"- note10 lock: {lock.read_text().strip() if lock.exists() else 'free'}")
     print(f"- pixel adb: {'connected' if pixel_connected() else 'DISCONNECTED'}; esp32 port: {'present' if esp32_present() else 'absent'}")
 
 
@@ -125,9 +125,10 @@ def main():
         elif "firmware" not in done and not a.no_esp32 and now - esp32_missing_since > 120:
             summary("ESP32_PORT_GONE for over 2 min (board asleep or unplugged)", done)
             return
-        lock = ROOT / ".locks/pixel"
+        # The Pixel lock is the user's permanent claim; only agent device locks can be held too long.
+        lock = ROOT / ".locks/note10"
         if lock.exists() and now - lock.stat().st_mtime > 25 * 60:
-            summary("PIXEL_LOCK_HELD over 25 min", done)
+            summary("NOTE10_LOCK_HELD over 25 min", done)
             return
         if now - start > a.max_min * 60:
             summary("HEARTBEAT", done)
