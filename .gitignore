@@ -1,0 +1,16 @@
+# Third-party clones (own git history; tracked upstream)
+/firmware/amar-note/
+/reference/
+
+# Device flash dumps and serial logs (may contain Wi-Fi credentials from NVS)
+/backup/
+
+# Build output and model weights
+build/
+*.bin
+*.elf
+*.map
+*.tflite
+*.onnx
+*.gguf
+.DS_Store
