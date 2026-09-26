@@ -13,7 +13,10 @@
 /bench/.phone-lock/
 *.wav
 .gradle/
+.kotlin/
 build/
+local.properties
+/.locks/
 *.bin
 *.elf
 *.map

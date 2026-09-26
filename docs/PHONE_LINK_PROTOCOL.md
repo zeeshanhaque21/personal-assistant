@@ -1,0 +1,96 @@
+# Amar Note phone link protocol (v1)
+
+Contract between the ESP32-S3 firmware (`firmware/amar-note`, branch `feat/phone-link`) and the Android app engine (`app/android/core`).
+Both sides implement exactly this document.
+Changes go through the orchestrator; do not change it unilaterally.
+
+## Roles
+
+- Bluetooth LE: pairing, Wi-Fi provisioning, status, waking the phone, handing over the HTTP address and token.
+- Wi-Fi HTTP: bulk audio transfer from device to phone (the device is the server, the phone pulls).
+- The phone does all speech-to-text and diarization; the device never receives transcripts except an optional title.
+- Existing device features (captive portal, cloud STT, GitHub sync, OTA) keep working; phone link is an additional transfer mode.
+
+## Recording format
+
+- WAV, PCM s16le, 16000 Hz, mono, from `/notes/note_NNN.wav` on the SD card.
+- Maximum recording length is 5 minutes (`MAX_REC_MS`), so one file is at most about 9.6 MB.
+- Note identity: `uid = "<created_unix>-<num>"`, where `num` is the device note number and `created_unix` is the recording start time in UTC seconds.
+  Note numbers can be reused after deletion, so the phone keys notes on `(device_mac, uid)`.
+
+## Bluetooth LE
+
+- Device name in advertising: `AmarNote-XXXX` (last 4 hex digits of the Wi-Fi MAC, upper case).
+- Primary service UUID: `7b3e0001-8c4a-4e0f-9d7a-2f1c5a6b9e10`.
+
+| Characteristic | UUID | Properties | Content |
+|---|---|---|---|
+| Info | `7b3e0002-8c4a-4e0f-9d7a-2f1c5a6b9e10` | read | JSON `{"v":1,"name":"AmarNote-C8E1","fw":"v1.6.0","mac":"ac:27:6e:d1:ee:c8"}` |
+| Status | `7b3e0003-8c4a-4e0f-9d7a-2f1c5a6b9e10` | read, notify | JSON status object (below) |
+| Command | `7b3e0004-8c4a-4e0f-9d7a-2f1c5a6b9e10` | write (with response) | JSON command object (below) |
+| Response | `7b3e0005-8c4a-4e0f-9d7a-2f1c5a6b9e10` | notify | JSON `{"id":<cmd id>,"ok":true,...}` or `{"id":..,"ok":false,"err":"<code>"}` |
+
+- The phone requests MTU 247; every JSON payload fits in 240 bytes.
+- Status object: `{"bat":87,"chg":false,"rec":false,"pending":3,"wifi":"up|connecting|down|unconfigured","ip":"192.168.68.140","port":80,"ssid":"home"}`.
+  Status is notified on every change of any field.
+
+### Security and pairing
+
+- Info is readable without bonding. Status, Command and Response require an encrypted, bonded link.
+- Bonding uses LE Secure Connections with passkey entry; the device has IO capability DisplayOnly and shows the 6-digit passkey on the e-paper.
+- The device accepts new bonds only in pairing mode: entered from the device menu (Settings > Phone > Pair) or automatically on first boot when no bond exists.
+  Pairing mode lasts 3 minutes; the device keeps at most one bonded phone and replaces it on a new pairing.
+- After bonding, the phone sends `get_token` once and stores the HTTP token in Android Keystore-backed storage.
+- Test builds may define `PHONE_LINK_INSECURE_TEST=1` to drop the encryption requirement for automated Mac testing; release builds never set it.
+
+### Commands
+
+Every command carries an integer `id` that the response echoes.
+
+| Command | Effect | Response extras |
+|---|---|---|
+| `{"id":1,"op":"get_token"}` | Returns the HTTP bearer token (32 random bytes, lowercase hex), created once and kept in NVS. | `"token":"<64 hex>"` |
+| `{"id":2,"op":"wifi","ssid":"..","pass":".."}` | Stores Wi-Fi credentials (same NVS keys as the captive portal) and connects. | `"ip":".."` once connected, or `ok:false, err:"wifi_failed"` after 20 s |
+| `{"id":3,"op":"wifi_up"}` | Brings Wi-Fi and the HTTP server up now (stays up per the idle rule below). | `"ip":"..","port":80` |
+| `{"id":4,"op":"rotate_token"}` | Replaces the HTTP token. | `"token":".."` |
+| `{"id":5,"op":"set_time","unix":1790400000,"tz":"PST8PDT,M3.2.0,M11.1.0"}` | Sets the RTC and POSIX timezone. | none |
+| `{"id":6,"op":"unpair"}` | Deletes the bond and the token. | none |
+
+Unknown ops return `ok:false, err:"unknown_op"`.
+
+### Advertising and waking the phone
+
+- Advertising packet: flags, the complete 128-bit service UUID, and manufacturer data with company ID `0xFFFF` followed by 4 bytes `[1 (protocol version), flags, pending (0-255), battery %]`.
+  Flag bits: bit0 notes pending, bit1 recording, bit2 Wi-Fi up, bit3 pairing mode.
+- The scan response carries the device name.
+- The device advertises (interval 100-200 ms) in pairing mode, for 5 minutes after every saved recording, and while USB power is present.
+  Otherwise it does not advertise, so deep sleep stays cheap.
+- The phone keeps a background BLE scan filtered on the service UUID (PendingIntent scan), and starts a transfer when it sees bit0 set.
+
+## Wi-Fi HTTP API
+
+- Plain HTTP on port 80 on the device's LAN address (from BLE Status). mDNS: host `amarnote-xxxx.local`, service `_amarnote._tcp`.
+- Every request needs `Authorization: Bearer <token>`; otherwise the response is `401`.
+- Errors are JSON `{"err":"<code>"}` with a matching HTTP status.
+
+| Method and path | Response |
+|---|---|
+| `GET /api/v1/info` | `{"v":1,"name":"..","fw":"..","mac":"..","bat":87,"chg":false,"sd_used_mb":120,"sd_total_mb":30436,"notes":12,"pending":3}` |
+| `GET /api/v1/notes?pending=1` | `[{"uid":"1790400000-7","num":7,"created":1790400000,"duration_ms":42310,"bytes":1353964,"tags":["work"],"transferred":false}]`, oldest first. Without `pending=1`, all notes. |
+| `GET /api/v1/notes/{uid}/audio` | The WAV file, `Content-Type: audio/wav`, exact `Content-Length`. Supports a single `Range: bytes=N-` for resume (`206`, `Content-Range`). |
+| `POST /api/v1/notes/{uid}/ack` | Body `{"title":"optional, max 40 chars"}`. Marks the note transferred (persisted in its meta file); the title, if given, replaces the date label in the device note list. `204`. |
+| `DELETE /api/v1/notes/{uid}` | Deletes the note from the SD card. Allowed only if transferred, otherwise `409 {"err":"not_transferred"}`. `204`. |
+
+- The phone verifies each download: byte count equals `bytes` and `Content-Length`, the RIFF header parses, format is 16 kHz mono s16, and the data chunk length matches.
+  Only then does it send `ack`.
+- Wi-Fi idle rule: the device keeps Wi-Fi and HTTP up while any request arrived in the last 90 seconds, then shuts them down and returns to its normal sleep behaviour.
+  Recording always takes priority; if the user starts recording, transfers are refused with `503 {"err":"recording"}`.
+- The device serves one request at a time; the phone downloads sequentially.
+
+## Phone-side transfer sequence
+
+1. Background scan sees the advertisement with the pending flag, or the user taps Sync.
+2. Connect GATT, read Status. If `wifi` is not `up`, send `wifi_up` and wait for the response (20 s timeout).
+3. `GET /api/v1/notes?pending=1`, then for each note: download audio to the app's private storage, verify, `ack`.
+4. Queue each verified note for transcription and diarization on the phone.
+5. Disconnect GATT. The device idles Wi-Fi down after 90 seconds.

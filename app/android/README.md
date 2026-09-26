@@ -1,0 +1,35 @@
+# Amar Note companion (Android)
+
+Receives voice notes from the Amar Note ESP32-S3 device, transcribes them on the phone (Parakeet v3 int8 via sherpa-onnx, CPU), labels speakers (Nemotron-3-Diarization LiteRT, GPU FP16), and syncs Markdown to GitHub/Obsidian.
+Model choices come from `bench/*/RESULTS.md`; the device link is specified in `docs/PHONE_LINK_PROTOCOL.md`.
+
+## Modules and ownership
+
+| Module | Owner | Contents |
+|---|---|---|
+| `:domain` | orchestrator (frozen) | `Model.kt`, `Services.kt`: the only interface between UI and engine. Request changes, do not edit. |
+| `:core` | engine agent | BLE, Wi-Fi transfer, storage, model download, transcription, diarization, alignment, GitHub sync. Entry point `AmarCore.create(context)`. |
+| `:app` | UX agent | Compose UI, theme, navigation, ViewModels, and the `demo` flavor fakes (`app/src/demo`). |
+| `app/src/live/.../ServicesProvider.kt` | orchestrator | One line wiring `AmarCore.create`. |
+
+Root Gradle files (`settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `gradle/`) belong to the orchestrator.
+Each owner adds dependencies only in its own module's `build.gradle.kts`, with literal coordinates (no version catalog).
+
+## Toolchain
+
+- AGP 9.4.1 with built-in Kotlin (do not apply `org.jetbrains.kotlin.android`), Kotlin 2.4.20, Gradle 9.7.1 wrapper, compileSdk/targetSdk 37, minSdk 31, arm64-v8a only.
+- `export JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home ANDROID_HOME=$HOME/Library/Android/sdk`
+
+## Build variants
+
+- `demoDebug`: UI on fakes, package `app.amarnote.demo`. `./gradlew :app:installDemoDebug`
+- `liveDebug`: UI on the real engine, package `app.amarnote`. `./gradlew :app:installLiveDebug`
+- Both install side by side, so UI and engine work never overwrite each other on a phone.
+
+## Devices
+
+- Pixel 7 Pro: `ANDROID_SERIAL=192.168.68.125:35095` (wireless debugging). Always pass `-s`.
+- Timed or long-running work on the Pixel needs the lock (installs and screenshots do not):
+  `cd /Users/zeeshanhaque/Projects/ai-tools/personal-assistant && mkdir -p .locks && for i in $(seq 1 90); do mkdir .locks/pixel 2>/dev/null && { echo "<owner> $(date +%s)" > .locks/pixel/owner; echo ACQUIRED; break; }; sleep 20; done`
+  Release with `rm -rf .locks/pixel`; hold it at most 20 minutes; never delete someone else's lock.
+- ESP32 serial port `/dev/cu.usbmodem*`: firmware agent only.
