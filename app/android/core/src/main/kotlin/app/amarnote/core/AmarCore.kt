@@ -8,6 +8,7 @@ import app.amarnote.core.queue.ProcessingQueueImpl
 import app.amarnote.core.secret.SecretStore
 import app.amarnote.core.store.DeviceStore
 import app.amarnote.core.store.NoteStore
+import app.amarnote.core.store.ReceivedLedger
 import app.amarnote.core.store.SettingsStore
 import app.amarnote.core.transfer.PendingScanReceiver
 import app.amarnote.domain.AmarServices
@@ -141,6 +142,7 @@ object AmarCore {
             secrets = secrets,
             store = deviceStore,
             notesDir = notesDir,
+            received = ReceivedLedger(File(files, "received"), notesDir),
             onNoteTransferred = { note, _ ->
                 notes.upsert(note)
                 queue.enqueue(note.uid)

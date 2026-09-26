@@ -74,7 +74,8 @@ Unknown ops return `ok:false, err:"unknown_op"`.
   "USB power present" is currently detected as a USB host being connected (`Serial.isPlugged()`) or the battery voltage reading as charging; a wall charger with a full battery looks like battery power, so the board may deep-sleep on it.
   Open question: whether VBUS or the ETA6098 CHRG pin reaches a GPIO on this board (check the schematic); if so, switch to that signal.
   Otherwise it does not advertise, so deep sleep stays cheap.
-- The phone keeps a background BLE scan filtered on the service UUID (PendingIntent scan), and starts a transfer when it sees bit0 set.
+- The phone keeps a background BLE scan filtered on the manufacturer data (PendingIntent scan), and starts a transfer when it sees bit0 set.
+  (The Galaxy Note 10+ controller never matched a service UUID filter, so the phone filters on company ID `0xFFFF` and version byte `1` instead.)
 
 ## Wi-Fi HTTP API
 
@@ -115,6 +116,10 @@ Lets the Mac (and later the phone app) update firmware without USB; USB stays th
 
 1. Background scan sees the advertisement with the pending flag, or the user taps Sync.
 2. Connect GATT, read Status. If `wifi` is not `up`, send `wifi_up` and wait for the response (20 s timeout).
-3. `GET /api/v1/notes?pending=1`, then for each note: download audio to the app's private storage, verify, `ack`.
+3. `GET /api/v1/notes` (all notes, not `pending=1`) and cross-check each uid against the phone's own record of notes it has received from this device.
+   For each note the phone has not received: download audio to the app's private storage, verify, record it as received, and `ack` if it is not already `transferred`.
+   `transferred` only means some phone took the note, so a second phone paired later still catches up on everything still on the SD card.
+   A note deleted in the app stays recorded as received and is not downloaded again.
+   The pending count and flag only wake phones for notes no phone has taken yet; catching up older notes happens on the next sync.
 4. Queue each verified note for transcription and diarization on the phone.
 5. Disconnect GATT. The device idles Wi-Fi down after 90 seconds.

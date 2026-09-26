@@ -15,6 +15,7 @@ import android.util.Log
 import androidx.core.content.ContextCompat
 import app.amarnote.core.secret.SecretStore
 import app.amarnote.core.store.DeviceStore
+import app.amarnote.core.store.ReceivedLedger
 import app.amarnote.domain.DeviceRepository
 import app.amarnote.domain.DeviceState
 import app.amarnote.domain.DiscoveredDevice
@@ -54,6 +55,7 @@ internal class DeviceRepositoryImpl(
     private val secrets: SecretStore,
     private val store: DeviceStore,
     private val notesDir: File,
+    private val received: ReceivedLedger,
     private val onNoteTransferred: suspend (note: Note, ackTitle: String?) -> Unit,
     private val deleteAfterTransfer: () -> Boolean,
     private val onBacklogChanged: () -> Unit,
@@ -320,14 +322,18 @@ internal class DeviceRepositoryImpl(
                 sdTotalMb = i.sdTotalMb ?: _state.value.sdTotalMb,
             )
         }
+        // Every note on the device, not just unacked ones: another phone may have acked notes this one never received.
         // Firmware before v1.6.8 could list one note several times; download each uid once.
-        val pending = withContext(Dispatchers.IO) { http.listNotes(ip, pendingOnly = true) }.distinctBy { it.uid }
-        if (pending.isEmpty()) return 0
+        val missing = withContext(Dispatchers.IO) { http.listNotes(ip, pendingOnly = false) }
+            .distinctBy { it.uid }
+            .filterNot { received.has(mac, it.uid) }
+        Log.i(TAG, "sync: ${missing.size} note(s) on the device not yet on this phone")
+        if (missing.isEmpty()) return 0
 
         _state.value = _state.value.copy(link = LinkState.TRANSFERRING)
         var count = 0
         try {
-            for (r in pending) {
+            for (r in missing) {
                 val dir = File(notesDir, "${sanitize(mac)}_${sanitize(r.uid)}").apply { mkdirs() }
                 val target = File(dir, "audio.wav")
                 withContext(Dispatchers.IO) { http.download(ip, r.uid, r.bytes, target) }
@@ -349,7 +355,8 @@ internal class DeviceRepositoryImpl(
                     ),
                     null,
                 )
-                withContext(Dispatchers.IO) { http.ack(ip, r.uid, null) }
+                received.add(mac, r.uid)
+                if (!r.transferred) withContext(Dispatchers.IO) { http.ack(ip, r.uid, null) }
                 if (deleteAfterTransfer()) {
                     runCatching { withContext(Dispatchers.IO) { http.deleteRemote(ip, r.uid) } }
                 }
