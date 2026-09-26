@@ -1,5 +1,8 @@
 package app.amarnote.core.device
 
+import android.bluetooth.le.ScanFilter
+import android.bluetooth.le.ScanResult
+import android.os.ParcelUuid
 import java.util.UUID
 
 /** UUIDs and constants from docs/PHONE_LINK_PROTOCOL.md (v1). */
@@ -22,4 +25,40 @@ object BleProtocol {
     const val NAME_PREFIX = "AmarNote-"
     const val REQUEST_MTU = 247
     const val COMMAND_TIMEOUT_MS = 20_000L
+
+    /**
+     * Scan filter for Amar Note adverts. Filters on the manufacturer data (company id plus the protocol
+     * version byte), not the 128-bit service UUID: on the Galaxy Note 10+ (Android 12) a service UUID
+     * filter never matched although the UUID is in the advert, while this filter did (spike 2026-09-26).
+     * 0xFFFF is a shared test company id, so results must still pass [isAmarNote].
+     */
+    fun scanFilter(): ScanFilter = ScanFilter.Builder()
+        .setManufacturerData(COMPANY_ID, byteArrayOf(PROTOCOL_VERSION.toByte()), byteArrayOf(0xFF.toByte()))
+        .build()
+
+    /**
+     * Like [scanFilter] but only matches adverts with the pending flag set, so a background scan wakes
+     * the app when notes are waiting rather than on every advert.
+     */
+    fun pendingScanFilter(): ScanFilter = ScanFilter.Builder()
+        .setManufacturerData(
+            COMPANY_ID,
+            byteArrayOf(PROTOCOL_VERSION.toByte(), FLAG_PENDING.toByte()),
+            byteArrayOf(0xFF.toByte(), FLAG_PENDING.toByte()),
+        )
+        .build()
+
+    /** True when the advert carries the Amar Note service UUID or name. */
+    fun isAmarNote(result: ScanResult): Boolean {
+        val record = result.scanRecord ?: return false
+        if (record.serviceUuids?.contains(ParcelUuid(SERVICE)) == true) return true
+        val name = record.deviceName ?: return false
+        return name.startsWith(NAME_PREFIX)
+    }
+
+    /** Pending-note count from the advert payload [version, flags, pending, battery], or null if absent. */
+    fun pendingCount(result: ScanResult): Int? {
+        val mf = result.scanRecord?.getManufacturerSpecificData(COMPANY_ID) ?: return null
+        return if (mf.size >= 3) mf[2].toInt() and 0xff else null
+    }
 }

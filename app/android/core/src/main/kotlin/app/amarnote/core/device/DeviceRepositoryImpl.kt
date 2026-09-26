@@ -122,13 +122,10 @@ internal class DeviceRepositoryImpl(
         _discovered.value = emptyList()
         _state.value = _state.value.copy(link = LinkState.SEARCHING)
         scanner = le
-        val filter = ScanFilter.Builder().setServiceUuid(
-            android.os.ParcelUuid(BleProtocol.SERVICE),
-        ).build()
         val settings = ScanSettings.Builder()
             .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
             .build()
-        le.startScan(listOf(filter), settings, scanCallback)
+        le.startScan(listOf(BleProtocol.scanFilter()), settings, scanCallback)
     }
 
     override suspend fun stopScan() {
@@ -228,13 +225,12 @@ internal class DeviceRepositoryImpl(
     }
 
     /** Called by the PendingScanReceiver when the advertisement has the pending flag set. */
-    fun onPendingAdvertised(address: String) {
-        scope.launch {
-            runCatching {
-                if (gatt?.connected?.value != true) connectStored(address)
-                syncNow()
-            }.onFailure { Log.w(TAG, "background transfer failed", it) }
-        }
+    /** Suspends until the transfer finishes, so the calling foreground service stays up for its duration. */
+    suspend fun onPendingAdvertised(address: String) {
+        runCatching {
+            if (gatt?.connected?.value != true) connectStored(address)
+            syncNow().getOrThrow()
+        }.onFailure { Log.w(TAG, "background transfer failed", it) }
     }
 
     private suspend fun connectStored(address: String) {
@@ -436,6 +432,7 @@ internal class DeviceRepositoryImpl(
     private val scanCallback = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
             val record = result.scanRecord ?: return
+            if (!BleProtocol.isAmarNote(result)) return
             val name = result.device.name ?: record.deviceName ?: ""
             val mf = record.getManufacturerSpecificData(BleProtocol.COMPANY_ID)
             var pairingMode = false
