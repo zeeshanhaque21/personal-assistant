@@ -70,7 +70,7 @@ Unknown ops return `ok:false, err:"unknown_op"`.
 - Advertising packet: flags, the complete 128-bit service UUID, and manufacturer data with company ID `0xFFFF` followed by 4 bytes `[1 (protocol version), flags, pending (0-255), battery %]`.
   Flag bits: bit0 notes pending, bit1 recording, bit2 Wi-Fi up, bit3 pairing mode.
 - The scan response carries the device name.
-- The device advertises (interval 100-200 ms) in pairing mode, for 5 minutes after every saved recording, and while USB power is present.
+- The device advertises (interval 100-200 ms) in pairing mode, for 5 minutes after every saved recording, from any wake until it goes back to sleep (2 minutes idle), and while USB power is present.
   "USB power present" is currently detected as a USB host being connected (`Serial.isPlugged()`) or the battery voltage reading as charging; a wall charger with a full battery looks like battery power, so the board may deep-sleep on it.
   Open question: whether VBUS or the ETA6098 CHRG pin reaches a GPIO on this board (check the schematic); if so, switch to that signal.
   Otherwise it does not advertise, so deep sleep stays cheap.

@@ -167,7 +167,8 @@ internal class GattClient(
             withTimeout(timeoutMs) { ready.await() }
         } catch (t: TimeoutCancellationException) {
             close()
-            throw IllegalStateException("GATT connect timed out")
+            // The device only accepts connections while awake (it sleeps after 2 minutes idle).
+            throw IllegalStateException("Couldn't reach your Amar Note. It may be asleep: press any button on it, then try again.")
         }
     }
 
