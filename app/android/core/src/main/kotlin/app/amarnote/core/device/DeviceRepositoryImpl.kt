@@ -189,7 +189,29 @@ internal class DeviceRepositoryImpl(
     }
 
     override suspend fun syncNow(): Result<Int> = runCatching {
-        transferLock.withLock { transferPending() }
+        transferLock.withLock {
+            try {
+                transferPending()
+            } finally {
+                releaseLink()
+            }
+        }
+    }
+
+    /**
+     * Protocol step 5: drop the GATT link after a transfer. While a phone stays connected the device
+     * stops advertising, so the background scan could never see its next note, and the link costs the
+     * device battery. Commands reconnect on demand via [ensureConnected].
+     */
+    private fun releaseLink() {
+        val client = gatt ?: return
+        statusJob?.cancel()
+        statusJob = null
+        gatt = null
+        client.close()
+        if (_state.value.link != LinkState.UNPAIRED) {
+            _state.value = _state.value.copy(link = LinkState.IDLE, wifi = null, ip = null)
+        }
     }
 
     override suspend fun forget(): Result<Unit> = runCatching {
@@ -366,6 +388,7 @@ internal class DeviceRepositoryImpl(
                                     lastAutoFailMs = System.currentTimeMillis()
                                     Log.w(TAG, "auto transfer failed", it)
                                 }
+                                releaseLink()
                             } finally {
                                 transferLock.unlock()
                             }
