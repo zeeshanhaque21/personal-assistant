@@ -388,7 +388,7 @@ class PipelineProbeService : Service() {
             )
         }
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL)
-            .setContentTitle("Amar Note probe")
+            .setContentTitle("Note Buddy probe")
             .setContentText("Running pipeline probe")
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setOngoing(true)

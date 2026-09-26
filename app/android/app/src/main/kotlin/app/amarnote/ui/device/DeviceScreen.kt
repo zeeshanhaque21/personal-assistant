@@ -106,7 +106,7 @@ fun DeviceScreen() {
                 GlassCard(Modifier.fillMaxWidth()) {
                     MessageState(
                         icon = Icons.Rounded.Bluetooth,
-                        title = "No Amar Note paired",
+                        title = "No Note Buddy paired",
                         body = "Pair over Bluetooth once. After that, notes move to this phone on their own.",
                     ) {
                         PrimaryButton("Pair a device", onClick = { nav.push(Route.Pair) })
@@ -170,7 +170,7 @@ fun DeviceScreen() {
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(Space.s))
-                    ActionRow(Icons.Rounded.Wifi, "Change Wi-Fi", onClick = { sheets.show { WifiSheet(sheets, device.wifiSsid) } }, subtitle = "The network your Amar Note uses to send recordings")
+                    ActionRow(Icons.Rounded.Wifi, "Change Wi-Fi", onClick = { sheets.show { WifiSheet(sheets, device.wifiSsid) } }, subtitle = "The network your Note Buddy uses to send recordings")
                     ActionRow(Icons.Rounded.LinkOff, "Forget device", onClick = { sheets.show { ForgetSheet(sheets, device) } }, color = AmarTheme.colors.danger, subtitle = "Unpair. Notes already on this phone stay.")
                 }
             }
@@ -190,7 +190,7 @@ private fun HeroCard(device: DeviceState) {
             DeviceGlyph(Modifier.size(width = 64.dp, height = 88.dp), lit = device.link != LinkState.OFFLINE)
             Spacer(Modifier.width(Space.l))
             Column(Modifier.weight(1f)) {
-                Text(device.name ?: "Amar Note", style = MaterialTheme.typography.titleLarge, color = c.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(device.name ?: "Note Buddy", style = MaterialTheme.typography.titleLarge, color = c.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(Space.xxs))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     StatusDot(device.link.color(c), pulsing = device.link == LinkState.TRANSFERRING || device.link == LinkState.SEARCHING, size = 8)
@@ -309,13 +309,13 @@ fun WifiForm(initialSsid: String?, submitLabel: String, onSubmitted: () -> Unit,
 @Composable
 private fun WifiSheet(sheets: SheetController, currentSsid: String?) {
     val messenger = LocalMessenger.current
-    SheetTitle("Change Wi-Fi", "Your Amar Note joins this 2.4 GHz network to send recordings to the phone.")
+    SheetTitle("Change Wi-Fi", "Your Note Buddy joins this 2.4 GHz network to send recordings to the phone.")
     WifiForm(
         initialSsid = currentSsid,
         submitLabel = "Save",
         onSubmitted = {
             sheets.hide()
-            messenger.show("Wi-Fi updated on your Amar Note")
+            messenger.show("Wi-Fi updated on your Note Buddy")
         },
         secondary = { SecondaryButton("Cancel", onClick = { sheets.hide() }, modifier = Modifier.fillMaxWidth()) },
     )

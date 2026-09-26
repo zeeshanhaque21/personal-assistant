@@ -96,7 +96,7 @@ private fun ProcessingCard() {
         )
         SwitchRow(
             "Free space on the device",
-            "Delete each recording from the Amar Note after it is safely on this phone.",
+            "Delete each recording from the Note Buddy after it is safely on this phone.",
             p.deleteFromDeviceAfterTransfer,
             { v -> scope.launch { services.settings.update(p.copy(deleteFromDeviceAfterTransfer = v)).onFailure { messenger.show(it.message ?: "Could not save") } } },
         )

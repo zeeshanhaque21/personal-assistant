@@ -193,7 +193,7 @@ private fun WelcomeStep(onNext: () -> Unit) {
             Spacer(Modifier.height(Space.xl))
             DeviceGlyph(Modifier.size(width = 84.dp, height = 116.dp))
             Spacer(Modifier.height(Space.xxl))
-            Text("Amar Note", style = MaterialTheme.typography.labelLarge, color = c.accent)
+            Text("Note Buddy", style = MaterialTheme.typography.labelLarge, color = c.accent)
             Spacer(Modifier.height(Space.xs))
             Text(
                 "Your voice notes, transcribed on your phone.",
@@ -253,17 +253,17 @@ private fun PermissionsStep(onNext: () -> Unit) {
         },
     ) {
         GlassCard(Modifier.fillMaxWidth()) {
-            PermissionRow(Icons.Rounded.Bluetooth, "Nearby devices", "Finds your Amar Note and keeps a quiet Bluetooth link to it. Required for pairing.", granted = !btMissing)
+            PermissionRow(Icons.Rounded.Bluetooth, "Nearby devices", "Finds your Note Buddy and keeps a quiet Bluetooth link to it. Required for pairing.", granted = !btMissing)
             Spacer(Modifier.height(Space.l))
             if (asksLocalNetwork) {
-                PermissionRow(Icons.Rounded.Wifi, "Devices on your network", "Recordings come over your home Wi-Fi from the Amar Note. Required to receive notes.", granted = !lanMissing)
+                PermissionRow(Icons.Rounded.Wifi, "Devices on your network", "Recordings come over your home Wi-Fi from the Note Buddy. Required to receive notes.", granted = !lanMissing)
                 Spacer(Modifier.height(Space.l))
             }
             PermissionRow(Icons.Rounded.Notifications, "Notifications", "Tells you when a note is transcribed, and shows progress while it works. Optional.", granted = !notifMissing)
         }
         Spacer(Modifier.height(Space.m))
         Text(
-            "Amar Note never uses your location, contacts or microphone.",
+            "Note Buddy never uses your location, contacts or microphone.",
             style = MaterialTheme.typography.bodyMedium,
             color = AmarTheme.colors.textSecondary,
             modifier = Modifier.padding(horizontal = Space.xxs),
@@ -280,7 +280,7 @@ private fun PairStep(onNext: () -> Unit, onSkip: () -> Unit) {
     // SEARCHING comes from this step's own scan, so it does not count as paired.
     val alreadyPaired = device.link != LinkState.UNPAIRED && device.link != LinkState.SEARCHING && pairing.step != PairingStep.DONE
     StepScaffold(
-        title = "Pair your Amar Note",
+        title = "Pair your Note Buddy",
         body = "Keep it within arm's reach. It shows a code; Android asks you to type it.",
         actions = {
             if (alreadyPaired) {
@@ -297,7 +297,7 @@ private fun PairStep(onNext: () -> Unit, onSkip: () -> Unit) {
                     Spacer(Modifier.width(Space.m))
                     Column(Modifier.weight(1f)) {
                         Text("Already paired", style = MaterialTheme.typography.labelLarge, color = AmarTheme.colors.success)
-                        Text(device.name ?: "Amar Note", style = MaterialTheme.typography.titleMedium, color = AmarTheme.colors.textPrimary)
+                        Text(device.name ?: "Note Buddy", style = MaterialTheme.typography.titleMedium, color = AmarTheme.colors.textPrimary)
                     }
                 }
             }
@@ -380,8 +380,8 @@ private fun DoneStep(onFinish: () -> Unit) {
     val c = AmarTheme.colors
     StepScaffold(
         title = "All set",
-        body = "Press record on your Amar Note. Notes show up here, transcribed with who said what.",
-        actions = { PrimaryButton("Open Amar Note", onClick = onFinish, modifier = Modifier.fillMaxWidth()) },
+        body = "Press record on your Note Buddy. Notes show up here, transcribed with who said what.",
+        actions = { PrimaryButton("Open Note Buddy", onClick = onFinish, modifier = Modifier.fillMaxWidth()) },
     ) {
         GlassCard(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {

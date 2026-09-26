@@ -374,7 +374,7 @@ fun HomeScreen() {
 
 /** Pull new notes from the device. Returns a one-line summary. */
 private suspend fun pullFromDevice(services: AmarServices): String {
-    if (services.device.state.value.link == LinkState.UNPAIRED) return "No Amar Note paired"
+    if (services.device.state.value.link == LinkState.UNPAIRED) return "No Note Buddy paired"
     return services.device.syncNow().fold(
         onSuccess = { n -> if (n == 0) "No new notes on the device" else "$n new note${if (n == 1) "" else "s"} from the device" },
         onFailure = { it.message ?: "Could not reach the device" },
@@ -420,7 +420,7 @@ private fun HomeHeader(
                 ) {
                     Icon(Icons.Rounded.Bluetooth, null, tint = c.accent, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(Space.s))
-                    Text("No Amar Note paired", style = MaterialTheme.typography.titleSmall, color = c.textPrimary, modifier = Modifier.weight(1f))
+                    Text("No Note Buddy paired", style = MaterialTheme.typography.titleSmall, color = c.textPrimary, modifier = Modifier.weight(1f))
                     Text("Pair", style = MaterialTheme.typography.labelLarge, color = c.accent)
                 }
             } else {
@@ -433,7 +433,7 @@ private fun HomeHeader(
                         .clickable(role = Role.Button, onClickLabel = "Open device", onClick = onDevice)
                         .clearAndSetSemantics {
                             contentDescription = buildList {
-                                add("${device.name ?: "Amar Note"}, ${device.linkLabel()}")
+                                add("${device.name ?: "Note Buddy"}, ${device.linkLabel()}")
                                 device.batteryPct?.let { add("Battery $it percent" + if (device.charging == true) ", charging" else "") }
                                 if (device.pendingNotes > 0) add("${device.pendingNotes} waiting")
                                 if (device.recording) add("Recording now")
@@ -449,7 +449,7 @@ private fun HomeHeader(
                         StatusDot(device.link.color(c), pulsing = device.link == LinkState.TRANSFERRING || device.link == LinkState.SEARCHING, size = 8)
                         Spacer(Modifier.width(Space.xs))
                         Column {
-                            Text(device.name ?: "Amar Note", style = MaterialTheme.typography.titleSmall, color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(device.name ?: "Note Buddy", style = MaterialTheme.typography.titleSmall, color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(device.linkLabel(), style = MaterialTheme.typography.bodySmall, color = c.textSecondary, maxLines = 1)
                         }
                     }
@@ -626,7 +626,7 @@ private fun LocalNetworkBanner(onAllow: () -> Unit, modifier: Modifier = Modifie
             Column(Modifier.weight(1f)) {
                 Text("Allow local network access", style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
                 Text(
-                    "Recordings come over your home Wi-Fi from the Amar Note. Android needs your OK first.",
+                    "Recordings come over your home Wi-Fi from the Note Buddy. Android needs your OK first.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = c.textSecondary,
                 )
@@ -638,7 +638,7 @@ private fun LocalNetworkBanner(onAllow: () -> Unit, modifier: Modifier = Modifie
 }
 
 private fun Note.cardBody(): String? = when (status) {
-    NoteStatus.ON_DEVICE -> "Still on your Amar Note. It moves here on the next sync."
+    NoteStatus.ON_DEVICE -> "Still on your Note Buddy. It moves here on the next sync."
     NoteStatus.TRANSFERRING -> "Arriving over Wi-Fi..."
     NoteStatus.QUEUED -> "Waiting its turn to be transcribed."
     NoteStatus.TRANSCRIBING, NoteStatus.DIARIZING -> snippet() ?: "Transcribing on this phone..."
@@ -747,7 +747,7 @@ private fun EmptyNotes(device: DeviceState, refreshing: Boolean, onSync: () -> U
     if (device.link == LinkState.UNPAIRED) {
         MessageState(
             icon = Icons.Rounded.Bluetooth,
-            title = "Pair your Amar Note",
+            title = "Pair your Note Buddy",
             body = "Once paired, recordings arrive here and are transcribed on this phone.",
         ) {
             PrimaryButton("Pair a device", onClick = onPair)
@@ -756,7 +756,7 @@ private fun EmptyNotes(device: DeviceState, refreshing: Boolean, onSync: () -> U
         MessageState(
             icon = Icons.Rounded.Mic,
             title = "No notes yet",
-            body = "Press record on your Amar Note. New notes arrive here on their own, or pull down to sync now.",
+            body = "Press record on your Note Buddy. New notes arrive here on their own, or pull down to sync now.",
         ) {
             SecondaryButton("Sync now", onClick = onSync, loading = refreshing, icon = Icons.Rounded.Sync)
         }

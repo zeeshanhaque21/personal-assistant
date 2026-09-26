@@ -80,7 +80,7 @@ class TransferService : Service() {
             PendingIntent.FLAG_IMMUTABLE,
         )
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL)
-            .setContentTitle("Amar Note")
+            .setContentTitle("Note Buddy")
             .setContentText("Receiving voice notes")
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentIntent(intent)

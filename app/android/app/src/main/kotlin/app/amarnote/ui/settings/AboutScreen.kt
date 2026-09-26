@@ -109,7 +109,7 @@ fun AboutScreen() {
                     DeviceGlyph(Modifier.size(width = 44.dp, height = 60.dp))
                     Spacer(Modifier.width(Space.l))
                     Column {
-                        Text("Amar Note companion", style = MaterialTheme.typography.titleLarge, color = c.textPrimary)
+                        Text("Note Buddy companion", style = MaterialTheme.typography.titleLarge, color = c.textPrimary)
                         Text(
                             "Version ${BuildConfig.VERSION_NAME}" + if (BuildConfig.FLAVOR == "demo") " · demo data" else "",
                             style = MaterialTheme.typography.bodyMedium,
@@ -177,7 +177,7 @@ fun EngineUnavailableScreen(error: Throwable, onRetry: () -> Unit) {
             MessageState(
                 icon = Icons.Rounded.CloudOff,
                 title = "The engine is not ready",
-                body = "Amar Note could not start its transcription engine on this phone. Your recordings are safe on the device.",
+                body = "Note Buddy could not start its transcription engine on this phone. Your recordings are safe on the device.",
                 tint = c.warning,
             ) {
                 PrimaryButton("Try again", onClick = onRetry, icon = Icons.Rounded.Refresh)

@@ -500,7 +500,7 @@ private fun StatusCard(note: Note, progress: ProcessingProgress?, onRetry: () ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.SettingsInputAntenna, null, tint = c.info, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.width(Space.s))
-                    Text("Still on your Amar Note", style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
+                    Text("Still on your Note Buddy", style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
                 }
                 Spacer(Modifier.height(Space.xs))
                 Text("It moves to this phone over Wi-Fi on the next sync, then gets transcribed here.", style = MaterialTheme.typography.bodyLarge, color = c.textSecondary)
@@ -683,7 +683,7 @@ private fun DeleteSheet(note: Note, sheets: SheetController) {
             modifier = Modifier.padding(horizontal = Space.s),
         )
         Column(Modifier.weight(1f)) {
-            Text("Also delete from Amar Note", style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
+            Text("Also delete from Note Buddy", style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
             Text("Frees space on the device the next time it connects.", style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
         }
     }

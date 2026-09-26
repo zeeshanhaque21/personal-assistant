@@ -45,7 +45,7 @@ class PendingScanReceiver : BroadcastReceiver() {
     companion object {
         private const val TAG = "AmarBgScan"
 
-        /** Arms a filtered PendingIntent scan for Amar Note adverts. */
+        /** Arms a filtered PendingIntent scan for Note Buddy adverts. */
         fun ensureArmed(context: Context) {
             val manager = context.getSystemService(android.bluetooth.BluetoothManager::class.java) ?: return
             val scanner = manager.adapter?.bluetoothLeScanner ?: return

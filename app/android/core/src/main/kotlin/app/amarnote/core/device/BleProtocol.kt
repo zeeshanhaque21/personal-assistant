@@ -22,12 +22,14 @@ object BleProtocol {
     const val FLAG_WIFI_UP = 0x04
     const val FLAG_PAIRING = 0x08
 
-    const val NAME_PREFIX = "AmarNote-"
+    const val NAME_PREFIX = "NoteBuddy-"
+    /** Firmware before the Note Buddy rename (v1.8.0) advertises this prefix. */
+    private const val LEGACY_NAME_PREFIX = "AmarNote-"
     const val REQUEST_MTU = 247
     const val COMMAND_TIMEOUT_MS = 20_000L
 
     /**
-     * Scan filter for Amar Note adverts. Filters on the manufacturer data (company id plus the protocol
+     * Scan filter for Note Buddy adverts. Filters on the manufacturer data (company id plus the protocol
      * version byte), not the 128-bit service UUID: on the Galaxy Note 10+ (Android 12) a service UUID
      * filter never matched although the UUID is in the advert, while this filter did (spike 2026-09-26).
      * 0xFFFF is a shared test company id, so results must still pass [isAmarNote].
@@ -48,13 +50,15 @@ object BleProtocol {
         )
         .build()
 
-    /** True when the advert carries the Amar Note service UUID or name. */
+    /** True when the advert carries the Note Buddy service UUID or name. */
     fun isAmarNote(result: ScanResult): Boolean {
         val record = result.scanRecord ?: return false
         if (record.serviceUuids?.contains(ParcelUuid(SERVICE)) == true) return true
         val name = record.deviceName ?: return false
-        return name.startsWith(NAME_PREFIX)
+        return hasDeviceName(name)
     }
+
+    fun hasDeviceName(name: String): Boolean = name.startsWith(NAME_PREFIX) || name.startsWith(LEGACY_NAME_PREFIX)
 
     /** Pending-note count from the advert payload [version, flags, pending, battery], or null if absent. */
     fun pendingCount(result: ScanResult): Int? {

@@ -168,7 +168,7 @@ internal class GattClient(
         } catch (t: TimeoutCancellationException) {
             close()
             // The device only accepts connections while awake (it sleeps after 2 minutes idle).
-            throw IllegalStateException("Couldn't reach your Amar Note. It may be asleep: press any button on it, then try again.")
+            throw IllegalStateException("Couldn't reach your Note Buddy. It may be asleep: press any button on it, then try again.")
         }
     }
 

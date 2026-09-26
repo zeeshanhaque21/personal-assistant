@@ -146,7 +146,7 @@ fun PairContent(onPaired: () -> Unit, modifier: Modifier = Modifier) {
         ) { step ->
             when (step) {
                 PairingStep.IDLE -> ScanList(discovered, onPick = { d -> scope.launch { services.device.pair(d.address) } })
-                PairingStep.CONNECTING -> BusyCard("Connecting to ${pairing.deviceName ?: "your Amar Note"}", "Keep the device close to the phone.")
+                PairingStep.CONNECTING -> BusyCard("Connecting to ${pairing.deviceName ?: "your Note Buddy"}", "Keep the device close to the phone.")
                 PairingStep.AWAITING_PASSKEY -> PasskeyCard(pairing.deviceName)
                 PairingStep.BONDED, PairingStep.FETCHING_TOKEN -> BusyCard("Securing the link", "Exchanging keys so only this phone can talk to it.")
                 PairingStep.DONE -> DoneCard(pairing.deviceName, onPaired)
@@ -165,8 +165,8 @@ private fun ScanList(devices: List<DiscoveredDevice>, onPick: (DiscoveredDevice)
                 Radar(Modifier.size(56.dp))
                 Spacer(Modifier.width(Space.m))
                 Column(Modifier.weight(1f)) {
-                    Text("Looking for nearby Amar Notes", style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
-                    Text("A new Amar Note is ready to pair for 3 minutes after it turns on.", style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+                    Text("Looking for nearby Note Buddies", style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
+                    Text("A new Note Buddy is ready to pair for 3 minutes after it turns on.", style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
                 }
             }
         }
@@ -274,7 +274,7 @@ private fun PasskeyCard(name: String?) {
             }
         }
         Spacer(Modifier.height(Space.l))
-        Text("Enter the code shown on your Amar Note", style = MaterialTheme.typography.titleLarge, color = c.textPrimary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        Text("Enter the code shown on your Note Buddy", style = MaterialTheme.typography.titleLarge, color = c.textPrimary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(Space.xs))
         Text(
             "Android is asking for a 6-digit code. Type the number on ${name ?: "the device"}'s screen, then tap Pair. The code is new every time.",
@@ -299,7 +299,7 @@ private fun DoneCard(name: String?, onContinue: () -> Unit) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(Icons.Rounded.CheckCircle, null, tint = c.success, modifier = Modifier.size(56.dp))
             Spacer(Modifier.height(Space.s))
-            Text("Paired with ${name ?: "your Amar Note"}", style = MaterialTheme.typography.titleLarge, color = c.textPrimary, textAlign = TextAlign.Center)
+            Text("Paired with ${name ?: "your Note Buddy"}", style = MaterialTheme.typography.titleLarge, color = c.textPrimary, textAlign = TextAlign.Center)
             Spacer(Modifier.height(Space.xs))
             Text("They will find each other automatically from now on.", style = MaterialTheme.typography.bodyLarge, color = c.textSecondary, textAlign = TextAlign.Center)
             Spacer(Modifier.height(Space.xl))
@@ -335,7 +335,7 @@ private fun BluetoothPermissionCard() {
     }
     val c = AmarTheme.colors
     GlassCard(Modifier.fillMaxWidth()) {
-        PermissionRow(Icons.Rounded.Bluetooth, "Nearby devices", "Needed to find your Amar Note and connect to it. Used for nothing else.", granted = false)
+        PermissionRow(Icons.Rounded.Bluetooth, "Nearby devices", "Needed to find your Note Buddy and connect to it. Used for nothing else.", granted = false)
         Spacer(Modifier.height(Space.l))
         PrimaryButton("Allow Bluetooth", onClick = { launcher.launch(BluetoothPermissions.toTypedArray()) }, modifier = Modifier.fillMaxWidth())
         if (asked) {

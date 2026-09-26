@@ -157,9 +157,9 @@ class DemoServices(private val context: Context) : AmarServices, DebugControls {
             scanJob?.cancel()
             scanJob = scope.launch {
                 delay(1_200)
-                discoveredFlow.value = listOf(DiscoveredDevice("Amar Note 7F2A", "D4:F9:8D:7F:2A:10", -52, pairingMode = true))
+                discoveredFlow.value = listOf(DiscoveredDevice("NoteBuddy-7F2A", "D4:F9:8D:7F:2A:10", -52, pairingMode = true))
                 delay(1_600)
-                discoveredFlow.update { it + DiscoveredDevice("Amar Note 31C0", "D4:F9:8D:31:C0:44", -79, pairingMode = false) }
+                discoveredFlow.update { it + DiscoveredDevice("NoteBuddy-31C0", "D4:F9:8D:31:C0:44", -79, pairingMode = false) }
             }
             return Result.success(Unit)
         }
@@ -169,7 +169,7 @@ class DemoServices(private val context: Context) : AmarServices, DebugControls {
         }
 
         override suspend fun pair(address: String): Result<Unit> {
-            val name = discoveredFlow.value.firstOrNull { it.address == address }?.name ?: "Amar Note"
+            val name = discoveredFlow.value.firstOrNull { it.address == address }?.name ?: "Note Buddy"
             val target = discoveredFlow.value.firstOrNull { it.address == address }
             scanJob?.cancel()
             scope.launch {
@@ -193,7 +193,7 @@ class DemoServices(private val context: Context) : AmarServices, DebugControls {
         }
 
         override suspend fun provisionWifi(ssid: String, password: String): Result<Unit> {
-            if (deviceFlow.value.link == LinkState.UNPAIRED) return Result.failure(IllegalStateException("Pair your Amar Note first"))
+            if (deviceFlow.value.link == LinkState.UNPAIRED) return Result.failure(IllegalStateException("Pair your Note Buddy first"))
             deviceFlow.update { it.copy(wifi = WifiState.CONNECTING, wifiSsid = ssid) }
             delay(2_200)
             if (password.isNotEmpty() && password.length < 8) {
@@ -206,8 +206,8 @@ class DemoServices(private val context: Context) : AmarServices, DebugControls {
 
         override suspend fun syncNow(): Result<Int> {
             val d = deviceFlow.value
-            if (d.link == LinkState.UNPAIRED) return Result.failure(IllegalStateException("No Amar Note paired"))
-            if (d.link == LinkState.OFFLINE) return Result.failure(IllegalStateException("Your Amar Note is out of range"))
+            if (d.link == LinkState.UNPAIRED) return Result.failure(IllegalStateException("No Note Buddy paired"))
+            if (d.link == LinkState.OFFLINE) return Result.failure(IllegalStateException("Your Note Buddy is out of range"))
             delay(1_200)
             val waiting = notesFlow.value.filter { it.status == NoteStatus.ON_DEVICE }
             if (waiting.isEmpty()) return Result.success(0)
@@ -478,7 +478,7 @@ class DemoServices(private val context: Context) : AmarServices, DebugControls {
 
     private fun pairedDevice() = DeviceState(
         link = LinkState.BLE_CONNECTED,
-        name = "Amar Note 7F2A",
+        name = "NoteBuddy-7F2A",
         mac = MAC,
         firmware = "0.9.3 (2026-09-18)",
         batteryPct = 78,

@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
 /**
- * Amar Note color tokens. Every text/background pair used on glass is listed with its measured
+ * Note Buddy color tokens. Every text/background pair used on glass is listed with its measured
  * contrast in docs/DESIGN.md; change a value here and re-run the contrast check.
  */
 @Immutable

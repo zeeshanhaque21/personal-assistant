@@ -5,7 +5,7 @@
     android:name=".AmarApp"
     android:icon="@mipmap/ic_launcher"
     android:roundIcon="@mipmap/ic_launcher"
-    android:label="Amar Note"
+    android:label="Note Buddy"
     android:theme="@style/Theme.Amar">
     <activity
       android:name=".MainActivity"

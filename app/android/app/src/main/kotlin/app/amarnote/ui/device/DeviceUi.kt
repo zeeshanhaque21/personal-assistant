@@ -112,7 +112,7 @@ fun RecordingPill(modifier: Modifier = Modifier) {
 }
 
 /**
- * The Amar Note itself: a small e-paper slab with a round button, drawn so it reads at any size.
+ * The Note Buddy itself: a small e-paper slab with a round button, drawn so it reads at any size.
  * [screenText] is shown on the e-paper panel (for example the pairing code prompt).
  */
 @Composable

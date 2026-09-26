@@ -315,7 +315,16 @@ internal class DeviceRepositoryImpl(
 
         val http = DeviceHttp(token)
         runCatching { withContext(Dispatchers.IO) { http.info(ip) } }.onSuccess { i ->
+            // Name and firmware change with firmware updates (for example the Note Buddy rename), not only at pairing.
+            val prev = _state.value
+            val name = i.name.ifEmpty { null } ?: prev.name
+            val firmware = i.firmware.ifEmpty { null } ?: prev.firmware
+            if (name != prev.name || firmware != prev.firmware) {
+                store.address()?.let { store.save(mac = mac, address = it, name = name, firmware = firmware) }
+            }
             _state.value = _state.value.copy(
+                name = name,
+                firmware = firmware,
                 batteryPct = i.batteryPct ?: _state.value.batteryPct,
                 charging = i.charging ?: _state.value.charging,
                 sdUsedMb = i.sdUsedMb ?: _state.value.sdUsedMb,
@@ -494,7 +503,7 @@ internal class DeviceRepositoryImpl(
                 pending = mf[2].toInt() and 0xff
                 pairingMode = flags and BleProtocol.FLAG_PAIRING != 0
             }
-            if (name.isNotEmpty() && !name.startsWith(BleProtocol.NAME_PREFIX)) return
+            if (name.isNotEmpty() && !BleProtocol.hasDeviceName(name)) return
             val d = DiscoveredDevice(name.ifEmpty { BLE_UNKNOWN }, result.device.address, result.rssi, pairingMode)
             seen[result.device.address] = d
             _discovered.value = seen.values.sortedByDescending { it.rssi }
@@ -538,7 +547,7 @@ internal class DeviceRepositoryImpl(
     companion object {
         private const val TAG = "AmarDevice"
         private const val TOKEN_NAME = "device_token"
-        private const val BLE_UNKNOWN = "AmarNote"
+        private const val BLE_UNKNOWN = "Note Buddy"
 
         /** The device answers `wifi`/`wifi_up` after joining, or `wifi_failed` after its own 20 s. */
         private const val WIFI_TIMEOUT_MS = 30_000L
