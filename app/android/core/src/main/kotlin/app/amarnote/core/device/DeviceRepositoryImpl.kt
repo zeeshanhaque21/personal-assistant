@@ -30,6 +30,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -140,7 +141,7 @@ internal class DeviceRepositoryImpl(
         }
     }
 
-    override suspend fun pair(address: String): Result<Unit> = runCatching {
+    override suspend fun pair(address: String): Result<Unit> = detached {
         _pairing.value = PairingState(PairingStep.CONNECTING, null, null)
         val device = adapter?.getRemoteDevice(address) ?: throw IllegalStateException("unknown address $address")
         val client = GattClient(context, device)
@@ -176,7 +177,7 @@ internal class DeviceRepositoryImpl(
         }
     }
 
-    override suspend fun provisionWifi(ssid: String, password: String): Result<Unit> = runCatching {
+    override suspend fun provisionWifi(ssid: String, password: String): Result<Unit> = detached {
         require(ssid.isNotBlank()) { "SSID required" }
         val client = ensureConnected()
         val resp = client.command(
@@ -191,7 +192,15 @@ internal class DeviceRepositoryImpl(
         refreshState()
     }
 
-    override suspend fun syncNow(): Result<Int> = runCatching {
+    /**
+     * Runs a user-started operation in the engine scope. The screen that started it may go away (tab switch,
+     * sheet closed) while a sleeping device takes seconds to answer; the work still finishes and the caller
+     * just stops waiting, instead of the cancellation surfacing as a failed pairing, sync or Wi-Fi change.
+     */
+    private suspend fun <T> detached(block: suspend () -> T): Result<T> =
+        scope.async { runCatching { block() }.onFailure { Log.w(TAG, "device operation failed", it) } }.await()
+
+    override suspend fun syncNow(): Result<Int> = detached {
         transferLock.withLock {
             try {
                 transferPending()
@@ -217,7 +226,7 @@ internal class DeviceRepositoryImpl(
         }
     }
 
-    override suspend fun forget(): Result<Unit> = runCatching {
+    override suspend fun forget(): Result<Unit> = detached {
         stopScan()
         // Best effort: free the device's single bond slot, then drop Android's bond so a later pairing starts clean.
         runCatching { withTimeout(10_000L) { ensureConnected().command(JSONObject().put("op", "unpair")) } }
@@ -283,6 +292,10 @@ internal class DeviceRepositoryImpl(
     }
 
     private suspend fun transferPending(): Int {
+        if (Build.VERSION.SDK_INT >= API_LOCAL_NETWORK && !granted(PERMISSION_LOCAL_NETWORK)) {
+            onPermissionsChanged()
+            throw IllegalStateException("Allow access to devices on your local network so notes can arrive over Wi-Fi.")
+        }
         val client = ensureConnected()
         val mac = _state.value.mac ?: store.mac() ?: throw IllegalStateException("no paired device")
         val token = secrets.get(TOKEN_NAME) ?: fetchToken(client).also { secrets.put(TOKEN_NAME, it) }
@@ -502,12 +515,16 @@ internal class DeviceRepositoryImpl(
             add(Manifest.permission.ACCESS_FINE_LOCATION)
         }
         add(Manifest.permission.POST_NOTIFICATIONS)
+        if (Build.VERSION.SDK_INT >= API_LOCAL_NETWORK) add(PERMISSION_LOCAL_NETWORK)
     }
 
     private fun granted(p: String): Boolean =
         ContextCompat.checkSelfPermission(context, p) == PackageManager.PERMISSION_GRANTED
 
-    private fun hasPermissions(): Boolean = requiredPermissions().all(::granted)
+    /** Bluetooth only: notifications are optional and local network access only matters for the Wi-Fi transfer. */
+    private fun hasPermissions(): Boolean = requiredPermissions()
+        .filter { it != Manifest.permission.POST_NOTIFICATIONS && it != PERMISSION_LOCAL_NETWORK }
+        .all(::granted)
 
     private fun sanitize(s: String) = s.replace(Regex("[^A-Za-z0-9._-]"), "_")
 
@@ -520,5 +537,9 @@ internal class DeviceRepositoryImpl(
         private const val WIFI_TIMEOUT_MS = 30_000L
         private const val AUTO_RETRY_MS = 60_000L
         private const val BOND_START_GRACE_MS = 5_000L
+
+        /** Android 17 local network protection: without it, connects to the device's LAN IP silently time out. */
+        const val PERMISSION_LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
+        private const val API_LOCAL_NETWORK = 37
     }
 }

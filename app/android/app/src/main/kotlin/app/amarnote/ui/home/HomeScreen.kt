@@ -75,6 +75,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.rounded.Wifi
+import app.amarnote.ui.onboarding.LOCAL_NETWORK
 import app.amarnote.domain.AmarServices
 import app.amarnote.domain.DeviceState
 import app.amarnote.domain.LinkState
@@ -202,6 +206,12 @@ fun HomeScreen() {
     val backlog by services.processing.backlog.collectAsStateWithLifecycle()
     val models by services.models.models.collectAsStateWithLifecycle()
     val modelsReady by services.models.allReady.collectAsStateWithLifecycle()
+    val missingPermissions by services.device.missingPermissions.collectAsStateWithLifecycle()
+    val lanLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        services.device.onPermissionsChanged()
+    }
+    // Permissions can change in system settings while the app is in the background.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { services.device.onPermissionsChanged() }
 
     var query by rememberSaveable { mutableStateOf("") }
     var statusFilter by rememberSaveable { mutableStateOf<StatusFilter?>(null) }
@@ -253,6 +263,14 @@ fun HomeScreen() {
                 verticalArrangement = Arrangement.spacedBy(Space.s),
             ) {
                 val current = active
+                if (LOCAL_NETWORK in missingPermissions) {
+                    item(key = "lan") {
+                        LocalNetworkBanner(
+                            onAllow = { lanLauncher.launch(arrayOf(LOCAL_NETWORK)) },
+                            modifier = Modifier.animateItem().padding(horizontal = Space.gutter),
+                        )
+                    }
+                }
                 if (!modelsReady) {
                     item(key = "models") {
                         ModelsBanner(models, onDownload = { scope.launch { services.models.downloadAll() } }, modifier = Modifier.animateItem().padding(horizontal = Space.gutter))
@@ -593,6 +611,29 @@ private fun ModelsBanner(models: List<ModelStatus>, onDownload: () -> Unit, modi
         } else {
             PrimaryButton(if (failed != null) "Try again" else "Download ${Format.bytes(total)}", onClick = onDownload, modifier = Modifier.fillMaxWidth())
         }
+    }
+}
+
+@Composable
+private fun LocalNetworkBanner(onAllow: () -> Unit, modifier: Modifier = Modifier) {
+    val c = AmarTheme.colors
+    GlassCard(modifier.fillMaxWidth(), contentPadding = PaddingValues(Space.m)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(40.dp).clip(CircleShape).background(c.warning.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Wifi, null, tint = c.warning, modifier = Modifier.size(20.dp))
+            }
+            Spacer(Modifier.width(Space.s))
+            Column(Modifier.weight(1f)) {
+                Text("Allow local network access", style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
+                Text(
+                    "Recordings come over your home Wi-Fi from the Amar Note. Android needs your OK first.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = c.textSecondary,
+                )
+            }
+        }
+        Spacer(Modifier.height(Space.s))
+        PrimaryButton("Allow", onClick = onAllow, modifier = Modifier.fillMaxWidth())
     }
 }
 

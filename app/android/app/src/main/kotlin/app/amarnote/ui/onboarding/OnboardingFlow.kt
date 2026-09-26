@@ -1,6 +1,7 @@
 package app.amarnote.ui.onboarding
 
 import android.Manifest
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -80,6 +81,9 @@ import app.amarnote.ui.theme.Space
 import kotlinx.coroutines.launch
 
 private const val STEPS = 6 // welcome, permissions, pair, wifi, models, done
+
+/** Android 17 runtime permission for reaching the device's HTTP server on the LAN. */
+internal const val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
 
 @Composable
 fun OnboardingFlow(startStep: Int, onFinish: () -> Unit) {
@@ -233,8 +237,11 @@ private fun PermissionsStep(onNext: () -> Unit) {
     }
     val btMissing = missing.any { it == Manifest.permission.BLUETOOTH_SCAN || it == Manifest.permission.BLUETOOTH_CONNECT }
     val notifMissing = Manifest.permission.POST_NOTIFICATIONS in missing
+    // Only Android 17+ has (and asks for) local network access.
+    val asksLocalNetwork = Build.VERSION.SDK_INT >= 37
+    val lanMissing = LOCAL_NETWORK in missing
     StepScaffold(
-        title = "Two permissions",
+        title = if (asksLocalNetwork) "Three permissions" else "Two permissions",
         body = "Android asks next. Here is what each one is for.",
         actions = {
             if (missing.isEmpty()) {
@@ -248,6 +255,10 @@ private fun PermissionsStep(onNext: () -> Unit) {
         GlassCard(Modifier.fillMaxWidth()) {
             PermissionRow(Icons.Rounded.Bluetooth, "Nearby devices", "Finds your Amar Note and keeps a quiet Bluetooth link to it. Required for pairing.", granted = !btMissing)
             Spacer(Modifier.height(Space.l))
+            if (asksLocalNetwork) {
+                PermissionRow(Icons.Rounded.Wifi, "Devices on your network", "Recordings come over your home Wi-Fi from the Amar Note. Required to receive notes.", granted = !lanMissing)
+                Spacer(Modifier.height(Space.l))
+            }
             PermissionRow(Icons.Rounded.Notifications, "Notifications", "Tells you when a note is transcribed, and shows progress while it works. Optional.", granted = !notifMissing)
         }
         Spacer(Modifier.height(Space.m))
