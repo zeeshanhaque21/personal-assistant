@@ -125,6 +125,9 @@ internal class DeviceRepositoryImpl(
         val settings = ScanSettings.Builder()
             .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
             .build()
+        // A scan left running by an earlier attempt (e.g. a failed pairing) makes startScan fail with
+        // SCAN_FAILED_ALREADY_STARTED and the retry finds nothing; restart it cleanly instead.
+        runCatching { le.stopScan(scanCallback) }
         le.startScan(listOf(BleProtocol.scanFilter()), settings, scanCallback)
     }
 
@@ -475,6 +478,8 @@ internal class DeviceRepositoryImpl(
 
         override fun onScanFailed(errorCode: Int) {
             Log.w(TAG, "scan failed: $errorCode")
+            // Already scanning with this callback: results keep arriving, so do not tear the scan down.
+            if (errorCode == SCAN_FAILED_ALREADY_STARTED) return
             scope.launch { stopScan() }
         }
     }
