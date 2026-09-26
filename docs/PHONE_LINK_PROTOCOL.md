@@ -11,6 +11,13 @@ Changes go through the orchestrator; do not change it unilaterally.
 - The phone does all speech-to-text and diarization; the device never receives transcripts except an optional title.
 - Existing device features (captive portal, cloud STT, GitHub sync, OTA) keep working; phone link is an additional transfer mode.
 
+## Device clock
+
+- At boot the device loads the time from the PCF85063 RTC, which keeps running on the LiPo.
+- If the RTC was never set (or the battery ran flat) and Wi-Fi is configured, the device brings Wi-Fi up once at boot and fetches NTP in the background, then writes the RTC.
+- The phone also sends `set_time` on every connection, which corrects drift and the timezone.
+- Notes recorded before any of these succeed carry `created = 0`; the phone shows them as "Date unknown" and orders them by transfer time.
+
 ## Recording format
 
 - WAV, PCM s16le, 16000 Hz, mono, from `/notes/note_NNN.wav` on the SD card.
