@@ -64,6 +64,8 @@ Unknown ops return `ok:false, err:"unknown_op"`.
   Flag bits: bit0 notes pending, bit1 recording, bit2 Wi-Fi up, bit3 pairing mode.
 - The scan response carries the device name.
 - The device advertises (interval 100-200 ms) in pairing mode, for 5 minutes after every saved recording, and while USB power is present.
+  "USB power present" is currently detected as a USB host being connected (`Serial.isPlugged()`) or the battery voltage reading as charging; a wall charger with a full battery looks like battery power, so the board may deep-sleep on it.
+  Open question: whether VBUS or the ETA6098 CHRG pin reaches a GPIO on this board (check the schematic); if so, switch to that signal.
   Otherwise it does not advertise, so deep sleep stays cheap.
 - The phone keeps a background BLE scan filtered on the service UUID (PendingIntent scan), and starts a transfer when it sees bit0 set.
 
