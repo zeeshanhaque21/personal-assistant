@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mock Amar Note device: the HTTP half of docs/PHONE_LINK_PROTOCOL.md v1.
+"""Mock Note Buddy device: the HTTP half of docs/PHONE_LINK_PROTOCOL.md v1.
 
 Serves the real pyannote sample as one or more pending notes so the phone's transfer code
 (:core DeviceHttp) can be exercised without the ESP32. Bearer auth, exact Content-Length,
@@ -122,7 +122,7 @@ class Handler(BaseHTTPRequestHandler):
                 pending = sum(1 for n in NOTES.values() if not n["transferred"] and not n["deleted"])
                 live = sum(1 for n in NOTES.values() if not n["deleted"])
             self._json(200, {
-                "v": 1, "name": "AmarNote-MOCK", "fw": "mock-1", "mac": "ac:27:6e:d1:ee:99",
+                "v": 1, "name": "NoteBuddy-MOCK", "fw": "mock-1", "mac": "ac:27:6e:d1:ee:99",
                 "bat": 87, "chg": False, "sd_used_mb": 120, "sd_total_mb": 30436,
                 "notes": live, "pending": pending,
             })

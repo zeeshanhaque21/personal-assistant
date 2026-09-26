@@ -1,5 +1,5 @@
 #!/usr/bin/env -S uv run --quiet --with pyserial
-"""Provision an Amar Note test build over the serial console.
+"""Provision a Note Buddy test build over the serial console.
 
 Waits for the boot banner, then sends SSID=, PASS=, testnote and PAIR with
 short gaps, printing every device log line. Credentials come from

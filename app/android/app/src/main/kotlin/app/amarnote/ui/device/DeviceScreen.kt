@@ -142,7 +142,7 @@ fun DeviceScreen() {
                 }
                 GlassCard(Modifier.fillMaxWidth()) {
                     InfoRow(if (device.wifi == WifiState.UP) Icons.Rounded.Wifi else Icons.Rounded.WifiOff, "Wi-Fi", buildString {
-                        append(device.wifi.label())
+                        append(device.wifi.label(device.wifiSsid))
                         device.wifiSsid?.let { append(" · $it") }
                     }, device.ip)
                     Divider(Modifier.padding(vertical = Space.xs))

@@ -1,4 +1,4 @@
-# Amar Note phone link protocol (v1)
+# Note Buddy phone link protocol (v1)
 
 Contract between the ESP32-S3 firmware (`firmware/amar-note`, branch `feat/phone-link`) and the Android app engine (`app/android/core`).
 Both sides implement exactly this document.
@@ -27,12 +27,14 @@ Changes go through the orchestrator; do not change it unilaterally.
 
 ## Bluetooth LE
 
-- Device name in advertising: `AmarNote-XXXX` (last 4 hex digits of the Wi-Fi MAC, upper case).
+- Device name in advertising: `NoteBuddy-XXXX` (last 4 hex digits of the Wi-Fi MAC, upper case).
+  Firmware before v1.8.0 (the Amar Note name) used `AmarNote-XXXX`; the phone accepts both.
+  The mDNS service type stays `_amarnote._tcp` and the NVS namespace stays `amar`, so renaming did not change the protocol or wipe settings.
 - Primary service UUID: `7b3e0001-8c4a-4e0f-9d7a-2f1c5a6b9e10`.
 
 | Characteristic | UUID | Properties | Content |
 |---|---|---|---|
-| Info | `7b3e0002-8c4a-4e0f-9d7a-2f1c5a6b9e10` | read | JSON `{"v":1,"name":"AmarNote-C8E1","fw":"v1.6.0","mac":"ac:27:6e:d1:ee:c8"}` |
+| Info | `7b3e0002-8c4a-4e0f-9d7a-2f1c5a6b9e10` | read | JSON `{"v":1,"name":"NoteBuddy-C8E1","fw":"v1.6.0","mac":"ac:27:6e:d1:ee:c8"}` |
 | Status | `7b3e0003-8c4a-4e0f-9d7a-2f1c5a6b9e10` | read, notify | JSON status object (below) |
 | Command | `7b3e0004-8c4a-4e0f-9d7a-2f1c5a6b9e10` | write (with response) | JSON command object (below) |
 | Response | `7b3e0005-8c4a-4e0f-9d7a-2f1c5a6b9e10` | notify | JSON `{"id":<cmd id>,"ok":true,...}` or `{"id":..,"ok":false,"err":"<code>"}` |

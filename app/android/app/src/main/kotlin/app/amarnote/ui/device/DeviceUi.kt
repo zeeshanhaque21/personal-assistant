@@ -61,11 +61,16 @@ fun LinkState.color(c: AmarColors): Color = when (this) {
     LinkState.OFFLINE, LinkState.UNPAIRED -> c.neutralChip
 }
 
-fun WifiState?.label(): String = when (this) {
+/**
+ * The device keeps Wi-Fi off between syncs to save battery, so "down" is its normal state. Null means the phone is
+ * not connected and does not know; with a known network that is still standby, not "not set up".
+ */
+fun WifiState?.label(ssid: String?): String = when (this) {
     WifiState.UP -> "Connected"
     WifiState.CONNECTING -> "Connecting"
-    WifiState.DOWN -> "Not connected"
-    WifiState.UNCONFIGURED, null -> "Not set up"
+    WifiState.DOWN -> "Standby"
+    WifiState.UNCONFIGURED -> "Not set up"
+    null -> if (ssid != null) "Standby" else "Unknown"
 }
 
 fun batteryIcon(pct: Int?, charging: Boolean?): ImageVector = when {

@@ -1,4 +1,4 @@
-# Amar Note companion: design
+# Note Buddy companion: design
 
 Calm, fast, private.
 Glassmorphism on a slow aurora, with legibility first: every text pair below meets WCAG AA.
@@ -110,7 +110,7 @@ In `ui/components/` and `ui/glass/`:
 - `GlassCard`, `glassSurface`, `frostedBlur`, `GlassWell`, `AuroraBackdrop`
 - `GlassTopBar`, floating `TabBar` (in `AmarRoot.kt`), `SheetHost` and `SheetTitle` (in-window sheets so they can blur the live screen), `GlassSnackbar` via `LocalMessenger`
 - `PrimaryButton`, `SecondaryButton`, `QuietButton`, `GlassIconButton`, `Pill`, `GlassTextField` (label, supporting and error text, password reveal), `SwitchRow`, `ActionRow`, `AmarProgressBar`, `SectionLabel`, `MessageState` (empty, error and offline states)
-- `StatusChip` and `DisplayStatus` (on device, transferring, queued, transcribing, labeling speakers, ready, failed), `StatusDot`, `SpeakerAvatar`, `RecordingPill`, `DeviceGlyph` (drawn Amar Note)
+- `StatusChip` and `DisplayStatus` (on device, transferring, queued, transcribing, labeling speakers, ready, failed), `StatusDot`, `SpeakerAvatar`, `RecordingPill`, `DeviceGlyph` (drawn Note Buddy)
 - Note detail: `Waveform` (streams the WAV once, 8/16/24/32-bit PCM and float, colored by speaker), `PlayerState` (MediaPlayer as Compose state), `TurnBlock` (speaker turn with animated word highlight and tap-to-seek)
 
 ## Screens
@@ -164,7 +164,7 @@ No unlabelled controls were found in the three flows.
 
 ## Known gaps
 
-- Not exercised on a device: the live pairing passkey step with a real Amar Note, the share sheet, TalkBack by ear (see above), and the shared-element card-to-detail transition (screens were reached via debug deep links, so the animation itself is unverified).
+- Not exercised on a device: the live pairing passkey step with a real Note Buddy, the share sheet, TalkBack by ear (see above), and the shared-element card-to-detail transition (screens were reached via debug deep links, so the animation itself is unverified).
 - Cold-start debug deep links occasionally lose the route; delivering it again via `onNewIntent` is reliable (QA-only path).
 - Predictive back animations are not implemented (system back works everywhere).
 - The demo audio is synthesized tone bursts aligned to word timings, generated on first launch (16 kHz, 16-bit mono, the device's format), instead of shipped WAV assets: realistic 13 s to 61 s durations with perfect word alignment would not fit the 200 KB asset budget.

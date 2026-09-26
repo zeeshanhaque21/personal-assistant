@@ -206,7 +206,7 @@ XiaoZhi is the AI voice assistant demo.
 - Resetting over USB can land in silent download mode (verified 2026-09-26). esptool's default `--after hard-reset` (RTS over USB-Serial/JTAG) repeatedly brought the chip up as `rst:0x15 (USB_UART_CHIP_RESET), boot:0x20 (DOWNLOAD(USB/UART0))`: no app, no BLE, no Wi-Fi, no serial output.
   Use `esptool --after watchdog-reset` to start the app. Do not keep a serial capture holding the port across a reset.
 - Unplugging USB does not reset the board when the LiPo is attached; the battery keeps it running, so a "replug" can leave it in whatever state it was in.
-- Being off the LAN is normal with the phone-link firmware: Wi-Fi is only up after the BLE `wifi_up` command and idles down after 90 s. Check BLE advertising (`AmarNote-XXXX`) before concluding the board is dead.
+- Being off the LAN is normal with the phone-link firmware: Wi-Fi is only up after the BLE `wifi_up` command and idles down after 90 s. Check BLE advertising (`NoteBuddy-XXXX`) before concluding the board is dead.
 - Auto-sleep decides "charging" from battery voltage above 4.30 V; a full pack on USB can sit below that and the board deep-sleeps (cutting USB) while plugged in. Test builds suppress auto-sleep on USB power.
 
 ## 9. Sources

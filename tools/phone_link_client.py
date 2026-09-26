@@ -1,10 +1,10 @@
 #!/usr/bin/env -S uv run --with bleak --with requests
-"""Amar Note phone link end-to-end client.
+"""Note Buddy phone link end-to-end client.
 
 Exercises the BLE GATT control channel and the Wi-Fi HTTP transfer channel
 defined in docs/PHONE_LINK_PROTOCOL.md, the way a phone would:
 
-  1. BLE scan for the AmarNote service UUID, read the manufacturer flags.
+  1. BLE scan for the Note Buddy service UUID, read the manufacturer flags.
   2. Connect, read Info (works without bonding), read/subscribe Status.
   3. Enter pairing mode if needed, bond with the passkey printed on the device.
   4. Send `get_token` over Command, collect the Response notify.
@@ -175,7 +175,7 @@ def http_session(ip: str, token: str) -> requests.Session:
 async def run_ble(args) -> int:
     dev, adv, mfg = await find_device()
     if dev is None:
-        print("FAIL  no AmarNote device advertising (device asleep? hold BOOT / use USB power)")
+        print("FAIL  no Note Buddy device advertising (device asleep? hold BOOT / use USB power)")
         return 2
 
     check(mfg["ver"] == 1, "advertising protocol version is 1", str(mfg["ver"]))

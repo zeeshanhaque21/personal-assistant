@@ -1,6 +1,6 @@
-# Amar Note companion (Android)
+# Note Buddy companion (Android)
 
-Receives voice notes from the Amar Note ESP32-S3 device, transcribes them on the phone (Parakeet v3 int8 via sherpa-onnx, CPU), labels speakers (Nemotron-3-Diarization LiteRT, GPU FP16), and keeps notes in local app storage on the phone (shareable as Markdown).
+Receives voice notes from the Note Buddy ESP32-S3 device, transcribes them on the phone (Parakeet v3 int8 via sherpa-onnx, CPU), labels speakers (Nemotron-3-Diarization LiteRT, GPU FP16), and keeps notes in local app storage on the phone (shareable as Markdown).
 Cloud backup via Google Drive is planned (issue #6); notes are never pushed to a git repository.
 Model choices come from `bench/*/RESULTS.md`; the device link is specified in `docs/PHONE_LINK_PROTOCOL.md`.
 
