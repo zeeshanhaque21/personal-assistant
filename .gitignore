@@ -17,6 +17,8 @@
 build/
 local.properties
 /.locks/
+/.secrets/
+/app/android/core/libs/*.aar
 *.bin
 *.elf
 *.map
