@@ -120,7 +120,8 @@ fun DeviceScreen() {
                         label = "Battery",
                         value = device.batteryPct?.let { "$it%" } ?: "Unknown",
                         detail = when (device.charging) {
-                            true -> "Charging"
+                            // chg means external power; a full pack on USB is not charging.
+                            true -> if ((device.batteryPct ?: 0) >= 100) "Plugged in" else "Charging"
                             false -> "On battery"
                             null -> null
                         },
@@ -147,7 +148,9 @@ fun DeviceScreen() {
                     Divider(Modifier.padding(vertical = Space.xs))
                     InfoRow(Icons.Rounded.SystemUpdateAlt, "Firmware", device.firmware ?: "Unknown", null)
                     Divider(Modifier.padding(vertical = Space.xs))
-                    InfoRow(Icons.Rounded.Schedule, "Last seen", if (device.link == LinkState.OFFLINE) Format.ago(device.lastSeen) else "Now", device.lastSeen?.let { Format.fullDate(it) })
+                    val offline = device.link == LinkState.OFFLINE
+                    // While connected the timestamp only moves on Status changes, so "Now" alone is the honest value.
+                    InfoRow(Icons.Rounded.Schedule, "Last seen", if (offline) Format.ago(device.lastSeen) else "Now", device.lastSeen?.takeIf { offline }?.let { Format.fullDate(it) })
                 }
                 GlassCard(Modifier.fillMaxWidth()) {
                     PrimaryButton(

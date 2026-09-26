@@ -1,5 +1,6 @@
 # Read the ESP32 USB serial for up to N seconds; print [phone]/[http]/boot lines; stop early on a match or a crash.
 # Usage: uvx --from pyserial python serial_watch.py SECONDS [STOP_REGEX]
+import os
 import re
 import sys
 import time
@@ -26,7 +27,7 @@ while time.time() < end:
     *lines, buf = buf.split(b"\n")
     for raw in lines:
         line = raw.decode("utf-8", "replace").rstrip()
-        if keep.search(line):
+        if keep.search(line) or os.environ.get("ALL"):
             print(line, flush=True)
         if crash.search(line):
             print("CRASH SIGNAL", flush=True)

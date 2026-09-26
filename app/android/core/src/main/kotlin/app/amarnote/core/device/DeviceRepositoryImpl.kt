@@ -92,6 +92,7 @@ internal class DeviceRepositoryImpl(
     private val seen = ConcurrentHashMap<String, DiscoveredDevice>()
     private val transferLock = Mutex()
     private var statusJob: Job? = null
+    @Volatile private var lastAutoFailMs = 0L
 
     private val adapter: BluetoothAdapter? get() = GattClient.manager(context)?.adapter
 
@@ -157,6 +158,7 @@ internal class DeviceRepositoryImpl(
             }
             _pairing.value = PairingState(PairingStep.BONDED, info.name, null)
             client.enableNotifications()
+            setTime(client)
 
             val status = client.refreshStatus()
             _pairing.value = PairingState(PairingStep.FETCHING_TOKEN, info.name, null)
@@ -241,6 +243,7 @@ internal class DeviceRepositoryImpl(
         try {
             client.connect()
             client.enableNotifications()
+            setTime(client)
             applyStatus(client.refreshStatus(), null)
         } catch (t: Throwable) {
             client.close()
@@ -275,7 +278,16 @@ internal class DeviceRepositoryImpl(
         }
 
         val http = DeviceHttp(token)
-        val pending = withContext(Dispatchers.IO) { http.listNotes(ip, pendingOnly = true) }
+        runCatching { withContext(Dispatchers.IO) { http.info(ip) } }.onSuccess { i ->
+            _state.value = _state.value.copy(
+                batteryPct = i.batteryPct ?: _state.value.batteryPct,
+                charging = i.charging ?: _state.value.charging,
+                sdUsedMb = i.sdUsedMb ?: _state.value.sdUsedMb,
+                sdTotalMb = i.sdTotalMb ?: _state.value.sdTotalMb,
+            )
+        }
+        // Firmware before v1.6.8 could list one note several times; download each uid once.
+        val pending = withContext(Dispatchers.IO) { http.listNotes(ip, pendingOnly = true) }.distinctBy { it.uid }
         if (pending.isEmpty()) return 0
 
         _state.value = _state.value.copy(link = LinkState.TRANSFERRING)
@@ -291,7 +303,8 @@ internal class DeviceRepositoryImpl(
                     Note(
                         uid = r.uid,
                         deviceMac = mac,
-                        createdAt = Instant.ofEpochSecond(r.created),
+                        // created is 0 when the device clock was unset at recording time; transfer time beats 1970.
+                        createdAt = if (r.created > 0) Instant.ofEpochSecond(r.created) else Instant.now(),
                         durationMs = r.durationMs,
                         title = null,
                         tags = r.tags,
@@ -336,8 +349,47 @@ internal class DeviceRepositoryImpl(
     private fun watchStatus(client: GattClient) {
         statusJob?.cancel()
         statusJob = scope.launch {
-            client.status.collect { json -> applyStatus(json, null) }
+            launch {
+                client.connected.collect { up ->
+                    if (!up && gatt === client && _state.value.link != LinkState.UNPAIRED) {
+                        _state.value = _state.value.copy(link = LinkState.IDLE, wifi = null, ip = null)
+                    }
+                }
+            }
+            client.status.collect { json ->
+                applyStatus(json, null)
+                // A connected device with waiting notes: pull them now instead of waiting for the user.
+                val ready = json.optInt("pending") > 0 && !json.optBoolean("rec") &&
+                    json.optString("wifi") != "unconfigured" &&
+                    System.currentTimeMillis() - lastAutoFailMs > AUTO_RETRY_MS
+                if (ready && !transferLock.isLocked) {
+                    scope.launch {
+                        if (transferLock.tryLock()) {
+                            try {
+                                runCatching { transferPending() }.onFailure {
+                                    lastAutoFailMs = System.currentTimeMillis()
+                                    Log.w(TAG, "auto transfer failed", it)
+                                }
+                            } finally {
+                                transferLock.unlock()
+                            }
+                        }
+                    }
+                }
+            }
         }
+    }
+
+    /** Sets the device clock (UTC plus a fixed-offset POSIX zone) so new notes get real timestamps and uids. */
+    private suspend fun setTime(client: GattClient) {
+        val now = System.currentTimeMillis()
+        val offsetMin = java.util.TimeZone.getDefault().getOffset(now) / 60_000
+        // POSIX offsets are west-positive: UTC-7 is "LT7".
+        val west = -offsetMin
+        val tz = "LT" + (if (west < 0) "-" else "") + (kotlin.math.abs(west) / 60) +
+            (if (kotlin.math.abs(west) % 60 != 0) ":%02d".format(kotlin.math.abs(west) % 60) else "")
+        runCatching { client.command(JSONObject().put("op", "set_time").put("unix", now / 1000).put("tz", tz)) }
+            .onFailure { Log.w(TAG, "set_time failed", it) }
     }
 
     private suspend fun refreshState() {
@@ -361,8 +413,9 @@ internal class DeviceRepositoryImpl(
             recording = if (json.has("rec")) json.optBoolean("rec") else prev.recording,
             pendingNotes = if (json.has("pending")) json.optInt("pending") else prev.pendingNotes,
             wifi = if (json.has("wifi")) parseWifi(json.optString("wifi")) else prev.wifi,
-            wifiSsid = json.optString("ssid").ifEmpty { prev.wifiSsid },
-            ip = json.optString("ip").ifEmpty { prev.ip },
+            // Status is the truth: an empty ip means Wi-Fi is down, not "keep the old address".
+            wifiSsid = if (json.has("ssid")) json.optString("ssid").ifEmpty { null } else prev.wifiSsid,
+            ip = if (json.has("ip")) json.optString("ip").ifEmpty { null } else prev.ip,
             lastSeen = Instant.now(),
         )
     }
@@ -435,5 +488,6 @@ internal class DeviceRepositoryImpl(
 
         /** The device answers `wifi`/`wifi_up` after joining, or `wifi_failed` after its own 20 s. */
         private const val WIFI_TIMEOUT_MS = 30_000L
+        private const val AUTO_RETRY_MS = 60_000L
     }
 }
