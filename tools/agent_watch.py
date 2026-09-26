@@ -20,11 +20,13 @@ AREAS = {
     "firmware": ["firmware/amar-note/amar_note", "firmware-logs", "tools"],
     "engine": ["app/android/core", "bench/app-pipeline"],
     "ux": ["app/android/app", "app/android/docs"],
+    "e2e": ["app/android", "firmware/amar-note/amar_note", "bench"],
 }
 PROGRESS = {
     "firmware": "firmware-logs/PROGRESS.md",
     "engine": "app/android/core/PROGRESS.md",
     "ux": "app/android/docs/UX_PROGRESS.md",
+    "e2e": "app/android/docs/E2E_PROGRESS.md",
 }
 SKIP_DIRS = {".git", ".gradle", ".kotlin"}
 # opencode session IDs of the running agents; their last message update is a second activity signal.
@@ -32,6 +34,7 @@ SESSIONS = {
     "firmware": "ses_f240acf38ffeIR9ELAafZy9X0d",
     "engine": "ses_f240a3d52ffeWnhCiXxNpTShOt",
     "ux": "ses_f2409c00cffe4GgHfrklmVUGwB",
+    "e2e": "ses_f2300bdf8ffeO73pnXnSEcz0B3",
 }
 OPENCODE_DB = Path.home() / ".local/share/opencode/opencode.db"
 
