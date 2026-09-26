@@ -55,6 +55,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -181,6 +183,11 @@ fun GlassTopBar(
     Column(
         modifier
             .fillMaxWidth()
+            // Drawn over the full-screen list, so without this TalkBack would reach it last.
+            .semantics {
+                isTraversalGroup = true
+                traversalIndex = -1f
+            }
             .frostedBlur(RoundedCornerShape(bottomStart = Radius.xl, bottomEnd = Radius.xl))
             .windowInsetsPadding(WindowInsets.statusBars)
             .padding(start = if (navigation != null) Space.xs else Space.gutter, end = Space.s, top = Space.xs, bottom = Space.s),

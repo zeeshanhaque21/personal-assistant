@@ -128,8 +128,26 @@ In `ui/components/` and `ui/glass/`:
 | About | [dark](screenshots/about-dark.png) | [light](screenshots/about-light.png) |
 
 Final shots are from the Galaxy Note 10+ (the Pixel 7 Pro became off limits to agents); earlier Pixel 7 Pro dark shots are kept in `screenshots/pixel/` for reference.
-There is no 200% font screenshot committed: the Note 10+ locked itself during both 200% runs, so those captures show the lock screen and were discarded.
-A 200% capture taken earlier on the Note 10+ showed two clipping issues (processing banner title wrapping mid-word next to "+2 waiting", card time squeezed by the status chip); both were fixed in code (backlog moved to the caption line, card header is now a FlowRow) but the fix is unverified on a device at 200%.
+200% font scale (dark): [home](screenshots/home-font200.png), [note detail](screenshots/note-font200.png), [welcome](screenshots/onboarding-welcome-font200.png).
+Issues found and fixed at 200%: the processing banner title wrapped mid-word (backlog moved to the caption line, percent moved beside the stage label), note card time was squeezed by the status chip (card header is a FlowRow), speaker avatar letters overflowed their circles (glyph sized in dp, the badge is decorative), and the player's "0:00 / 1:01" wrapped (elapsed and total now sit under the ends of the waveform).
+
+## Home list details
+
+- Day groups use the local wall-clock date (`Format.groupByDay`, unit tested for midnight, DST fall-back and spring-forward days, a UTC+5:30 zone and a UTC vs local split); "Today" refreshes at midnight and on resume.
+  An apparent Today/Yesterday flip between two screenshots one minute apart was the demo backend regenerating its notes relative to the process start time (one run started before midnight), not a grouping bug.
+- The floating tab bar sits on a gradient of the backdrop color (0% to 78% to 96%), so list content dissolves under and below it instead of colliding with the gesture handle; the bar still blurs the live content, not the scrim.
+- The filter row starts with an "All" chip, marks the selected chip with a check (not only color), and fades its edges when it can scroll that way.
+
+## TalkBack
+
+Audited from the accessibility tree (uiautomator dumps of onboarding, Home and note detail with animations off).
+A live swipe-through was attempted but not possible from a script: Samsung TalkBack opened its first-run tutorial and ignored injected swipe gestures, so spoken output and focus movement are unverified by ear.
+Found and fixed:
+- Note cards and the Home device row read only a fragment (a child content description replaced the merged text, dropping the title); each now has one full description, title first, and keeps its click action.
+- Speaker, tag and add-tag pills were announced as checkboxes; they are buttons now (filters stay toggles).
+- Speaker avatar letters were read aloud next to the name; the badge is now hidden from TalkBack.
+- The overlaid top bars came after the full-screen list in traversal; top bars are now traversal index -1, the tab bar +1.
+No unlabelled controls were found in the three flows.
 
 ## Device differences (Pixel 7 Pro vs Galaxy Note 10+)
 
@@ -146,8 +164,7 @@ A 200% capture taken earlier on the Note 10+ showed two clipping issues (process
 
 ## Known gaps
 
-- No verified 200% font screenshot (see above).
-- Not exercised on a device: the live pairing passkey step with a real Amar Note, the share sheet, TalkBack end to end, and the shared-element card-to-detail transition (screens were reached via debug deep links, so the animation itself is unverified).
+- Not exercised on a device: the live pairing passkey step with a real Amar Note, the share sheet, TalkBack by ear (see above), and the shared-element card-to-detail transition (screens were reached via debug deep links, so the animation itself is unverified).
 - Cold-start debug deep links occasionally lose the route; delivering it again via `onNewIntent` is reliable (QA-only path).
 - Predictive back animations are not implemented (system back works everywhere).
 - The demo audio is synthesized tone bursts aligned to word timings, generated on first launch (16 kHz, 16-bit mono, the device's format), instead of shipped WAV assets: realistic 13 s to 61 s durations with perfect word alignment would not fit the 200 KB asset budget.

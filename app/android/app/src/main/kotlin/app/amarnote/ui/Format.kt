@@ -17,7 +17,14 @@ object Format {
     private val monthDay = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault())
     private val fullDate = DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.getDefault())
 
-    fun localDate(instant: Instant): LocalDate = instant.atZone(zone).toLocalDate()
+    fun localDate(instant: Instant, zone: ZoneId = this.zone): LocalDate = instant.atZone(zone).toLocalDate()
+
+    /**
+     * Notes grouped by the calendar day they were recorded on in [zone], newest day first, keeping
+     * the input order within a day. Uses the local wall-clock date, never UTC.
+     */
+    fun <T> groupByDay(items: List<T>, zone: ZoneId = this.zone, instantOf: (T) -> Instant): List<Pair<LocalDate, List<T>>> =
+        items.groupBy { localDate(instantOf(it), zone) }.toList().sortedByDescending { it.first }
 
     fun dayLabel(date: LocalDate, today: LocalDate = LocalDate.now(zone)): String {
         val days = ChronoUnit.DAYS.between(date, today)

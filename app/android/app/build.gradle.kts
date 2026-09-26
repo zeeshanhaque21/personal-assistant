@@ -66,4 +66,6 @@ dependencies {
   // Backdrop blur for the glass surfaces (Haze 2.0: core + typed blur effect).
   implementation("dev.chrisbanes.haze:haze:2.0.0")
   implementation("dev.chrisbanes.haze:haze-blur:2.0.0")
+
+  testImplementation("junit:junit:4.13.2")
 }

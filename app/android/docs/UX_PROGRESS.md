@@ -28,6 +28,9 @@ Updated as screens land; the newest entry is at the bottom of each section.
 - Fixes from review: waveform dynamics, player docked flush with the gesture inset, stronger bar tints for contrast, onboarding debug step, 200% font clipping on Home (fixed in code, not re-verified: the phone locked during the retake).
 - DESIGN.md (tokens, glass recipe, contrast table, components, screens, device differences, gaps) and CONTRACT_REQUESTS.md are written.
 
-## Open
+## Orchestrator review round (done)
 
-- 200% font screenshot and a TalkBack walkthrough, once the Note 10+ is unlocked.
+- Day grouping: not a logic bug (demo data regenerated at process start across midnight); grouping extracted to `Format.groupByDay`, 6 JVM tests in `app/src/test/.../DayGroupingTest.kt`, "Today" refreshes at midnight and on resume.
+- Tab bar bottom fade, filter row "All" chip plus check mark plus edge fade, progress shows "80%" beside the stage label.
+- 200% pass done (home, note, welcome); four clipping issues fixed.
+- TalkBack: accessibility-tree audit with fixes (see DESIGN.md); a live by-ear walkthrough could not be scripted and is still open for a person.

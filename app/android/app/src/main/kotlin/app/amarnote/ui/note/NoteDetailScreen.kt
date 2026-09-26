@@ -90,6 +90,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -447,7 +448,8 @@ private fun NoteHeader(note: Note, sheets: SheetController) {
                     selected = false,
                     onClick = { sheets.show { RenameSpeakerSheet(note, s, sheets) } },
                     leading = { SpeakerAvatar(s.id, s.label, size = 20) },
-                    modifier = Modifier.semantics { contentDescription = "${s.label}. Rename speaker" },
+                    asToggle = false,
+                    a11yLabel = "${s.label}. Rename speaker",
                 )
             }
         }
@@ -466,7 +468,8 @@ private fun NoteHeader(note: Note, sheets: SheetController) {
                         messenger.show("Removed #$tag")
                     },
                     trailing = { Icon(Icons.Rounded.Close, null, tint = c.textSecondary, modifier = Modifier.size(16.dp)) },
-                    modifier = Modifier.semantics { contentDescription = "Tag $tag. Remove" },
+                    asToggle = false,
+                    a11yLabel = "Tag $tag. Remove",
                 )
             }
             Pill(
@@ -474,7 +477,8 @@ private fun NoteHeader(note: Note, sheets: SheetController) {
                 selected = false,
                 onClick = { sheets.show { TagSheet(note, sheets) } },
                 leading = { Icon(Icons.Rounded.Add, null, tint = c.accent, modifier = Modifier.size(18.dp)) },
-                modifier = Modifier.semantics { contentDescription = "Add tag" },
+                asToggle = false,
+                    a11yLabel = "Add tag",
             )
         }
     }
@@ -651,13 +655,15 @@ private fun PlayerBar(player: PlayerState, note: Note, modifier: Modifier = Modi
             modifier = Modifier.fillMaxWidth().height(44.dp),
         )
         Spacer(Modifier.height(Space.xxs))
+        // Elapsed and total under the ends of the waveform: they never compete with the controls
+        // for width, so they stay on one line at large font scales.
+        Row(Modifier.fillMaxWidth().clearAndSetSemantics {}) {
+            Text(Format.duration(player.positionMs), style = MaterialTheme.typography.labelMedium.merge(NumericStyle), color = c.textSecondary, maxLines = 1)
+            Spacer(Modifier.weight(1f))
+            Text(Format.duration(player.durationMs), style = MaterialTheme.typography.labelMedium.merge(NumericStyle), color = c.textSecondary, maxLines = 1)
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "${Format.duration(player.positionMs)} / ${Format.duration(player.durationMs)}",
-                style = MaterialTheme.typography.labelLarge.merge(NumericStyle),
-                color = c.textSecondary,
-                modifier = Modifier.weight(1f),
-            )
+            Spacer(Modifier.weight(1f))
             IconButton(onClick = { player.skip(-10_000) }) { Icon(Icons.Rounded.Replay10, "Back 10 seconds", tint = c.textPrimary) }
             Box(
                 Modifier
@@ -853,7 +859,7 @@ private fun TagSheet(note: Note, sheets: SheetController) {
         SectionLabel("Used before")
         Spacer(Modifier.height(Space.xs))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-            suggestions.forEach { s -> Pill("#$s", selected = false, onClick = { add(s) }) }
+            suggestions.forEach { s -> Pill("#$s", selected = false, onClick = { add(s) }, asToggle = false) }
         }
     }
     Spacer(Modifier.height(Space.xl))

@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PIXEL = "192.168.68.125:35095"
+PIXEL = "192.168.68.125:35095"  # the user's phone; agents must never address it
 AREAS = {
     "firmware": ["firmware/amar-note/amar_note", "firmware-logs", "tools"],
     "engine": ["app/android/core", "bench/app-pipeline"],

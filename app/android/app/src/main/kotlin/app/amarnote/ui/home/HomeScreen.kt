@@ -68,6 +68,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -121,7 +122,58 @@ import app.amarnote.ui.theme.Radius
 import app.amarnote.ui.theme.Space
 import dev.chrisbanes.haze.hazeSource
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+
+/**
+ * The local calendar date, refreshed just after each midnight and whenever the screen resumes, so
+ * "Today" and "Yesterday" never go stale while the app stays open across midnight.
+ */
+@Composable
+private fun rememberToday(): LocalDate {
+    var resumes by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumes++ }
+    val today by produceState(LocalDate.now(), resumes) {
+        while (true) {
+            val zone = ZoneId.systemDefault()
+            value = LocalDate.now(zone)
+            val nextMidnight = value.plusDays(1).atStartOfDay(zone).toInstant()
+            delay(ChronoUnit.MILLIS.between(java.time.Instant.now(), nextMidnight).coerceAtLeast(0) + 1_000)
+        }
+    }
+    return today
+}
+
+/** Fades the start and end of a horizontal list when more content is scrollable that way. */
+private fun Modifier.edgeFade(state: LazyListState, width: androidx.compose.ui.unit.Dp = 28.dp): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val w = width.toPx()
+        if (state.canScrollBackward) {
+            drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), startX = 0f, endX = w), size = size.copy(width = w), blendMode = BlendMode.DstIn)
+        }
+        if (state.canScrollForward) {
+            drawRect(
+                Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = size.width - w, endX = size.width),
+                topLeft = androidx.compose.ui.geometry.Offset(size.width - w, 0f),
+                size = size.copy(width = w),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+    }
 
 private enum class StatusFilter(val label: String) {
     PROCESSING("In progress"),
@@ -165,7 +217,8 @@ fun HomeScreen() {
     }
     val tags = remember(notes) { notes.flatMap { it.tags }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key } }
     val statusCounts = remember(notes) { StatusFilter.entries.associateWith { f -> notes.count(f::matches) } }
-    val groups = remember(filtered) { filtered.groupBy { Format.localDate(it.createdAt) } }
+    val groups = remember(filtered) { Format.groupByDay(filtered) { it.createdAt } }
+    val today = rememberToday()
 
     var refreshing by remember { mutableStateOf(false) }
     val refresh: () -> Unit = {
@@ -230,10 +283,23 @@ fun HomeScreen() {
                         )
                     }
                     item(key = "filters") {
+                        val rowState = rememberLazyListState()
                         LazyRow(
+                            state = rowState,
+                            modifier = Modifier.edgeFade(rowState),
                             contentPadding = PaddingValues(horizontal = Space.gutter),
                             horizontalArrangement = Arrangement.spacedBy(Space.xs),
                         ) {
+                            item(key = "all") {
+                                Pill(
+                                    text = "All ${notes.size}",
+                                    selected = statusFilter == null && tagFilter == null,
+                                    onClick = {
+                                        statusFilter = null
+                                        tagFilter = null
+                                    },
+                                )
+                            }
                             items(StatusFilter.entries.filter { (statusCounts[it] ?: 0) > 0 || statusFilter == it }, key = { "s-${it.name}" }) { f ->
                                 Pill(
                                     text = "${f.label} ${statusCounts[f] ?: 0}",
@@ -266,7 +332,7 @@ fun HomeScreen() {
                     }
                     else -> groups.forEach { (date, dayNotes) ->
                         item(key = "day-$date") {
-                            DayHeader(date, dayNotes.size, Modifier.animateItem().padding(horizontal = Space.gutter).padding(top = Space.s))
+                            DayHeader(date, today, dayNotes.size, Modifier.animateItem().padding(horizontal = Space.gutter).padding(top = Space.s))
                         }
                         items(dayNotes, key = { it.uid }) { note ->
                             NoteCard(
@@ -364,6 +430,14 @@ private fun HomeHeader(
                         .background(c.fieldFill)
                         .border(1.dp, c.divider, RoundedCornerShape(Radius.m))
                         .clickable(role = Role.Button, onClickLabel = "Open device", onClick = onDevice)
+                        .clearAndSetSemantics {
+                            contentDescription = buildList {
+                                add("${device.name ?: "Amar Note"}, ${device.linkLabel()}")
+                                device.batteryPct?.let { add("Battery $it percent" + if (device.charging == true) ", charging" else "") }
+                                if (device.pendingNotes > 0) add("${device.pendingNotes} waiting")
+                                if (device.recording) add("Recording now")
+                            }.joinToString(". ")
+                        }
                         .heightIn(min = 52.dp)
                         .padding(horizontal = Space.m, vertical = Space.xs),
                     horizontalArrangement = Arrangement.spacedBy(Space.m),
@@ -445,10 +519,10 @@ private fun SearchField(query: String, onQuery: (String) -> Unit, onDone: () -> 
 }
 
 @Composable
-private fun DayHeader(date: LocalDate, count: Int, modifier: Modifier = Modifier) {
+private fun DayHeader(date: LocalDate, today: LocalDate, count: Int, modifier: Modifier = Modifier) {
     val c = AmarTheme.colors
     Row(modifier.fillMaxWidth().semantics(mergeDescendants = true) { heading() }, verticalAlignment = Alignment.Bottom) {
-        Text(Format.dayLabel(date), style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
+        Text(Format.dayLabel(date, today), style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
         Spacer(Modifier.width(Space.xs))
         Text("$count note${if (count == 1) "" else "s"}", style = MaterialTheme.typography.bodySmall, color = c.textSecondary, modifier = Modifier.padding(bottom = 2.dp))
     }
@@ -463,14 +537,21 @@ private fun ProcessingBanner(progress: ProcessingProgress, note: Note?, backlog:
                 val f = progress.fraction
                 if (f != null) {
                     CircularProgressIndicator(progress = { f }, modifier = Modifier.size(40.dp), color = c.accent, trackColor = c.accent.copy(alpha = 0.18f), strokeWidth = 3.dp, gapSize = 0.dp)
-                    Text("${(f * 100).toInt()}", style = MaterialTheme.typography.labelMedium.merge(NumericStyle), color = c.textPrimary)
                 } else {
                     CircularProgressIndicator(modifier = Modifier.size(40.dp), color = c.accent, trackColor = c.accent.copy(alpha = 0.18f), strokeWidth = 3.dp)
                 }
             }
             Spacer(Modifier.width(Space.s))
             Column(Modifier.weight(1f)) {
-                Text(progress.stage.label(), style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
+                // Percent lives beside the label, not inside the ring, so it keeps its unit and
+                // survives large font scales.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(progress.stage.label(), style = MaterialTheme.typography.titleSmall, color = c.textPrimary, modifier = Modifier.weight(1f, fill = false))
+                    progress.fraction?.let {
+                        Spacer(Modifier.width(Space.xs))
+                        Text("${(it * 100).toInt()}%", style = MaterialTheme.typography.titleSmall.merge(NumericStyle), color = c.accent)
+                    }
+                }
                 Text(
                     note?.displayTitle() ?: "Voice note",
                     style = MaterialTheme.typography.bodyMedium,
@@ -532,14 +613,37 @@ private fun ModelsBanner(models: List<ModelStatus>, onDownload: () -> Unit, modi
     }
 }
 
+private fun Note.cardBody(): String? = when (status) {
+    NoteStatus.ON_DEVICE -> "Still on your Amar Note. It moves here on the next sync."
+    NoteStatus.TRANSFERRING -> "Arriving over Wi-Fi..."
+    NoteStatus.QUEUED -> "Waiting its turn to be transcribed."
+    NoteStatus.TRANSCRIBING, NoteStatus.DIARIZING -> snippet() ?: "Transcribing on this phone..."
+    NoteStatus.FAILED -> error ?: "Processing failed. Open to retry."
+    NoteStatus.READY -> snippet()
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun NoteCard(note: Note, progress: ProcessingProgress?, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = AmarTheme.colors
     val shape = RoundedCornerShape(Radius.l)
     val status = note.displayStatus()
+    // One announcement for the whole card, title first. A contentDescription on any child would
+    // otherwise replace the merged text and TalkBack would skip the title.
+    val spoken = remember(note, progress?.fraction) {
+        buildList {
+            add(note.displayTitle())
+            add("${Format.time(note.createdAt)}, ${Format.durationSpoken(note.durationMs)}")
+            add(status.label + (progress?.fraction?.let { " ${(it * 100).toInt()} percent" } ?: ""))
+            note.cardBody()?.let { add(if (it.length > 160) it.take(160).substringBeforeLast(' ') + "..." else it) }
+            note.transcript?.speakers?.takeIf { it.isNotEmpty() }?.let { s -> add(s.joinToString(prefix = "Speakers: ") { it.label }) }
+            if (note.tags.isNotEmpty()) add(note.tags.joinToString(prefix = "Tags: "))
+            if (note.sync is SyncState.Failed) add("Sync failed")
+        }.joinToString(". ")
+    }
     GlassCard(
         modifier = modifier.fillMaxWidth().sharedNoteBounds(note.uid, shape),
+        a11yLabel = spoken,
         shape = shape,
         onClick = onClick,
         onClickLabel = "Open note",
@@ -564,14 +668,7 @@ private fun NoteCard(note: Note, progress: ProcessingProgress?, onClick: () -> U
         }
         Spacer(Modifier.height(10.dp))
         Text(note.displayTitle(), style = MaterialTheme.typography.titleMedium, color = c.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        val body = when (note.status) {
-            NoteStatus.ON_DEVICE -> "Still on your Amar Note. It moves here on the next sync."
-            NoteStatus.TRANSFERRING -> "Arriving over Wi-Fi..."
-            NoteStatus.QUEUED -> "Waiting its turn to be transcribed."
-            NoteStatus.TRANSCRIBING, NoteStatus.DIARIZING -> note.snippet() ?: "Transcribing on this phone..."
-            NoteStatus.FAILED -> note.error ?: "Processing failed. Open to retry."
-            NoteStatus.READY -> note.snippet()
-        }
+        val body = note.cardBody()
         if (body != null) {
             Spacer(Modifier.height(Space.xxs))
             Text(

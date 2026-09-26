@@ -27,6 +27,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import app.amarnote.ui.theme.AmarColors
@@ -111,6 +113,8 @@ fun GlassCard(
     shape: Shape = RoundedCornerShape(Radius.l),
     onClick: (() -> Unit)? = null,
     onClickLabel: String? = null,
+    /** Replaces the spoken content of the whole card; applied after the click modifier. */
+    a11yLabel: String? = null,
     contentPadding: PaddingValues = PaddingValues(Space.l),
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -120,6 +124,7 @@ fun GlassCard(
             .then(
                 if (onClick != null) Modifier.clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick) else Modifier,
             )
+            .then(if (a11yLabel != null) Modifier.clearAndSetSemantics { contentDescription = a11yLabel } else Modifier)
             .padding(contentPadding),
         content = content,
     )

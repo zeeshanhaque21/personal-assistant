@@ -1,1 +1,16 @@
 note10 stay_on_while_plugged_in=0 screen_off_timeout=30000
+before: stay_on=7 timeout=30000 brightness=22 mode=1 lockscreen_disabled=Error while executing command: get-disabled
+java.lang.IllegalArgumentException: Credential can't be null or empty
+	at com.android.server.locksettings.LockSettingsService.doVerifyCredential(LockSettingsService.java:3151)
+	at com.android.server.locksettings.LockSettingsService.checkCredential(LockSettingsService.java:3056)
+	at com.android.internal.widget.LockPatternUtils.checkCredential(LockPatternUtils.java:545)
+	at com.android.server.locksettings.LockSettingsShellCommand.checkCredential(LockSettingsShellCommand.java:397)
+	at com.android.server.locksettings.LockSettingsShellCommand.onCommand(LockSettingsShellCommand.java:118)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.locksettings.LockSettingsService.onShellCommand(LockSettingsService.java:3609)
+	at android.os.Binder.shellCommand(Binder.java:986)
+	at android.os.Binder.onTransact(Binder.java:860)
+	at com.android.internal.widget.ILockSettings$Stub.onTransact(ILockSettings.java:1838)
+	at android.os.Binder.execTransactInternal(Binder.java:1215)
+	at android.os.Binder.execTransact(Binder.java:1179)

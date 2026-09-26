@@ -28,6 +28,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
@@ -56,6 +57,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -193,6 +195,10 @@ fun Pill(
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     stateDescriptionOn: String = "selected",
+    /** False for pills that act as buttons (rename, remove, add) rather than on/off filters. */
+    asToggle: Boolean = true,
+    /** Replaces the spoken content; applied after the click modifier so the action survives. */
+    a11yLabel: String? = null,
 ) {
     val c = AmarTheme.colors
     val fill by animateColorAsState(if (selected) c.accent else c.fieldFill, label = "pill-fill")
@@ -203,13 +209,21 @@ fun Pill(
             .clip(CircleShape)
             .background(fill)
             .border(1.dp, if (selected) Color.Transparent else c.divider, CircleShape)
-            .toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })
+            .then(
+                if (asToggle) Modifier.toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })
+                else Modifier.clickable(role = Role.Button, onClick = onClick),
+            )
+            .then(if (a11yLabel != null) Modifier.clearAndSetSemantics { contentDescription = a11yLabel } else Modifier)
             .heightIn(min = 36.dp)
             .padding(horizontal = 14.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        leading?.invoke()
+        if (leading != null) {
+            leading()
+        } else if (selected) {
+            Icon(Icons.Rounded.Check, contentDescription = null, tint = content, modifier = Modifier.size(16.dp))
+        }
         Text(text, style = MaterialTheme.typography.labelLarge, color = content, maxLines = 1)
         trailing?.invoke()
     }

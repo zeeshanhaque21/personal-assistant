@@ -64,10 +64,14 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.amarnote.AmarApp
@@ -242,7 +246,24 @@ private fun MainShell(debugLink: DebugLink?) {
                 enter = if (reduce) fadeIn(tween(0)) else slideInVertically(spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)) { it } + fadeIn(),
                 exit = if (reduce) fadeOut(tween(0)) else slideOutVertically(tween(200)) { it } + fadeOut(tween(160)),
             ) {
-                TabBar(current = nav.currentTab, onSelect = nav::selectTab)
+                // Content dissolves into the backdrop under and below the floating bar, so nothing
+                // sharp collides with the gesture handle. The bar blurs the sources, not this scrim.
+                val base = AmarTheme.colors.backdropBase
+                Box(
+                    Modifier.semantics {
+                        isTraversalGroup = true
+                        traversalIndex = 1f
+                    },
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + TabBarSpace + Space.xl)
+                            .background(Brush.verticalGradient(0f to base.copy(alpha = 0f), 0.45f to base.copy(alpha = 0.78f), 1f to base.copy(alpha = 0.96f))),
+                    )
+                    TabBar(current = nav.currentTab, onSelect = nav::selectTab)
+                }
             }
 
             SnackbarHost(

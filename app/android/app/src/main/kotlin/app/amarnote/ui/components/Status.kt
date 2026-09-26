@@ -27,6 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -89,7 +91,7 @@ fun StatusChip(status: DisplayStatus, modifier: Modifier = Modifier) {
             .border(1.dp, color.copy(alpha = 0.22f), CircleShape)
             .heightIn(min = 26.dp)
             .padding(horizontal = 10.dp, vertical = 3.dp)
-            .semantics { contentDescription = "Status: ${status.label}" },
+            .clearAndSetSemantics { contentDescription = "Status: ${status.label}" },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -126,13 +128,16 @@ fun SpeakerAvatar(speakerId: Int, label: String, modifier: Modifier = Modifier, 
     val c = AmarTheme.colors
     val color = c.speaker(speakerId)
     Box(
-        modifier.size(size.dp).clip(CircleShape).background(color),
+        modifier.size(size.dp).clip(CircleShape).background(color).clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {
         val default = Regex("^Speaker (\\d+)$").find(label.trim())?.groupValues?.get(1)
+        // The badge is decorative (the name is always shown beside it), so its glyph is sized to the
+        // circle in dp and does not grow with the font scale, which would overflow the circle.
+        val glyph = with(LocalDensity.current) { (size * 0.46f).dp.toSp() }
         Text(
             default ?: label.trim().firstOrNull()?.uppercase() ?: "?",
-            style = if (size >= 28) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = glyph, lineHeight = glyph),
             color = if (c.isDark) Color(0xFF10121C) else Color.White,
             textAlign = TextAlign.Center,
         )
