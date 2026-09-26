@@ -19,6 +19,8 @@ local.properties
 /.locks/
 /.secrets/
 /app/android/core/libs/*.aar
+/app/android/core/src/main/jniLibs/
+*.so
 *.bin
 *.elf
 *.map
@@ -26,3 +28,6 @@ local.properties
 *.onnx
 *.gguf
 .DS_Store
+
+# Firmware serial and e2e logs can contain device tokens
+/firmware-logs/*.log
