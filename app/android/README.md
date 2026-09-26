@@ -28,11 +28,17 @@ Each owner adds dependencies only in its own module's `build.gradle.kts`, with l
 
 ## Devices
 
-- Pixel 7 Pro: `ANDROID_SERIAL=192.168.68.125:35095` (wireless debugging). Always pass `-s`.
+- Pixel 7 Pro (`192.168.68.125:35095`) is the user's own phone: no agent may install, launch, screenshot or run anything on it.
+  `.locks/pixel` is held permanently by the user. Earlier Pixel numbers in bench/ stay valid as reference.
+- All agent device work happens on the Galaxy Note 10+ (`192.168.68.129:34207`). Always pass `-s 192.168.68.129:34207`.
+  Timed runs on it need `.locks/note10` (same mkdir recipe as below, with `note10` in place of `pixel`); while someone else holds it, do not launch or drive apps on it.
+- Superseded rules below that mention the Pixel lock now apply to `.locks/note10`.
+- Pixel 7 Pro (historical): `ANDROID_SERIAL=192.168.68.125:35095` (wireless debugging). Always pass `-s`.
 - Timed or long-running work on the Pixel needs the lock (installs and screenshots do not):
   `cd /Users/zeeshanhaque/Projects/ai-tools/personal-assistant && mkdir -p .locks && for i in $(seq 1 90); do mkdir .locks/pixel 2>/dev/null && { echo "<owner> $(date +%s)" > .locks/pixel/owner; echo ACQUIRED; break; }; sleep 20; done`
   Release with `rm -rf .locks/pixel`; hold it at most 20 minutes; never delete someone else's lock.
 - While another agent holds `.locks/pixel`, do not launch or drive apps on the Pixel (screenshots included); wait for the lock to clear.
   The holder force-stops `app.amarnote.demo` before timing anything, because a running demo UI costs about one CPU core.
 - Performance numbers only count from a normal app process (the `live` app or a service in it), never from an instrumentation test process: instrumentation runs cannot load OpenCL (no GPU) and may be scheduled off the big cores.
+- Galaxy Note 10+ (SM-N975U1, Android 12 / SDK 31, Snapdragon 855, Adreno, 1440x3040 with curved edges): `192.168.68.129:34207`. Shared by the UX and engine agents. Screenshots and installs need no lock; timed runs need `.locks/note10`.
 - ESP32 serial port `/dev/cu.usbmodem*`: firmware agent only.

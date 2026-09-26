@@ -68,6 +68,12 @@ def pixel_connected():
     return any(line.startswith(PIXEL) and line.rstrip().endswith("device") for line in out.splitlines())
 
 
+def pixel_intruders():
+    """Agent processes still talking to the user's Pixel (Orca's own scrcpy mirror is the user's)."""
+    out = subprocess.run(["ps", "-Ao", "pid,command"], capture_output=True, text=True).stdout
+    return [l.strip()[:160] for l in out.splitlines() if PIXEL in l and "scrcpy-server" not in l and "agent_watch" not in l]
+
+
 def esp32_present():
     return any(Path("/dev").glob("cu.usbmodem*"))
 
@@ -108,8 +114,9 @@ def main():
             if now - t > a.stall_min * 60:
                 summary(f"STALL {area}: no file writes or session activity for {int((now - t) / 60)} min", done)
                 return
-        if not pixel_connected():
-            summary("PIXEL_DISCONNECTED", done)
+        intruders = pixel_intruders()
+        if intruders:
+            summary("PIXEL_IN_USE_BY_AGENT: " + " | ".join(intruders), done)
             return
         if esp32_present():
             esp32_missing_since = None
