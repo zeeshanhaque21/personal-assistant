@@ -228,4 +228,48 @@ class ChunkAdvanceTest {
         assertEquals(listOf("at", "eight", "hundred", "next", "week"), words.map { it.text })
         assertEquals(listOf(3, 2), perChunk.toList())
     }
+
+    @Test
+    fun anEmptyWindowIsReDecodedWithALongerWindowNotJustAShiftedStart() {
+        // The on-device case (conv_005_a, baseline APK): the window [24.86, 39.86) decoded to zero words. On the Mac
+        // the same audio is still empty for every start perturbation the ladder had, so the candidates must include
+        // a range that ends *past* the window. Extending is safe because the recovered words start inside the
+        // window (verified on conv_060_a), so the join rule keeps them.
+        val from = (24.86 * sampleRate).toInt()
+        val end = (39.86 * sampleRate).toInt()
+        val candidates = ChunkedTranscriber.retryCandidates(from, end, sampleRate, firstAttemptEmpty = true)
+        for (extra in ChunkedTranscriber.RETRY_EXTEND_SECONDS) {
+            assertTrue(
+                "empty window must be retried with an end extended by ${extra}s",
+                candidates.contains(from to end + (sampleRate * extra).toInt()),
+            )
+        }
+        // Extending the end must not move the start: the chunk's first word stays inside the window.
+        candidates.filter { it.second > end }.forEach { ext ->
+            assertEquals("an end extension must keep the window start", from, ext.first)
+        }
+        // No candidate may equal the first attempt, or the ladder would re-decode the same failure.
+        assertTrue(candidates.none { it.first == from && it.second == end })
+    }
+
+    @Test
+    fun aWindowThatOnlyLostItsHeadIsNotExtended() {
+        // A partial decode already produced words, and the extension's whole purpose is the EOS-at-frame-0 case
+        // where there are none. Keeping it to the empty windows bounds the ladder's cost on long notes.
+        val from = (35.8 * sampleRate).toInt()
+        val end = (50.8 * sampleRate).toInt()
+        val candidates = ChunkedTranscriber.retryCandidates(from, end, sampleRate, firstAttemptEmpty = false)
+        assertTrue("a non-empty window must not get an end extension", candidates.none { it.second > end })
+        assertEquals(3, candidates.size)
+    }
+
+    @Test
+    fun thePaddedCandidateStillNeverStartsAfterTheWindow() {
+        // Retry (a) is the only candidate that reads before [from]; it must stay first so the clamp still applies.
+        val from = (10.0 * sampleRate).toInt()
+        val end = (25.0 * sampleRate).toInt()
+        val first = ChunkedTranscriber.retryCandidates(from, end, sampleRate, firstAttemptEmpty = true).first()
+        assertEquals(from - (sampleRate * ChunkedTranscriber.RETRY_PAD_SECONDS).toInt(), first.first)
+        assertEquals(end, first.second)
+    }
 }

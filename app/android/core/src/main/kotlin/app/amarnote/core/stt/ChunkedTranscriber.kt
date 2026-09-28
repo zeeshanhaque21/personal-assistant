@@ -62,7 +62,9 @@ class ChunkedTranscriber private constructor(
         // loses an interior span ("I thought you know, I heard a beep.") and yields only 69 words at WER 0.175.
         // The single-chunk threshold is therefore deliberately larger than the long-note window below.
         if (samples.size <= SINGLE_CHUNK_MAX_SECONDS * sampleRate) {
-            val d = decodeWindow(0, samples.size, sampleRate) { s, e -> samples.copyOfRange(s, e) }
+            // The retry ladder may ask for audio past the window end; clamp to the file so the extension just
+            // decodes less, rather than throwing out of copyOfRange.
+            val d = decodeWindow(0, samples.size, sampleRate) { s, e -> samples.copyOfRange(s, minOf(e, samples.size)) }
             val words = d.words
             lastChunkCount = 1
             lastChunkWords = listOf(words.size)
@@ -93,7 +95,7 @@ class ChunkedTranscriber private constructor(
                 val searchFrom = maxOf(offset + 1, hardEnd - (sampleRate * SILENCE_SEARCH_SEC).toInt())
                 end = speechEnds.lastOrNull { it in searchFrom until hardEnd } ?: hardEnd
             }
-            val d = decodeWindow(offset, end, sampleRate) { s, e -> samples.copyOfRange(s, e) }
+            val d = decodeWindow(offset, end, sampleRate) { s, e -> samples.copyOfRange(s, minOf(e, samples.size)) }
             totalDecodeMs += d.decodeMs
             for (w in d.words) {
                 all += SttChunkWord(index, w.text, w.startSec, w.endSec)
@@ -141,9 +143,10 @@ class ChunkedTranscriber private constructor(
      * so the ladder perturbs the window instead of trying to predict the failure: (a) 0.25 s of the preceding
      * audio prepended, (b) 0.05 s trimmed off the start, (c) 0.25 s trimmed off the start. A window that decoded
      * to *zero* words on that first attempt also gets (d) [RETRY_SHIFT_SECONDS] and (e) [RETRY_SHIFT_BIG_SECONDS]
-     * trimmed off the start, because the sub-second perturbations were measured to be too small for some windows
-     * (three of 397 on conv_060_a decoded to zero on every one of them). All candidates run and the candidate with
-     * the most words wins, so a failed retry can never make the result worse than the empty first attempt.
+     * trimmed off the start, and (f)-(h) the window extended past its end by [RETRY_EXTEND_SECONDS]. All
+     * candidates run and the candidate with the most words wins, so a failed retry can never make the result
+     * worse than the empty first attempt. The end extension is the one that actually recovers the measured
+     * failures: the decoder is stuck emitting EOS at frame 0 and the same audio decodes once the window is longer.
      *
      * The same chaos produces a *partial* decode: the window [35.8, 50.8) decoded to words only from 48.3 s on
      * (measured 2026-09-27 on conv_005_b), losing 12.5 s of speech that no other chunk's window covers. The first
@@ -162,9 +165,6 @@ class ChunkedTranscriber private constructor(
         sampleRate: Int,
         read: (Int, Int) -> FloatArray,
     ): WindowDecode {
-        val padSamples = (sampleRate * RETRY_PAD_SECONDS).toInt()
-        val trimSmall = (sampleRate * RETRY_TRIM_SMALL_SECONDS).toInt()
-        val trimBig = (sampleRate * RETRY_TRIM_BIG_SECONDS).toInt()
         val total0 = System.nanoTime()
         val fromSec = from.toFloat() / sampleRate
         val firstWords = shiftWords(recognize(read(from, end), sampleRate).words, fromSec)
@@ -176,35 +176,25 @@ class ChunkedTranscriber private constructor(
         var bestFrom = from
         var best = firstWords
         var retries = 0
-        val candidates = ArrayList<Int>(5)
-        candidates += maxOf(0, from - padSamples)
-        candidates += minOf(from + trimSmall, end)
-        candidates += minOf(from + trimBig, end)
-        if (firstWords.isEmpty()) {
-            // The sub-second perturbations above are not always enough. Measured on conv_060_a, three windows
-            // decoded to zero words on the first attempt *and* on all three of them, and the join rule then lost
-            // each window's whole span (about 2.2% of the reference words). A window that decoded nothing has no
-            // words to lose, so it is worth trying a shift big enough to land outside whatever swallowed it.
-            // Trimming this much cannot drop speech the first attempt would have kept: the ladder runs only when
-            // the head was skipped, and the previous window's span already covered the trimmed audio.
-            candidates += minOf(from + (sampleRate * RETRY_SHIFT_SECONDS).toInt(), end)
-            candidates += minOf(from + (sampleRate * RETRY_SHIFT_BIG_SECONDS).toInt(), end)
-        }
-        for (candidate in candidates) {
-            if (candidate == from || candidate >= end) continue
-            val samples = read(candidate, end)
+        for (candidate in retryCandidates(from, end, sampleRate, firstWords.isEmpty())) {
+            val (candFrom, candEnd) = candidate
+            if (candFrom == from && candEnd == end) continue
+            val samples = read(candFrom, candEnd)
             if (samples.isEmpty()) continue
             retries++
-            val shift = candidate.toFloat() / sampleRate
+            val shift = candFrom.toFloat() / sampleRate
             val r = recognize(samples, sampleRate)
             // The padded candidate hears [from - pad, end), so it also emits the words just before this window.
             // Keeping them would move this chunk's first word back before [from] and the join rule would then
             // delete that whole span from the previous chunk's output, which already decoded it. Only this
-            // window's own audio counts, so the padded candidate is clamped to [fromSec].
-            val words = if (candidate < from) clampWindowStart(r.words, shift, fromSec) else shiftWords(r.words, shift)
+            // window's own audio counts, so the padded candidate is clamped to [fromSec]. An end-extended
+            // candidate needs no clamp: its words that start past [end] belong to the next chunk's window, and
+            // the join rule drops them there. Measured on conv_060_a, every word an extension recovers starts
+            // inside the window, so the extension adds words rather than trading them.
+            val words = if (candFrom < from) clampWindowStart(r.words, shift, fromSec) else shiftWords(r.words, shift)
             if (words.size > best.size) {
                 best = words
-                bestFrom = candidate
+                bestFrom = candFrom
             }
         }
         return WindowDecode(bestFrom, best, retries, (System.nanoTime() - total0) / 1_000_000L)
@@ -509,6 +499,67 @@ class ChunkedTranscriber private constructor(
          * not lost: the previous window's span already covered it, and the join rule attributes it to that chunk.
          */
         const val RETRY_SHIFT_BIG_SECONDS = 2.5f
+
+        /**
+         * End extensions of retries (f)-(h) of the failed-window ladder: the window is re-decoded with this much
+         * more audio past its end.
+         *
+         * A start perturbation was measured to be the wrong lever. On conv_060_a three windows returned zero
+         * words on the first attempt *and* on the 0.25 s pad, the 0.05 s trim, the 0.25 s trim, a 1.0 s shift and
+         * a 2.5 s shift; on the device (conv_005_a) no start perturbation recovers any of the four empty windows
+         * either. The state is the decoder emitting EOS at frame 0, and the same audio keeps decoding once the
+         * window runs past it: +2 s recovers one of the three, +5 s another, +8 s all three. Extending the end
+         * past the window is safe because every word it recovers starts *inside* the window (measured on both
+         * files), and the extra audio past the end is the next chunk's, which the join rule keeps only once.
+         */
+        val RETRY_EXTEND_SECONDS = floatArrayOf(2f, 5f, 8f)
+
+        /**
+         * The sample ranges the retry ladder tries for a window that lost its head or decoded to nothing, in order.
+         *
+         * Pure, so the rule that recovers an empty window is unit-testable without a model. The perturbations are
+         * additive, never a replacement: the first attempt stays in the caller's comparison, so a candidate can
+         * only add words.
+         *
+         * The first three perturb the window's *start*, which was measured to be too weak on its own: on conv_060_a
+         * three windows decoded to zero words on the first attempt and on the 0.25 s pad, the 0.05 s trim, the
+         * 0.25 s trim, a 1.0 s shift *and* a 2.5 s shift. Extending the window's *end* is what recovers them,
+         * because the pathological state is the decoder emitting EOS at frame 0 of the window, and the same audio
+         * keeps decoding once the window runs past it. On the device (conv_005_a, baseline APK) the four empty
+         * windows at 24.86 s, 108.48 s, 120.98 s and 265.99 s are the same failure, and no start perturbation
+         * recovers any of them.
+         *
+         * An extended range may run past the file; the caller's read serves what exists and drops the candidate
+         * when it returns nothing, so no clamp is needed here. The extended audio past the window belongs to the
+         * next chunk, which re-decodes it, and the join rule keeps only this chunk's copy.
+         */
+        internal fun retryCandidates(
+            from: Int,
+            end: Int,
+            sampleRate: Int,
+            firstAttemptEmpty: Boolean,
+        ): List<Pair<Int, Int>> {
+            val padSamples = (sampleRate * RETRY_PAD_SECONDS).toInt()
+            val trimSmall = (sampleRate * RETRY_TRIM_SMALL_SECONDS).toInt()
+            val trimBig = (sampleRate * RETRY_TRIM_BIG_SECONDS).toInt()
+            val candidates = ArrayList<Pair<Int, Int>>(8)
+            // Retry (a) reads *before* [from], so it must stay first: decodeWindow clamps only that one.
+            candidates += maxOf(0, from - padSamples) to end
+            candidates += minOf(from + trimSmall, end) to end
+            candidates += minOf(from + trimBig, end) to end
+            if (firstAttemptEmpty) {
+                // A window that decoded nothing has no words to lose, so it is worth trying a start shift big
+                // enough to land outside whatever swallowed it. Trimming this much cannot drop speech the first
+                // attempt would have kept: the ladder runs only when the head was skipped, and the previous
+                // window's span already covered the trimmed audio.
+                candidates += minOf(from + (sampleRate * RETRY_SHIFT_SECONDS).toInt(), end) to end
+                candidates += minOf(from + (sampleRate * RETRY_SHIFT_BIG_SECONDS).toInt(), end) to end
+                for (extra in RETRY_EXTEND_SECONDS) {
+                    candidates += from to end + (sampleRate * extra).toInt()
+                }
+            }
+            return candidates
+        }
         /** How far back from the cap to look for a speech end (silence) to cut at. */
         const val SILENCE_SEARCH_SEC = 3.0f
 
@@ -544,17 +595,6 @@ class ChunkedTranscriber private constructor(
         fun ready(modelsDir: File): Boolean =
             SttEngine.ready(modelsDir) && File(modelsDir, VAD_FILE).isFile
 
-        /**
-         * The join rule over every chunk's words, in chunk order. Pure, so it is unit-testable without a model.
-         *
-         * A word that two chunks both decoded must be kept once, and the rule is per chunk rather than a global sort:
-         * chunk i keeps only the words that start before the first word of chunk i+1. The next chunk re-decodes the
-         * overlap with fresh context, so its copy of a boundary word is the trustworthy one, and a word the previous
-         * chunk clipped is simply absent there. The equality check is kept as well, because the same word can survive
-         * the cut when the next chunk's first word is a different one.
-         *
-         * Returns the merged words and how many of each chunk's words were kept.
-         */
     /**
      * True when a window's first decode cannot be trusted to cover its head.
      *
@@ -581,6 +621,17 @@ class ChunkedTranscriber private constructor(
 
         private fun norm(s: String): String = s.lowercase().trim().trim('.', ',', '?', '!')
 
+        /**
+         * The join rule over every chunk's words, in chunk order. Pure, so it is unit-testable without a model.
+         *
+         * A word that two chunks both decoded must be kept once, and the rule is per chunk rather than a global sort:
+         * chunk i keeps only the words that start before the first word of chunk i+1. The next chunk re-decodes the
+         * overlap with fresh context, so its copy of a boundary word is the trustworthy one, and a word the previous
+         * chunk clipped is simply absent there. The equality check is kept as well, because the same word can survive
+         * the cut when the next chunk's first word is a different one.
+         *
+         * Returns the merged words and how many of each chunk's words were kept.
+         */
         internal fun joinWords(all: List<SttChunkWord>, chunkCount: Int): Pair<List<SttWord>, IntArray> {
             val words = ArrayList<SttWord>(all.size)
             val perChunkWords = IntArray(chunkCount)
