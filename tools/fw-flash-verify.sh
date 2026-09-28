@@ -35,13 +35,15 @@ sleep 1
 tail -40 "$LOG"
 
 echo "=== verdict ==="
-# Each line the boot should contain. A missing one is a real problem, not noise.
+# What matters is whether the board came up with its settings, not whether this
+# particular boot moved any. The namespace rename is one-time, so every boot after
+# the first correctly reports 0; only a device flashing straight from a pre-rename
+# image ever shows a non-zero count.
 for want in \
-  'migrated [1-9][0-9]* key' \
-  'Note Buddy' \
+  '=== Note Buddy' \
   '\[SD\] [0-9]* notes' \
   'BLE up' \
-  'notebuddy'
+  'bonded=1'
 do
   if grep -qE "$want" "$LOG"; then
     echo "  ok      $want"
@@ -49,6 +51,28 @@ do
     echo "  MISSING $want"
   fi
 done
-grep -qE 'migrated [1-9][0-9]* key' "$LOG" \
-  || echo "  note: 0 keys migrated means either the old namespace was already gone, or the settings were lost"
+
+if grep -qE 'migrated [1-9][0-9]* key' "$LOG"; then
+  echo "  ok      settings were carried across from the old namespace"
+elif grep -q 'migrated 0 key' "$LOG"; then
+  echo "  ok      nothing left to migrate (expected on any boot after the first)"
+else
+  echo "  MISSING the migration line; the rename may not have run at all"
+fi
 echo "log: $LOG"
+
+# The settings only really survived if the board rejoined Wi-Fi: a renamed device
+# with no credentials comes up in setup mode and never appears on the LAN.
+echo
+echo "=== on the network? ==="
+IP="$(dscacheutil -q host -a name NoteBuddy-EEC8.local 2>/dev/null | awk '/ip_address/{print $2; exit}')"
+if [ -n "$IP" ]; then
+  echo "  resolved NoteBuddy-EEC8.local -> $IP"
+  if curl -fsS --max-time 8 "http://$IP/api/v1/info" 2>/dev/null | grep -q '"name"'; then
+    echo "  ok      the device answers /api/v1/info, so its settings are intact"
+  else
+    echo "  MISSING the device did not answer; it may be in setup mode with no Wi-Fi"
+  fi
+else
+  echo "  MISSING NoteBuddy-EEC8.local did not resolve; no Wi-Fi, or asleep"
+fi
