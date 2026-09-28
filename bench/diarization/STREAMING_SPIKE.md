@@ -4,7 +4,7 @@ Goal: prove that the Nemotron-3 offline diarizer can be driven incrementally so 
 independent of clip length, and that its output is identical to the whole-file path.
 
 Device: Note 10+ (`SM_N975U1`, `adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp`), app
-`app.amarnote` liveDebug, diar probe in its own `:diarstream` process. GPU (`gpu_fp32`) config.
+`app.notebuddy` liveDebug, diar probe in its own `:diarstream` process. GPU (`gpu_fp32`) config.
 Audio: Kokoro synthetic conversations, 2 speakers, `bench/audio_synth/data/conv_*_a.wav`.
 
 Everything below is produced by one scripted run per measurement
@@ -196,8 +196,8 @@ export PATH=$PATH:$HOME/Library/Android/sdk/platform-tools
 cd bench/diarization
 
 # stage the clips into the app's private dir (push first only if missing from /sdcard)
-adb -s $DEV push bench/audio_synth/data/conv_180_a.wav /sdcard/Android/data/app.amarnote/files/probe/
-adb -s $DEV shell run-as app.amarnote cp files/../probe/conv_180_a.wav files/probe/
+adb -s $DEV push bench/audio_synth/data/conv_180_a.wav /sdcard/Android/data/app.notebuddy/files/probe/
+adb -s $DEV shell run-as app.notebuddy cp files/../probe/conv_180_a.wav files/probe/
 
 # one measurement = fresh process; run_phase.sh holds .locks/note10 and force-stops first
 ./run_phase.sh 1        # load baseline, then stream 5/30/60 min, then both conv_030_a 900
@@ -281,7 +281,7 @@ must reproduce the 5.7 min parity exactly. That is why the 5/30/60 min runs were
 ## Open risks
 
 1. **SDHMS thermal kills (device-level, not code).** Samsung Device Health
-   (`com.sec.android.sdhms`) force-stops `app.amarnote` when the AP sensor reaches 48-58 C, and leaves a
+   (`com.sec.android.sdhms`) force-stops `app.notebuddy` when the AP sensor reaches 48-58 C, and leaves a
    modal "Note Buddy closed" dialog. Because the dialog takes focus, the app stops being top-app, loses
    the big cores, and then the `EXCESSIVE_CPU_USAGE_IN_BACKGROUND=[10,60,2]` rule kills **every later
    run at the 60 s mark** - one thermal kill poisons the whole session. Root cause found by

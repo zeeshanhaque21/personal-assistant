@@ -3,7 +3,7 @@
 #   e2e.sh shot NN-step     screenshot to docs/e2e/NN-step.png (720 px wide)
 #   e2e.sh ui               list clickable/text nodes with tap centers
 #   e2e.sh tap X Y          tap at device pixels
-#   e2e.sh log [N]          last N AmarNote-relevant logcat lines
+#   e2e.sh log [N]          last N NoteBuddy-relevant logcat lines
 set -e
 export ANDROID_SERIAL=RF8MA3AWAGZ
 A=$HOME/Library/Android/sdk/platform-tools/adb
@@ -30,5 +30,5 @@ for m in re.finditer(r"<node [^>]*>", x):
   tap)
     $A -s RF8MA3AWAGZ shell input tap $2 $3 ;;
   log)
-    $A -s RF8MA3AWAGZ logcat -d -v time | grep -E " [VDIWEF]/Amar|E/AndroidRuntime|FATAL" | tail -${2:-40} ;;
+    $A -s RF8MA3AWAGZ logcat -d -v time | grep -E " [VDIWEF]/NoteBuddy|E/AndroidRuntime|FATAL" | tail -${2:-40} ;;
 esac

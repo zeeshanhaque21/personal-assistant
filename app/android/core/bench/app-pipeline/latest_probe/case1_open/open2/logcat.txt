@@ -1,3 +1,3 @@
-09-25 23:27:14.489 29936 30032 I AmarProbe: pyannote_sample: stt load=3036ms decode=2931ms words=75 chunks=1
-09-25 23:27:17.253 29936 30032 I AmarDiar: diar engine ready: accelerator=gpu load=2763ms fallback=none
-09-25 23:27:18.751 29936 30032 I AmarProbe: pyannote_sample: diar load=2764ms run=1424ms runs=9 accel=gpu fallback=none
+09-25 23:27:14.489 29936 30032 I NoteBuddyProbe: pyannote_sample: stt load=3036ms decode=2931ms words=75 chunks=1
+09-25 23:27:17.253 29936 30032 I NoteBuddyDiar: diar engine ready: accelerator=gpu load=2763ms fallback=none
+09-25 23:27:18.751 29936 30032 I NoteBuddyProbe: pyannote_sample: diar load=2764ms run=1424ms runs=9 accel=gpu fallback=none

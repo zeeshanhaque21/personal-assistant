@@ -1,7 +1,7 @@
 # LiteRT-LM on-device LLM bench (P0 spike) — Note 10+
 
 Device: Galaxy Note 10+ (`SM-N975U1`, `SM8150`, sdk 31), wireless adb `adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp`.
-All device numbers come from `app.amarnote.core.probe.LlmBenchService` running in the normal `app.amarnote` process (never instrumentation), installed as `liveDebug`.
+All device numbers come from `app.notebuddy.core.probe.LlmBenchService` running in the normal `app.notebuddy` process (never instrumentation), installed as `liveDebug`.
 
 ## 1. Models
 
@@ -203,7 +203,7 @@ AGP 9, so the AAR is unpacked by `core/fetch-libs.sh` exactly like the existing 
 `libs/litertlm-android-classes.jar` + `src/main/jniLibs/arm64-v8a/`. This was chosen over the alternative
 (runtime in `:app`, which *can* take AARs) because it is the already-proven pattern in this module, it keeps
 the LLM runtime next to the other engines in `:core`, and it avoids an interface plus app-side plumbing for
-no gain. The wrapper lives in `core/.../llm/` (`LlmRuntime.kt`), consumed from `:app` via `AmarCore`.
+no gain. The wrapper lives in `core/.../llm/` (`LlmRuntime.kt`), consumed from `:app` via `NoteBuddyCore`.
 
 **.so collision check: no collision.** LiteRT-LM's `libLiteRtLmJni.so` is statically linked against its own
 LiteRT core and does **not** link `libLiteRt.so`, so it does not collide with the `libLiteRt.so` /
@@ -269,7 +269,7 @@ An earlier 9093-byte figure was a NUL-scan artifact: scanning for the first `{{`
 
 ### Model-type patch
 
-MiniCPM5-2B_int4.litertlm ships declaring `LlmModelType.generic_model` (oneof field 1), so LiteRT-LM would fall back to a generic template. `LlmModelFile.modelTypePatch` rewrites the oneof tag byte in place (offset 16635, `0x0a` -> `0x62` = field 12, `minicpm5`); `app.amarnote.core.llm.ModelTypePatchProbeTest` applies it to a copy and re-reads the file:
+MiniCPM5-2B_int4.litertlm ships declaring `LlmModelType.generic_model` (oneof field 1), so LiteRT-LM would fall back to a generic template. `LlmModelFile.modelTypePatch` rewrites the oneof tag byte in place (offset 16635, `0x0a` -> `0x62` = field 12, `minicpm5`); `app.notebuddy.core.llm.ModelTypePatchProbeTest` applies it to a copy and re-reads the file:
 
 ```
 PATCH MiniCPM5-2B_int4.litertlm declared=tag=0x0a len=2 subfield=1 patch=(16635, 98) after=tag=0x62 len=2 subfield=12 idempotent=true

@@ -1,4 +1,4 @@
 conv_005_a: 4661208 samples @ 16000 Hz, read 230ms, pid=13880
 conv_005_a: stt load=3146ms decode=42871ms words=103 chunks=22 per_chunk=[0, 0, 5, 41, 0, 1, 0, 2, 0, 4, 0, 35, 0, 0, 0, 1, 0, 3, 0, 0, 1, 10] starts=[0.0, 10.376, 13.799937, 28.799938, 43.79994, 56.29994, 69.58, 84.58, 99.58, 114.58, 127.532, 140.844, 155.844, 170.844, 185.844, 200.844, 215.844, 230.844, 245.844, 259.052, 272.172, 287.052] retries=[0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] retry_total=3
 conv_005_a: diar load=6860ms run=14543ms runs=64 cfg=gpu_fp32 accel=gpu fallback=none logits=[rows=29133 speakers=8 min=-67.4719 max=14.6074 mean=-24.1393 nan=0 inf=0 maxProb=1.0000]
-conv_005_a: wrote /storage/emulated/0/Android/data/app.amarnote/files/probe/conv_005_a.json total=68106ms peakPss=1474244KB heap=98215KB
+conv_005_a: wrote /storage/emulated/0/Android/data/app.notebuddy/files/probe/conv_005_a.json total=68106ms peakPss=1474244KB heap=98215KB

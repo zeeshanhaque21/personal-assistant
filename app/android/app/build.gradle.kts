@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-  namespace = "app.amarnote"
+  namespace = "app.notebuddy"
   compileSdk = 37
 
   defaultConfig {
-    applicationId = "app.amarnote"
+    applicationId = "app.notebuddy"
     minSdk = 31
     targetSdk = 37
     versionCode = 1
@@ -16,7 +16,7 @@ android {
     ndk { abiFilters += "arm64-v8a" }
   }
 
-  // demo: UI on fake services (installs as app.amarnote.demo). live: UI on the real :core engine.
+  // demo: UI on fake services (installs as app.notebuddy.demo). live: UI on the real :core engine.
   flavorDimensions += "backend"
   productFlavors {
     create("demo") {

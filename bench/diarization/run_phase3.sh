@@ -13,7 +13,7 @@ cd "$(dirname "$0")"
 ROOT=/Users/zeeshanhaque/Projects/ai-tools/personal-assistant
 DEV="${DEV:-adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp}"
 LOCK="$ROOT/.locks/note10"
-EXT=/sdcard/Android/data/app.amarnote/files/probe
+EXT=/sdcard/Android/data/app.notebuddy/files/probe
 export PATH="$PATH:$HOME/Library/Android/sdk/platform-tools"
 
 adb_() { adb -s "$DEV" "$@"; }
@@ -40,7 +40,7 @@ assert_ready() {
 # which cpuset the process actually got, so no number is quoted as a throughput measurement by mistake.
 assert_cpuset() {
   local pid cpus
-  pid=$(adb_ shell pidof app.amarnote 2>/dev/null | tr -d '\r' | awk '{print $1}')
+  pid=$(adb_ shell pidof app.notebuddy 2>/dev/null | tr -d '\r' | awk '{print $1}')
   [ -n "$pid" ] || { echo "  cpuset: process not running yet"; return 0; }
   cpus=$(adb_ shell "grep Cpus_allowed_list /proc/$pid/status" 2>/dev/null | tr -d '\r' | awk '{print $2}')
   echo "  cpuset=$cpus (top-app is 0-7; 0-3 means little cores only = throughput floor, not RTF)"
@@ -66,12 +66,12 @@ stage() {
   local n="$1" src want have
   src="$ROOT/bench/audio_synth/data/$n.wav"   # separate statement: $n is unset during the `local` line above
   want=$(stat -f %z "$src")
-  have=$(adb_ shell "run-as app.amarnote stat -c %s files/probe/$n.wav 2>/dev/null | tr -d '\r'" || echo "")
+  have=$(adb_ shell "run-as app.notebuddy stat -c %s files/probe/$n.wav 2>/dev/null | tr -d '\r'" || echo "")
   if [ "$want" != "$have" ]; then
     echo "staging $n ($have -> $want)"
     adb_ push "$src" "$EXT/$n.wav" >/dev/null
-    adb_ shell "run-as app.amarnote cp $EXT/$n.wav files/probe/$n.wav"
-    have=$(adb_ shell "run-as app.amarnote stat -c %s files/probe/$n.wav | tr -d '\r'")
+    adb_ shell "run-as app.notebuddy cp $EXT/$n.wav files/probe/$n.wav"
+    have=$(adb_ shell "run-as app.notebuddy stat -c %s files/probe/$n.wav | tr -d '\r'")
   fi
   echo "  $n internal=$have local=$want"
   [ "$want" = "$have" ] || { echo "STAGE FAILED $n"; return 1; }

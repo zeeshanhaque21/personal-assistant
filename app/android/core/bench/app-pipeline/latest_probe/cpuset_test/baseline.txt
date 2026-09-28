@@ -1,5 +1,5 @@
-Starting service: Intent { cmp=app.amarnote/.core.probe.PipelineProbeService (has extras) }
+Starting service: Intent { cmp=app.notebuddy/.core.probe.PipelineProbeService (has extras) }
 [baseline] pid=14642 cgroup=3:cpuset:/foreground 2:cpu:/ 1:blkio:/ 0::/apps/uid_10333/pid_14642 
 Cpus_allowed_list:	0-3
-09-25 23:00:57.496 14642 14694 I AmarProbe: pyannote_sample: stt load=4448ms decode=11494ms words=75
-09-25 23:01:04.515 14642 14694 I AmarProbe: pyannote_sample: diar load=5072ms run=1842ms runs=9 accel=gpu fallback=none
+09-25 23:00:57.496 14642 14694 I NoteBuddyProbe: pyannote_sample: stt load=4448ms decode=11494ms words=75
+09-25 23:01:04.515 14642 14694 I NoteBuddyProbe: pyannote_sample: diar load=5072ms run=1842ms runs=9 accel=gpu fallback=none

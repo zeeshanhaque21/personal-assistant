@@ -6,8 +6,8 @@ cd /Users/zeeshanhaque/Projects/ai-tools/personal-assistant
 export ANDROID_HOME=$HOME/Library/Android/sdk
 ADB="$ANDROID_HOME/platform-tools/adb"
 N='RF8MA3AWAGZ'
-PKG=app.amarnote
-SVC="$PKG/app.amarnote.core.probe.PipelineProbeService"
+PKG=app.notebuddy
+SVC="$PKG/app.notebuddy.core.probe.PipelineProbeService"
 EXT="/sdcard/Android/data/$PKG/files/probe"
 OUTDIR=app/android/core/bench/app-pipeline/latest_note10/diar_configs
 mkdir -p "$OUTDIR"
@@ -28,6 +28,6 @@ for CFG in gpu_fp16 gpu_fp32 gpu_accum cpu; do
     sleep 1
   done
   "$ADB" -s "$N" pull "$EXT/$RNAME.json" "$OUTDIR/$RNAME.json" >/dev/null 2>&1 && echo "  pulled $RNAME.json"
-  "$ADB" -s "$N" logcat -d -s AmarProbe 2>/dev/null | grep "$RNAME:" | tail -3 | sed 's/^/  /'
+  "$ADB" -s "$N" logcat -d -s NoteBuddyProbe 2>/dev/null | grep "$RNAME:" | tail -3 | sed 's/^/  /'
 done
 echo "=== done @ $(date +%T) ==="

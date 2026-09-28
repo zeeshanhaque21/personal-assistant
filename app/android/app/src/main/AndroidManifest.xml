@@ -2,11 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
   <application
-    android:name=".AmarApp"
+    android:name=".NoteBuddyApp"
     android:icon="@mipmap/ic_launcher"
     android:roundIcon="@mipmap/ic_launcher"
     android:label="Note Buddy"
-    android:theme="@style/Theme.Amar">
+    android:theme="@style/Theme.NoteBuddy">
     <activity
       android:name=".MainActivity"
       android:exported="true"

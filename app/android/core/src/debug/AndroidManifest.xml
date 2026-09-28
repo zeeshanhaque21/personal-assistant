@@ -8,7 +8,7 @@
   -->
   <application>
     <service
-        android:name="app.amarnote.core.probe.PipelineProbeService"
+        android:name="app.notebuddy.core.probe.PipelineProbeService"
         android:exported="true"
         android:foregroundServiceType="dataSync"
         tools:ignore="ExportedService" />
@@ -18,7 +18,7 @@
       mark, and so the offline path's whole-file arrays cannot pollute the streaming numbers.
     -->
     <service
-        android:name="app.amarnote.core.probe.DiarStreamProbeService"
+        android:name="app.notebuddy.core.probe.DiarStreamProbeService"
         android:exported="true"
         android:process=":diarstream"
         android:foregroundServiceType="dataSync"
@@ -26,7 +26,7 @@
 
     <!-- LLM-actions bench (P0). Reads snippets from filesDir/llm and writes JSON to externalFilesDir("llm"). -->
     <service
-        android:name="app.amarnote.core.probe.LlmBenchService"
+        android:name="app.notebuddy.core.probe.LlmBenchService"
         android:exported="true"
         android:foregroundServiceType="dataSync"
         tools:ignore="ExportedService" />
@@ -36,7 +36,7 @@
       over a WAV in filesDir/probe and writes the transcript to externalFilesDir("probe").
     -->
     <service
-        android:name="app.amarnote.core.probe.SttProbeService"
+        android:name="app.notebuddy.core.probe.SttProbeService"
         android:exported="true"
         android:foregroundServiceType="dataSync"
         tools:ignore="ExportedService" />

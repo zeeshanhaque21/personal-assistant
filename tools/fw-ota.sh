@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Upload an Amar Note app image over Wi-Fi to a running device.
+# Upload an Note Buddy app image over Wi-Fi to a running device.
 #
-# Usage: tools/fw-ota.sh [path/to/amar_note.ino.bin]
-#   Default image: firmware-logs/build/amar_note.ino.bin
+# Usage: tools/fw-ota.sh [path/to/note_buddy.ino.bin]
+#   Default image: firmware-logs/build/note_buddy.ino.bin
 #
 # Reads DEVICE_IP and DEVICE_TOKEN from .secrets/device.env (gitignored).
 # The token is never printed.  After the upload the device reboots; this script
@@ -11,7 +11,7 @@ set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ENV_FILE="$REPO/.secrets/device.env"
-IMG="${1:-$REPO/firmware-logs/build/amar_note.ino.bin}"
+IMG="${1:-$REPO/firmware-logs/build/note_buddy.ino.bin}"
 
 if [ ! -f "$ENV_FILE" ]; then
   echo "ERROR: $ENV_FILE missing (need DEVICE_IP and DEVICE_TOKEN)" >&2

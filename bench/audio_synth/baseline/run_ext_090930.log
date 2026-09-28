@@ -47,7 +47,7 @@ skip conv_060_b: no conv_060_b.json in /Users/zeeshanhaque/Projects/ai-tools/per
 skip conv_180_a: no conv_180_a.json in /Users/zeeshanhaque/Projects/ai-tools/personal-assistant/bench/audio_synth/baseline/runs/20260927-091152
 stamp 20260927-091152
 serial adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp
-package app.amarnote
+package app.notebuddy
     versionName=0.1.0
     lastUpdateTime=2026-09-27 09:13:31
 files conv_005_a

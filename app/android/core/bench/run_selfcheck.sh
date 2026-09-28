@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run the graph-B self-check inside the normal app process (app.amarnote), where OpenCL is loadable, for one
+# Run the graph-B self-check inside the normal app process (app.notebuddy), where OpenCL is loadable, for one
 # config or all configs, and print the logged logits statistics. This is the authoritative GPU comparison.
 # Usage: run_selfcheck.sh [gpu_fp16|gpu_fp32|gpu_accum|cpu]   (no arg = all configs)
 set -uo pipefail
@@ -7,8 +7,8 @@ cd /Users/zeeshanhaque/Projects/ai-tools/personal-assistant
 export ANDROID_HOME=$HOME/Library/Android/sdk
 ADB="$ANDROID_HOME/platform-tools/adb"
 N='RF8MA3AWAGZ'
-PKG=app.amarnote
-SVC="$PKG/app.amarnote.core.probe.PipelineProbeService"
+PKG=app.notebuddy
+SVC="$PKG/app.notebuddy.core.probe.PipelineProbeService"
 EXT="/sdcard/Android/data/$PKG/files/probe"
 CFG="${1:-}"
 OUT=app/android/core/bench/app-pipeline/latest_note10/selfcheck_${CFG:-all}

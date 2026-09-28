@@ -7,7 +7,7 @@ Theme follows the system (dark and light are both first-class).
 
 ## Tokens
 
-All tokens live in `app/src/main/kotlin/app/amarnote/ui/theme/`.
+All tokens live in `app/src/main/kotlin/app/notebuddy/ui/theme/`.
 
 ### Color (`Color.kt`)
 
@@ -108,8 +108,8 @@ Colored text under bars is limited to large or bold labels; body text under bars
 
 In `ui/components/` and `ui/glass/`:
 - `GlassCard`, `glassSurface`, `frostedBlur`, `GlassWell`, `AuroraBackdrop`
-- `GlassTopBar`, floating `TabBar` (in `AmarRoot.kt`), `SheetHost` and `SheetTitle` (in-window sheets so they can blur the live screen), `GlassSnackbar` via `LocalMessenger`
-- `PrimaryButton`, `SecondaryButton`, `QuietButton`, `GlassIconButton`, `Pill`, `GlassTextField` (label, supporting and error text, password reveal), `SwitchRow`, `ActionRow`, `AmarProgressBar`, `SectionLabel`, `MessageState` (empty, error and offline states)
+- `GlassTopBar`, floating `TabBar` (in `NoteBuddyRoot.kt`), `SheetHost` and `SheetTitle` (in-window sheets so they can blur the live screen), `GlassSnackbar` via `LocalMessenger`
+- `PrimaryButton`, `SecondaryButton`, `QuietButton`, `GlassIconButton`, `Pill`, `GlassTextField` (label, supporting and error text, password reveal), `SwitchRow`, `ActionRow`, `NoteBuddyProgressBar`, `SectionLabel`, `MessageState` (empty, error and offline states)
 - `StatusChip` and `DisplayStatus` (on device, transferring, queued, transcribing, labeling speakers, ready, failed), `StatusDot`, `SpeakerAvatar`, `RecordingPill`, `DeviceGlyph` (drawn Note Buddy)
 - Note detail: `Waveform` (streams the WAV once, 8/16/24/32-bit PCM and float, colored by speaker), `PlayerState` (MediaPlayer as Compose state), `TurnBlock` (speaker turn with animated word highlight and tap-to-seek)
 

@@ -11,7 +11,7 @@ cd "$(dirname "$0")"
 ROOT=/Users/zeeshanhaque/Projects/ai-tools/personal-assistant
 DEV="${DEV:-adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp}"
 LOCK="$ROOT/.locks/note10"
-EXT=/sdcard/Android/data/app.amarnote/files/probe
+EXT=/sdcard/Android/data/app.notebuddy/files/probe
 export PATH="$PATH:$HOME/Library/Android/sdk/platform-tools"
 adb_() { adb -s "$DEV" "$@"; }
 temp() { adb_ shell dumpsys battery | awk '/temperature/{printf "%.1f", $2/10}'; }
@@ -33,7 +33,7 @@ dismiss_sdhms() {
 assert_ready() {
   local focus cpuset
   focus=$(adb_ shell "dumpsys window | grep -m1 mCurrentFocus" 2>/dev/null | tr -d '\r')
-  cpuset=$(adb_ shell "cat /proc/\$(pidof app.amarnote)/cpuset 2>/dev/null" 2>/dev/null | tr -d '\r')
+  cpuset=$(adb_ shell "cat /proc/\$(pidof app.notebuddy)/cpuset 2>/dev/null" 2>/dev/null | tr -d '\r')
   echo "  focus=${focus##*u0 } cpuset=${cpuset:-n/a}"
   case "$focus" in *sdhms*) echo "  WARNING: sdhms still focused - timing would be invalid"; return 1 ;; esac
   return 0
@@ -56,12 +56,12 @@ stage() { # name
   local n="$1" src want have
   src="$ROOT/bench/audio_synth/data/$n.wav"   # separate statement: $n is unset during the `local` line above
   want=$(stat -f %z "$src")
-  have=$(adb_ shell "run-as app.amarnote stat -c %s files/probe/$n.wav 2>/dev/null | tr -d '\r'" || echo "")
+  have=$(adb_ shell "run-as app.notebuddy stat -c %s files/probe/$n.wav 2>/dev/null | tr -d '\r'" || echo "")
   if [ "$want" != "$have" ]; then
     echo "staging $n ($have -> $want)"
     adb_ push "$src" "$EXT/$n.wav" >/dev/null
-    adb_ shell "run-as app.amarnote cp $EXT/$n.wav files/probe/$n.wav"
-    have=$(adb_ shell "run-as app.amarnote stat -c %s files/probe/$n.wav | tr -d '\r'")
+    adb_ shell "run-as app.notebuddy cp $EXT/$n.wav files/probe/$n.wav"
+    have=$(adb_ shell "run-as app.notebuddy stat -c %s files/probe/$n.wav | tr -d '\r'")
   fi
   echo "  $n internal=$have local=$want"
   [ "$want" = "$have" ] || { echo "STAGE FAILED $n"; return 1; }
@@ -79,12 +79,12 @@ dismiss_sdhms
 
 # --- 1. the whole-file path at 30 min: expected to die allocating the clip's single FloatArray ----------
 echo "--- $(date +%T) offline conv_030_a uncapped (expected OOM) ---"
-adb_ shell am force-stop app.amarnote
+adb_ shell am force-stop app.notebuddy
 dismiss_sdhms
 adb_ shell "rm -f $EXT/diarstream-conv_030_a-offline.json $EXT/diarstream-conv_030_a-offline.log"
 adb_ logcat -c
 t0=$(temp)
-adb_ shell "am start-foreground-service -n app.amarnote/app.amarnote.core.probe.DiarStreamProbeService \
+adb_ shell "am start-foreground-service -n app.notebuddy/app.notebuddy.core.probe.DiarStreamProbeService \
     --es wav conv_030_a --es mode offline --ei max_sec 0" >/dev/null
 for i in $(seq 1 60); do # 10 min: the failure is at the FloatArray alloc, a few s after the model loads
   if adb_ shell "grep -q . $EXT/diarstream-conv_030_a-offline.log 2>/dev/null" 2>/dev/null; then break; fi
@@ -92,7 +92,7 @@ for i in $(seq 1 60); do # 10 min: the failure is at the FloatArray alloc, a few
 done
 t1=$(temp)
 adb_ pull "$EXT/diarstream-conv_030_a-offline.log" data/ >/dev/null 2>&1 || echo "(log pull failed)"
-adb_ logcat -d -s AmarDiarStream:* >data/conv_030_a-offline.logcat.txt 2>/dev/null || true
+adb_ logcat -d -s NoteBuddyDiarStream:* >data/conv_030_a-offline.logcat.txt 2>/dev/null || true
 echo "offline exit evidence (temp=${t0}-${t1}C):"
 cat data/diarstream-conv_030_a-offline.log 2>/dev/null || echo "(no log)"
 ls -la "$EXT/diarstream-conv_030_a-offline.json" 2>/dev/null || echo "  no JSON written (run did not complete) - expected"

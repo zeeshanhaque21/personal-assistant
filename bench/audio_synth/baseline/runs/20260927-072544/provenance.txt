@@ -1,6 +1,6 @@
 stamp 20260927-072544
 serial adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp
-package app.amarnote
+package app.notebuddy
     versionName=0.1.0
     lastUpdateTime=2026-09-27 07:46:42
 SM-N975U1

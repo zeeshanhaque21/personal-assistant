@@ -226,7 +226,7 @@ Official:
 Community (cross-check):
 - Humidyne-Labs/esp32-s3_bsp: https://github.com/Humidyne-Labs/esp32-s3_bsp (Kconfig, pinout.h authoritative; PIN_MAP.md and README table unreliable)
 - remixer-dec/PocketInkOS: https://github.com/remixer-dec/PocketInkOS (device-specs.md GPIO table, power_hardware.cpp)
-- mjpcomp/amar-note: https://github.com/mjpcomp/amar-note (target project)
+- mjpcomp/note-buddy: https://github.com/mjpcomp/note-buddy (target project)
 - Mogahunter/ESP32-S3-ePaper-1.54-micropython: https://github.com/Mogahunter/ESP32-S3-ePaper-1.54-micropython (SSD1681 / GDEY0154D67 identification)
 
 Repo files cited:

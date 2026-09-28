@@ -23,17 +23,17 @@
 > Task :domain:jar
 
 > Task :core:compileDebugKotlin
-w: file:///Users/zeeshanhaque/Projects/ai-tools/personal-assistant/app/android/core/src/main/kotlin/app/amarnote/core/device/DeviceRepositoryImpl.kt:95:79 Unnecessary safe call on a non-null receiver of type 'BluetoothManager'.
-w: file:///Users/zeeshanhaque/Projects/ai-tools/personal-assistant/app/android/core/src/main/kotlin/app/amarnote/core/device/GattClient.kt:127:22 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
-w: file:///Users/zeeshanhaque/Projects/ai-tools/personal-assistant/app/android/core/src/main/kotlin/app/amarnote/core/device/GattClient.kt:142:22 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
-w: file:///Users/zeeshanhaque/Projects/ai-tools/personal-assistant/app/android/core/src/main/kotlin/app/amarnote/core/device/GattClient.kt:168:23 'fun connectGatt(p0: Context!, p1: Boolean, p2: BluetoothGattCallback!, p3: Int): BluetoothGatt!' is deprecated. Deprecated in Java.
+w: file:///Users/zeeshanhaque/Projects/ai-tools/personal-assistant/app/android/core/src/main/kotlin/app/notebuddy/core/device/DeviceRepositoryImpl.kt:95:79 Unnecessary safe call on a non-null receiver of type 'BluetoothManager'.
+w: file:///Users/zeeshanhaque/Projects/ai-tools/personal-assistant/app/android/core/src/main/kotlin/app/notebuddy/core/device/GattClient.kt:127:22 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///Users/zeeshanhaque/Projects/ai-tools/personal-assistant/app/android/core/src/main/kotlin/app/notebuddy/core/device/GattClient.kt:142:22 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///Users/zeeshanhaque/Projects/ai-tools/personal-assistant/app/android/core/src/main/kotlin/app/notebuddy/core/device/GattClient.kt:168:23 'fun connectGatt(p0: Context!, p1: Boolean, p2: BluetoothGattCallback!, p3: Int): BluetoothGatt!' is deprecated. Deprecated in Java.
 
 > Task :core:compileDebugJavaWithJavac NO-SOURCE
 > Task :core:bundleLibCompileToJarDebug
 > Task :core:compileDebugUnitTestKotlin
 
 > Task :core:compileDebugAndroidTestKotlin
-w: file:///Users/zeeshanhaque/Projects/ai-tools/personal-assistant/app/android/core/src/androidTest/kotlin/app/amarnote/core/PipelineBenchTest.kt:180:89 Unnecessary non-null assertion (!!) on a non-null receiver of type 'String'.
+w: file:///Users/zeeshanhaque/Projects/ai-tools/personal-assistant/app/android/core/src/androidTest/kotlin/app/notebuddy/core/PipelineBenchTest.kt:180:89 Unnecessary non-null assertion (!!) on a non-null receiver of type 'String'.
 
 [Incubating] Problems report is available at: file:///Users/zeeshanhaque/Projects/ai-tools/personal-assistant/app/android/build/reports/problems/problems-report.html
 

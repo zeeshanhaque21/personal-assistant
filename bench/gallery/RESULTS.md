@@ -26,7 +26,7 @@ Owner: `GalleryRunner2` (predecessor `GalleryBaseline`). Consumes `bench/actions
 | Version | **1.0.19** (`dumpsys package com.google.ai.edge.gallery \| grep versionName`) |
 | Installed on Note 10+ | yes, `firstInstallTime=2026-06-18 05:04:16` |
 | Package | `com.google.ai.edge.gallery` |
-| `app.amarnote` intact | yes — `pm list packages \| grep -i amar` → `package:app.amarnote` |
+| `app.notebuddy` intact | yes — `pm list packages \| grep -i notebuddy` → `package:app.notebuddy` |
 
 Device: Galaxy Note 10+ (SM-N975U1), Snapdragon 855, Android 12 / SDK 31,
 `adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp`. Pixel 7 Pro never touched.
@@ -132,10 +132,10 @@ cd /Users/zeeshanhaque/Projects/ai-tools/personal-assistant
 # 0. lock (<=20 min per hold, never delete another agent's lock)
 mkdir -p .locks/note10
 
-# 1. verify the install and that amarnote survived
+# 1. verify the install and that notebuddy survived
 D=adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp
 adb -s $D shell "dumpsys package com.google.ai.edge.gallery | grep -m1 versionName"
-adb -s $D shell "pm list packages | grep -i amar"
+adb -s $D shell "pm list packages | grep -i notebuddy"
 
 # 2. freeze the selection against the measured 1700-token input budget
 /usr/bin/python3 bench/gallery/select_cases.py --n 34 --input-budget-tokens 1700   # reproduces the frozen 32-case set
@@ -366,7 +366,7 @@ plus a liveness check - not attempted here because `run_slices.sh` is mid-run.
 
 ## 15. Device safety: every adb call is pinned to the Note 10+
 
-After the incident where a bare gradle install overwrote the user's `app.amarnote` on the
+After the incident where a bare gradle install overwrote the user's `app.notebuddy` on the
 **Pixel 7 Pro** (also attached over wireless adb), the harness can no longer issue a bare `adb`:
 
 | Site | Change |

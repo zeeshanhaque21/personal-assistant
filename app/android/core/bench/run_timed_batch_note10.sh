@@ -10,8 +10,8 @@ set -uo pipefail
 
 REPO="/Users/zeeshanhaque/Projects/ai-tools/personal-assistant"
 SERIAL="${ANDROID_SERIAL:-RF8MA3AWAGZ}"
-PKG=app.amarnote
-SVC="$PKG/app.amarnote.core.probe.PipelineProbeService"
+PKG=app.notebuddy
+SVC="$PKG/app.notebuddy.core.probe.PipelineProbeService"
 EXT="/sdcard/Android/data/$PKG/files/probe"
 LOCK="$REPO/.locks/note10"
 OUT="$REPO/app/android/core/bench/app-pipeline/latest_note10/timed"
@@ -50,7 +50,7 @@ run_one() {
   echo "=== $tag ($mode) @ $(date +%T) ==="
 
   sh "am force-stop $PKG"
-  sh "am force-stop app.amarnote.demo"
+  sh "am force-stop app.notebuddy.demo"
   sh "input keyevent KEYCODE_WAKEUP" 2>/dev/null || true
   "$ADB" -s "$SERIAL" logcat -c 2>/dev/null || true
   sh "rm -f $EXT/$wav.json $EXT/$wav.txt $EXT/$wav.rttm"
@@ -109,7 +109,7 @@ run_one() {
     sh "ls $EXT/$f" 2>/dev/null | grep -q "$f" && "$ADB" -s "$SERIAL" pull "$EXT/$f" "$dir/$f" >/dev/null 2>&1 && echo "pulled $f" || echo "missing $f"
   done
   echo "wall ${t1}s-${t0}s" > "$dir/wall.txt"
-  "$ADB" -s "$SERIAL" logcat -d -s AmarProbe 2>/dev/null | grep "$wav:" | sed 's/^.*AmarProbe: //' > "$dir/logcat.txt"
+  "$ADB" -s "$SERIAL" logcat -d -s NoteBuddyProbe 2>/dev/null | grep "$wav:" | sed 's/^.*NoteBuddyProbe: //' > "$dir/logcat.txt"
   cat "$dir/logcat.txt"
   "$ADB" -s "$SERIAL" logcat -d 2>/dev/null | grep -iE 'Replacing .* node\(s\) with delegate' | tail -2 > "$dir/delegation.txt"
 }

@@ -11,8 +11,8 @@ set -uo pipefail
 
 REPO="/Users/zeeshanhaque/Projects/ai-tools/personal-assistant"
 SERIAL="${ANDROID_SERIAL:-RF8MA3AWAGZ}"
-PKG=app.amarnote
-SVC="$PKG/app.amarnote.core.probe.PipelineProbeService"
+PKG=app.notebuddy
+SVC="$PKG/app.notebuddy.core.probe.PipelineProbeService"
 EXT="/sdcard/Android/data/$PKG/files/probe"
 OUT="$REPO/app/android/core/bench/app-pipeline/latest_note10/repeat"
 CONFIGS="${CONFIGS:-gpu_fp16 gpu_fp32 cpu}"

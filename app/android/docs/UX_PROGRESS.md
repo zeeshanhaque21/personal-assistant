@@ -13,7 +13,7 @@ Updated as screens land; the newest entry is at the bottom of each section.
 - Note detail: editable title, speaker pills with rename, tags add and remove, status card for queued, transcribing, failed and on-device notes, speaker-colored transcript turns, word highlight that follows playback, tap a word to seek, follow-along scrolling, glass player with a speaker-colored waveform computed from the WAV, 10 s skips and speed, share Markdown, reprocess, delete with "also delete on device".
 - Device: hero card, battery and storage tiles, Wi-Fi, firmware, last seen, sync now, change Wi-Fi sheet, forget sheet, unpaired state.
 - Settings: processing switches, models with download, cancel and delete, About with licenses and attributions.
-- Live flavor: if `AmarCore.create` throws, an "engine is not ready" screen with details and Try again replaces the app instead of crashing.
+- Live flavor: if `NoteBuddyCore.create` throws, an "engine is not ready" screen with details and Try again replaces the app instead of crashing.
 - Demo backend (`app/src/demo`): 12 scripted notes over 7 days, 1 to 3 speakers, word timings, one failed note, one mid-transcription note that advances, transfers, simulated pairing with passkey step, Wi-Fi provisioning, device ticks (battery, periodic recording that adds notes), model downloads. (GitHub sync UI and fakes removed 2026-09-26; notes stay local, see issue #6.)
 - Debug deep links for QA (debug builds only): `--es route home|device|settings|about|pair|note:demo-06`, `--ei onboarding <0-5>`, `--es stage empty|full|unpaired|paired|ready|models-missing`.
 

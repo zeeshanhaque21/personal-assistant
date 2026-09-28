@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 DEV="${DEV:-adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp}"
-EXT=/sdcard/Android/data/app.amarnote/files/probe
+EXT=/sdcard/Android/data/app.notebuddy/files/probe
 OUT=data
 mkdir -p "$OUT"
 
@@ -16,11 +16,11 @@ adb_() { adb -s "$DEV" "$@"; }
 temp() { adb_ shell dumpsys battery | awk '/temperature/{printf "%.1f", $2/10}'; }
 
 mode="$1"; name="$2"; maxsec="${3:-0}"
-adb_ shell am force-stop app.amarnote
+adb_ shell am force-stop app.notebuddy
 adb_ shell "rm -f $EXT/diarstream-$name-$mode.json $EXT/diarstream-$name-$mode.log"
 adb_ logcat -c
 t_start=$(temp)
-adb_ shell "am start-foreground-service -n app.amarnote/app.amarnote.core.probe.DiarStreamProbeService \
+adb_ shell "am start-foreground-service -n app.notebuddy/app.notebuddy.core.probe.DiarStreamProbeService \
     --es wav $name --es mode $mode --ei max_sec ${maxsec%.*}" >/dev/null
 i=0
 while [ "$i" -lt 5400 ]; do
@@ -31,7 +31,7 @@ done
 t_end=$(temp)
 adb_ pull "$EXT/diarstream-$name-$mode.json" "$OUT/diarstream-$name-$mode.json" >/dev/null
 adb_ pull "$EXT/diarstream-$name-$mode.log" "$OUT/" >/dev/null 2>&1 || true
-adb_ logcat -d -s AmarDiarStream:* >"$OUT/$name-$mode.logcat.txt" || true
+adb_ logcat -d -s NoteBuddyDiarStream:* >"$OUT/$name-$mode.logcat.txt" || true
 /usr/bin/python3 - "$OUT/diarstream-$name-$mode.json" "$t_start" "$t_end" <<'PY'
 import json, sys
 d = json.load(open(sys.argv[1]))

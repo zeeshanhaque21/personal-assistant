@@ -67,12 +67,12 @@ that is FP16). The label follows the upstream Nemotron-LiteRT sample. Recorded h
 Guard verified on real hardware (pin `gpu_fp16`, production path):
 
 ```
-AmarQueue: diarization looked wrong on gpu_fp16 (ASR produced words but diarization produced 0 speaker runs (maxProb=0.0862)); retrying on a safer configuration
-AmarDiar:  diar engine pinned to gpu_accum
-AmarQueue: diarization looked wrong on gpu_accum (... 0 speaker runs (maxProb=0.0863)); retrying on a safer configuration
-AmarDiar:  diar engine pinned to gpu_fp32
-AmarQueue: diarization recovered on gpu_fp32
-AmarProbe: guard: config=gpu_fp32 accel=gpu runs=9 retry=first pass gpu_fp16: ASR produced words but diarization produced 0 speaker runs (maxProb=0.0863); recovered on gpu_fp32 label=nemotron-3-diarization-gpu_fp32-retry
+NoteBuddyQueue: diarization looked wrong on gpu_fp16 (ASR produced words but diarization produced 0 speaker runs (maxProb=0.0862)); retrying on a safer configuration
+NoteBuddyDiar:  diar engine pinned to gpu_accum
+NoteBuddyQueue: diarization looked wrong on gpu_accum (... 0 speaker runs (maxProb=0.0863)); retrying on a safer configuration
+NoteBuddyDiar:  diar engine pinned to gpu_fp32
+NoteBuddyQueue: diarization recovered on gpu_fp32
+NoteBuddyProbe: guard: config=gpu_fp32 accel=gpu runs=9 retry=first pass gpu_fp16: ASR produced words but diarization produced 0 speaker runs (maxProb=0.0863); recovered on gpu_fp32 label=nemotron-3-diarization-gpu_fp32-retry
 ```
 
 ## C: STT chunking on the Note 10+ (5-minute note)

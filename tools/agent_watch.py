@@ -17,10 +17,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PIXEL = "192.168.68.125:35095"  # the user's phone; agents must never address it
 AREAS = {
-    "firmware": ["firmware/amar-note/amar_note", "firmware-logs", "tools"],
+    "firmware": ["firmware/note-buddy/note_buddy", "firmware-logs", "tools"],
     "engine": ["app/android/core", "bench/app-pipeline"],
     "ux": ["app/android/app", "app/android/docs"],
-    "e2e": ["app/android", "firmware/amar-note/amar_note", "bench"],
+    "e2e": ["app/android", "firmware/note-buddy/note_buddy", "bench"],
 }
 PROGRESS = {
     "firmware": "firmware-logs/PROGRESS.md",

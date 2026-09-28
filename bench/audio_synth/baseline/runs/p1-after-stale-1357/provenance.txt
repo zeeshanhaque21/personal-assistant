@@ -1,6 +1,6 @@
 stamp 20260927-141850
 serial adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp
-package app.amarnote
+package app.notebuddy
     versionName=0.1.0
     lastUpdateTime=2026-09-27 14:15:56
 files conv_005_c

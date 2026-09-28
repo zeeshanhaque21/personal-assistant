@@ -130,7 +130,7 @@ MAX_THERMAL_STATUS = 3       # THERMAL_STATUS_SEVERE
 
 #: Samsung Device Health (`com.sec.android.sdhms`) thermally force-stops apps well before the
 #: battery guard above trips. Measured on this unit by a sibling agent: logcat
-#: `Force stopping app.amarnote ... from pid <sdhms>` with the dialog "Note Buddy was closed
+#: `Force stopping app.notebuddy ... from pid <sdhms>` with the dialog "Note Buddy was closed
 #: because it was causing your phone to overheat", kills only at AP 48-58 C, and its own config
 #: rules `EXCESSIVE_CPU_USAGE_IN_BACKGROUND=[10,60,2]` / `EXCESSIVE_CPU_KILL=[9,240,1]`.
 #: Two consequences the harness must handle, because both look exactly like a *model* failure:
@@ -243,7 +243,7 @@ def log(msg: str) -> None:
 
 
 #: Every adb invocation in this harness goes through ``ADB``. The Pixel 7 Pro is also attached
-#: over wireless adb (and carries the user's own app.amarnote), so a bare ``adb`` is a live hazard:
+#: over wireless adb (and carries the user's own app.notebuddy), so a bare ``adb`` is a live hazard:
 #: ANDROID_SERIAL is exported for the whole process, which pins even the commands that
 #: ``find_serial`` itself has not chosen yet, and each call additionally passes ``-s``.
 ADB = ["adb", "-s", "adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp"]

@@ -12,7 +12,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 DEV="${DEV:-adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp}"
-EXT=/sdcard/Android/data/app.amarnote/files/probe
+EXT=/sdcard/Android/data/app.notebuddy/files/probe
 OUT=data
 mkdir -p "$OUT"
 
@@ -22,10 +22,10 @@ run_one() { # mode name [diar_config]
   local mode="$1" name="$2" cfg="${3:-}"
   local svcMode="$mode"
   [ "$mode" = "parity" ] && svcMode="both"
-  adb_ shell am force-stop app.amarnote
+  adb_ shell am force-stop app.notebuddy
   adb_ shell "rm -f $EXT/diarstream-$name-$svcMode.json $EXT/diarstream-$name-$svcMode.log"
   adb_ logcat -c
-  adb_ shell "am start-foreground-service -n app.amarnote/app.amarnote.core.probe.DiarStreamProbeService \
+  adb_ shell "am start-foreground-service -n app.notebuddy/app.notebuddy.core.probe.DiarStreamProbeService \
       --es wav $name --es mode $svcMode ${cfg:+--es diar_config $cfg}" >/dev/null
   # Wait for the service to stop itself (it calls stopSelf when the JSON is written).
   local i=0
@@ -36,7 +36,7 @@ run_one() { # mode name [diar_config]
   done
   adb_ pull "$EXT/diarstream-$name-$svcMode.json" "$OUT/diarstream-$name-$mode.json" >/dev/null
   adb_ pull "$EXT/diarstream-$name-$mode.log" "$OUT/" >/dev/null 2>&1 || true
-  adb_ logcat -d -s AmarDiarStream:* >"$OUT/$name-$mode.logcat.txt" || true
+  adb_ logcat -d -s NoteBuddyDiarStream:* >"$OUT/$name-$mode.logcat.txt" || true
   /usr/bin/python3 - "$OUT/diarstream-$name-$mode.json" <<'PY'
 import json, sys
 d = json.load(open(sys.argv[1]))

@@ -22,7 +22,7 @@ TAG="${1:-scored}"
 MAX_SLICES="${2:-12}"
 MAX_WAIT_MIN="${3:-240}"
 SERIAL="adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp"
-#: The Pixel 7 Pro is also on wireless adb and carries the user's own app.amarnote,
+#: The Pixel 7 Pro is also on wireless adb and carries the user's own app.notebuddy,
 #: so a bare `adb` is a live hazard: pin the serial for this whole process too.
 export ANDROID_SERIAL="$SERIAL"
 LOCK=".locks/note10"

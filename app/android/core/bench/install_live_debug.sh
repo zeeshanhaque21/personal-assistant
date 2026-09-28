@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build + install the live app (package app.amarnote) so the debug probe service exists in a normal app process.
+# Build + install the live app (package app.notebuddy) so the debug probe service exists in a normal app process.
 set -o pipefail
 cd /Users/zeeshanhaque/Projects/ai-tools/personal-assistant
 export JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home

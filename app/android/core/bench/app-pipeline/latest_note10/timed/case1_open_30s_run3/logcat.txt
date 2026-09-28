@@ -1,4 +1,4 @@
 pyannote_sample: 480000 samples @ 16000 Hz, read 69ms, pid=17080
 pyannote_sample: stt load=3062ms decode=3396ms words=75 chunks=1 per_chunk=[75] starts=[0.0]
 pyannote_sample: diar load=5424ms run=2427ms runs=9 cfg=gpu_fp32 accel=gpu fallback=none logits=[rows=3001 speakers=8 min=-57.9187 max=7.1988 mean=-15.6265 nan=0 inf=0 maxProb=0.9993]
-pyannote_sample: wrote /storage/emulated/0/Android/data/app.amarnote/files/probe/pyannote_sample.json total=14692ms peakPss=1390400KB heap=17519KB
+pyannote_sample: wrote /storage/emulated/0/Android/data/app.notebuddy/files/probe/pyannote_sample.json total=14692ms peakPss=1390400KB heap=17519KB

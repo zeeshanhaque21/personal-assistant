@@ -5,8 +5,8 @@ set -uo pipefail
 
 REPO="/Users/zeeshanhaque/Projects/ai-tools/personal-assistant"
 SERIAL=${ANDROID_SERIAL:-RF8MA3AWAGZ}
-PKG=app.amarnote
-SVC="$PKG/app.amarnote.core.probe.PipelineProbeService"
+PKG=app.notebuddy
+SVC="$PKG/app.notebuddy.core.probe.PipelineProbeService"
 OUT="$REPO/app/android/core/bench/app-pipeline/latest_probe/cpu_trace"
 mkdir -p "$OUT"
 

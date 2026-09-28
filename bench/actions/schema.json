@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/amar-note/bench/actions/schema.json",
+  "$id": "https://github.com/note-buddy/bench/actions/schema.json",
   "title": "bench/actions case",
   "description": "One evaluation case for the LLM-actions pipeline: a meeting recording (transcript, optionally with audio) plus the actions a correct assistant must surface for it. Argument names and ISO-8601 naive local datetimes mirror the Gallery IntentHandler parameter shapes ported by the app (see actions_spec.py ACTION_SPEC).",
   "type": "object",

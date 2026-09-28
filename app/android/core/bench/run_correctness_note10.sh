@@ -6,8 +6,8 @@ cd /Users/zeeshanhaque/Projects/ai-tools/personal-assistant
 export ANDROID_HOME=$HOME/Library/Android/sdk
 ADB="$ANDROID_HOME/platform-tools/adb"
 N='RF8MA3AWAGZ'
-PKG=app.amarnote
-SVC="$PKG/app.amarnote.core.probe.PipelineProbeService"
+PKG=app.notebuddy
+SVC="$PKG/app.notebuddy.core.probe.PipelineProbeService"
 EXT="/sdcard/Android/data/$PKG/files/probe"
 OUT=app/android/core/bench/app-pipeline/latest_note10/correctness
 mkdir -p "$OUT"
@@ -27,7 +27,7 @@ run_one() {
     sleep 1
   done
   sleep 1
-  "$ADB" -s "$N" logcat -d -s AmarProbe 2>/dev/null | grep "$wav:" | sed 's/^/  /'
+  "$ADB" -s "$N" logcat -d -s NoteBuddyProbe 2>/dev/null | grep "$wav:" | sed 's/^/  /'
   for f in json txt rttm; do
     "$ADB" -s "$N" pull "$EXT/$wav.$f" "$OUT/$wav.$f" >/dev/null 2>&1 && echo "  pulled $wav.$f"
   done

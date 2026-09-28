@@ -1,4 +1,4 @@
-model=/data/user/0/app.amarnote/files/models/llm/gemma-4-E2B-it.litertlm exists=true bytes=2588147712
+model=/data/user/0/app.notebuddy/files/models/llm/gemma-4-E2B-it.litertlm exists=true bytes=2588147712
 backend=cpu maxNumTokens=null maxOutputToken=256
 initMs=1105 backend=CPU tools=false
 running 10 of 10 snippets

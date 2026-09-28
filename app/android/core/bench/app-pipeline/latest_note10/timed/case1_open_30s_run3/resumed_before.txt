@@ -1,1 +1,1 @@
-    mResumedActivity: ActivityRecord{f97c435 u0 app.amarnote/.MainActivity t5345}
+    mResumedActivity: ActivityRecord{f97c435 u0 app.notebuddy/.MainActivity t5345}

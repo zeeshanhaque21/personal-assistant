@@ -17,7 +17,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 RAW = Path(__file__).resolve().parent / "data" / "raw"
-UA = {"User-Agent": "amar-note-bench-fetch/1.0"}
+UA = {"User-Agent": "note-buddy-bench-fetch/1.0"}
 
 AMI_MEETINGS = [
     "ES2002a", "ES2003a", "ES2004a", "IS1000a", "IS1001a",

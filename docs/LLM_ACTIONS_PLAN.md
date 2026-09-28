@@ -1,7 +1,7 @@
 # LLM Actions, Long Recordings, In-App Recording — Plan
 
 Status: **confirmed 2026-09-27**.
-Scope: `app/android` (`:domain`, `:core`, `:app`), `firmware/amar-note`, `bench/actions/`.
+Scope: `app/android` (`:domain`, `:core`, `:app`), `firmware/note-buddy`, `bench/actions/`.
 
 ## Goals
 

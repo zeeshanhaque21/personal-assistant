@@ -5,8 +5,8 @@ set -uo pipefail
 
 REPO="/Users/zeeshanhaque/Projects/ai-tools/personal-assistant"
 SERIAL=${ANDROID_SERIAL:-RF8MA3AWAGZ}
-PKG=app.amarnote
-SVC="$PKG/app.amarnote.core.probe.PipelineProbeService"
+PKG=app.notebuddy
+SVC="$PKG/app.notebuddy.core.probe.PipelineProbeService"
 OUT="$REPO/app/android/core/bench/app-pipeline/latest_probe/cool"
 mkdir -p "$OUT"
 
@@ -24,7 +24,7 @@ for i in $(seq 1 60); do
 done
 
 sh "am force-stop $PKG"
-sh "am force-stop app.amarnote.demo"
+sh "am force-stop app.notebuddy.demo"
 "$ADB" -s "$SERIAL" logcat -c 2>/dev/null || true
 sh "rm -f /sdcard/Android/data/$PKG/files/probe/pyannote_sample.json"
 
@@ -43,8 +43,8 @@ for i in $(seq 1 180); do
 done
 sh "cat /proc/stat | grep '^cpu[0-9]'" > "$OUT/stat_after.txt"
 
-echo "=== AmarProbe ==="
-"$ADB" -s "$SERIAL" logcat -d -s AmarProbe 2>/dev/null | grep -E 'stt load|diar load|accel=' | tee "$OUT/result.txt"
+echo "=== NoteBuddyProbe ==="
+"$ADB" -s "$SERIAL" logcat -d -s NoteBuddyProbe 2>/dev/null | grep -E 'stt load|diar load|accel=' | tee "$OUT/result.txt"
 echo "=== thermal after ==="
 sh "dumpsys thermalservice | grep -iE 'Thermal Status' | head -1"
 sh "dumpsys battery | grep -iE 'temperature|level'"

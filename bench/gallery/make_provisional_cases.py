@@ -22,7 +22,7 @@ HERE = Path(__file__).resolve().parent
 OUT = HERE / "provisional_cases.jsonl"
 
 LICENSE = "CC-BY-4.0"
-URL = "https://github.com/amar-note/bench"
+URL = "https://github.com/note-buddy/bench"
 
 # (id, anchor, kind, turns, expected actions, negatives)
 # turns: list of (speaker, start_s, text)

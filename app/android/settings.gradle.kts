@@ -14,6 +14,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "AmarNoteCompanion"
+rootProject.name = "NoteBuddyCompanion"
 
 include(":domain", ":core", ":app")

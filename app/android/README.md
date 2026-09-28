@@ -9,9 +9,9 @@ Model choices come from `bench/*/RESULTS.md`; the device link is specified in `d
 | Module | Owner | Contents |
 |---|---|---|
 | `:domain` | orchestrator (frozen) | `Model.kt`, `Services.kt`: the only interface between UI and engine. Request changes, do not edit. |
-| `:core` | engine agent | BLE, Wi-Fi transfer, storage, model download, transcription, diarization, alignment, Markdown export. Entry point `AmarCore.create(context)`. |
+| `:core` | engine agent | BLE, Wi-Fi transfer, storage, model download, transcription, diarization, alignment, Markdown export. Entry point `NoteBuddyCore.create(context)`. |
 | `:app` | UX agent | Compose UI, theme, navigation, ViewModels, and the `demo` flavor fakes (`app/src/demo`). |
-| `app/src/live/.../ServicesProvider.kt` | orchestrator | One line wiring `AmarCore.create`. |
+| `app/src/live/.../ServicesProvider.kt` | orchestrator | One line wiring `NoteBuddyCore.create`. |
 
 Root Gradle files (`settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `gradle/`) belong to the orchestrator.
 Each owner adds dependencies only in its own module's `build.gradle.kts`, with literal coordinates (no version catalog).
@@ -23,9 +23,9 @@ Each owner adds dependencies only in its own module's `build.gradle.kts`, with l
 
 ## Build variants
 
-- `liveDebug`: the only build that goes on a phone, package `app.amarnote`. `./gradlew :app:assembleLiveDebug`
-- `demoDebug` (UI on fakes, package `app.amarnote.demo`): build and preview on the Mac only. Never install it on a phone.
-- One Note Buddy app per phone (user rule, 2026-09-27): never install `.demo`, `.core.test`, `.agenttest` or any other side-by-side package. Update `app.amarnote` in place with `install -r`; never uninstall it or clear its data.
+- `liveDebug`: the only build that goes on a phone, package `app.notebuddy`. `./gradlew :app:assembleLiveDebug`
+- `demoDebug` (UI on fakes, package `app.notebuddy.demo`): build and preview on the Mac only. Never install it on a phone.
+- One Note Buddy app per phone (user rule, 2026-09-27): never install `.demo`, `.core.test`, `.agenttest` or any other side-by-side package. Update `app.notebuddy` in place with `install -r`; never uninstall it or clear its data.
 - Install only with a pinned serial: `adb -s <serial> install -r app/build/outputs/apk/live/debug/app-live-debug.apk`.
   Never run `gradlew install*` or `connected*` tasks: they install on every attached device, which twice
   overwrote the user's Pixel build.
@@ -33,7 +33,7 @@ Each owner adds dependencies only in its own module's `build.gradle.kts`, with l
 ## Devices
 
 - Pixel 7 Pro is the user's own phone. Agents use it only with the user's explicit go-ahead for that session (granted 2026-09-27 for P4 Google STT, which needs API 33+ and AICore). The serial changes with wireless debugging; check `adb devices -l` for `Pixel_7_Pro`.
-  `.locks/pixel` is held by the user by default; the approved agent swaps the owner line and restores it from `.locks/pixel-owner.user-backup` afterwards. Back up `run-as app.amarnote` data under `backup/` before updating the app.
+  `.locks/pixel` is held by the user by default; the approved agent swaps the owner line and restores it from `.locks/pixel-owner.user-backup` afterwards. Back up `run-as app.notebuddy` data under `backup/` before updating the app.
 - All agent device work happens on the Galaxy Note 10+ (USB serial `RF8MA3AWAGZ`; its wireless port 192.168.68.129:34207 stopped accepting connections). Always pass `-s RF8MA3AWAGZ`.
   Timed runs on it need `.locks/note10` (same mkdir recipe as below, with `note10` in place of `pixel`); while someone else holds it, do not launch or drive apps on it.
 - Superseded rules below that mention the Pixel lock now apply to `.locks/note10`.
@@ -42,7 +42,7 @@ Each owner adds dependencies only in its own module's `build.gradle.kts`, with l
   `cd /Users/zeeshanhaque/Projects/ai-tools/personal-assistant && mkdir -p .locks && for i in $(seq 1 90); do mkdir .locks/pixel 2>/dev/null && { echo "<owner> $(date +%s)" > .locks/pixel/owner; echo ACQUIRED; break; }; sleep 20; done`
   Release with `rm -rf .locks/pixel`; hold it at most 20 minutes; never delete someone else's lock.
 - While another agent holds `.locks/pixel`, do not launch or drive apps on the Pixel (screenshots included); wait for the lock to clear.
-  The holder force-stops `app.amarnote.demo` before timing anything, because a running demo UI costs about one CPU core.
+  The holder force-stops `app.notebuddy.demo` before timing anything, because a running demo UI costs about one CPU core.
 - Performance numbers only count from a normal app process (the `live` app or a service in it), never from an instrumentation test process: instrumentation runs cannot load OpenCL (no GPU) and may be scheduled off the big cores.
 - Galaxy Note 10+ (SM-N975U1, Android 12 / SDK 31, Snapdragon 855, Adreno, 1440x3040 with curved edges): `RF8MA3AWAGZ`. Shared by the UX and engine agents. Screenshots and installs need no lock; timed runs need `.locks/note10`.
 - ESP32 serial port `/dev/cu.usbmodem*`: firmware agent only.

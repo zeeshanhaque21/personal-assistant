@@ -1,19 +1,19 @@
 # :core implementation progress
 
-Entry point: `app.amarnote.core.AmarCore.create(context)` returns an `AmarServices` (process singleton).
+Entry point: `app.notebuddy.core.NoteBuddyCore.create(context)` returns an `NoteBuddyServices` (process singleton).
 Owner: Android engine agent. Evidence paths are relative to the repo root.
 
 | # | Item | Status | Evidence |
 |---|---|---|---|
-| 1 | Storage (file store, StateFlow index) | done | `core/src/main/kotlin/app/amarnote/core/store/`, `notes/NotesRepositoryImpl.kt`; `:core:compileDebugKotlin` |
-| 2 | Device link (BLE + HTTP transfer) | done | `core/src/main/kotlin/app/amarnote/core/device/`; validation B below |
-| 3 | Models (ModelRepository) | done | `core/src/main/kotlin/app/amarnote/core/model/`; `fetch-libs.sh` verified digests |
-| 4 | STT (sherpa-onnx) | done | `core/src/main/kotlin/app/amarnote/core/stt/SttEngine.kt`; validation A below |
-| 5 | Diarization (Nemotron port) | done | `core/src/main/kotlin/app/amarnote/core/diar/`; validation A below |
-| 6 | Alignment | done | `core/src/main/kotlin/app/amarnote/core/align/Aligner.kt` |
-| 7 | Processing queue | done | `core/src/main/kotlin/app/amarnote/core/queue/ProcessingQueueImpl.kt` |
+| 1 | Storage (file store, StateFlow index) | done | `core/src/main/kotlin/app/notebuddy/core/store/`, `notes/NotesRepositoryImpl.kt`; `:core:compileDebugKotlin` |
+| 2 | Device link (BLE + HTTP transfer) | done | `core/src/main/kotlin/app/notebuddy/core/device/`; validation B below |
+| 3 | Models (ModelRepository) | done | `core/src/main/kotlin/app/notebuddy/core/model/`; `fetch-libs.sh` verified digests |
+| 4 | STT (sherpa-onnx) | done | `core/src/main/kotlin/app/notebuddy/core/stt/SttEngine.kt`; validation A below |
+| 5 | Diarization (Nemotron port) | done | `core/src/main/kotlin/app/notebuddy/core/diar/`; validation A below |
+| 6 | Alignment | done | `core/src/main/kotlin/app/notebuddy/core/align/Aligner.kt` |
+| 7 | Processing queue | done | `core/src/main/kotlin/app/notebuddy/core/queue/ProcessingQueueImpl.kt` |
 | 8 | GitHub sync (SyncRepository) | removed | Decision 2026-09-26: notes stay in local storage; Google Drive later (issue #6). Markdown export kept for sharing. |
-| 9 | Settings persistence | done | `core/src/main/kotlin/app/amarnote/core/store/SettingsStore.kt` |
+| 9 | Settings persistence | done | `core/src/main/kotlin/app/notebuddy/core/store/SettingsStore.kt` |
 | A | Pipeline on Pixel (WER/DER) | done | WER 0.1538 (bar 0.20), DER 0.0134 @ collar 0.25 (bar 0.05); `bench/app-pipeline/latest/pyannote_sample/` |
 | B | Mock device transport | done | full download + ack + range resume + truncated rejection on the wire; `logs/mock_device.log`, `MockDeviceTransportTest` 2/2 passed |
 | C | 5-minute note memory/time | in progress | Note 10+: 5-min words 719 (bar 700), WER 0.1923 (bar 0.20); diar GPU FP32 auto-calibrated; guard retry verified; timed batch pending |
@@ -132,8 +132,8 @@ With diarization fixed, the 5-minute note still failed the word-count bar: **620
   **29.3 s** (= 17.5 + 12.8 - 1.0), re-covering the dropped tail. Every short-decoding chunk is now followed by a
   chunk that re-enters before its stop.
 - The advance rule is extracted to `ChunkedTranscriber.nextOffset(...)` and covered by
-  `src/test/kotlin/app/amarnote/core/stt/ChunkAdvanceTest.kt` (6/6 pass). The guard decision is covered by
-  `src/test/kotlin/app/amarnote/core/queue/DiarizerGuardLogicTest.kt` (7/7 pass). 13/13 JVM unit tests pass.
+  `src/test/kotlin/app/notebuddy/core/stt/ChunkAdvanceTest.kt` (6/6 pass). The guard decision is covered by
+  `src/test/kotlin/app/notebuddy/core/queue/DiarizerGuardLogicTest.kt` (7/7 pass). 13/13 JVM unit tests pass.
 
 ### C results on the Note 10+ (final build)
 
@@ -179,12 +179,12 @@ Pinned the first attempt to the broken `gpu_fp16` on the 30 s clip. The guard de
 on its own:
 
 ```
-AmarQueue: diarization looked wrong on gpu_fp16 (ASR produced words but diarization produced 0 speaker runs (maxProb=0.0862)); retrying on a safer configuration
-AmarDiar:  diar engine pinned to gpu_accum
-AmarQueue: diarization looked wrong on gpu_accum (... 0 speaker runs (maxProb=0.0863)); retrying on a safer configuration
-AmarDiar:  diar engine pinned to gpu_fp32
-AmarQueue: diarization recovered on gpu_fp32
-AmarProbe: guard: config=gpu_fp32 accel=gpu runs=9 retry=first pass gpu_fp16: ASR produced words but diarization produced 0 speaker runs (maxProb=0.0863); recovered on gpu_fp32 label=nemotron-3-diarization-gpu_fp32-retry
+NoteBuddyQueue: diarization looked wrong on gpu_fp16 (ASR produced words but diarization produced 0 speaker runs (maxProb=0.0862)); retrying on a safer configuration
+NoteBuddyDiar:  diar engine pinned to gpu_accum
+NoteBuddyQueue: diarization looked wrong on gpu_accum (... 0 speaker runs (maxProb=0.0863)); retrying on a safer configuration
+NoteBuddyDiar:  diar engine pinned to gpu_fp32
+NoteBuddyQueue: diarization recovered on gpu_fp32
+NoteBuddyProbe: guard: config=gpu_fp32 accel=gpu runs=9 retry=first pass gpu_fp16: ASR produced words but diarization produced 0 speaker runs (maxProb=0.0863); recovered on gpu_fp32 label=nemotron-3-diarization-gpu_fp32-retry
 ```
 
 The note's front-matter label is `nemotron-3-diarization-gpu_fp32-retry`, so the fallback is never silent. Raw log:

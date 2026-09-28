@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Flash the last Amar Note build to the board.
+# Flash the last Note Buddy build to the board.
 #
 # Usage: tools/fw-flash.sh
 #
@@ -30,4 +30,4 @@ exec arduino-cli upload \
   --port "$PORT" \
   --input-dir "$BUILD_DIR" \
   --upload-property "tools.esptool_py.upload.pattern_args=$UPLOAD_PATTERN_ARGS" \
-  "$REPO/firmware/amar-note/amar_note"
+  "$REPO/firmware/note-buddy/note_buddy"

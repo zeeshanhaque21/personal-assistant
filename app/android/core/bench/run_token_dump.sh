@@ -4,7 +4,7 @@ set -uo pipefail
 
 REPO="/Users/zeeshanhaque/Projects/ai-tools/personal-assistant"
 SERIAL=${ANDROID_SERIAL:-RF8MA3AWAGZ}
-PKG=app.amarnote.core.test
+PKG=app.notebuddy.core.test
 RUNNER="$PKG/androidx.test.runner.AndroidJUnitRunner"
 INT="/data/data/$PKG/files"
 LOG_DIR="$REPO/app/android/bench/app-pipeline/logs"
@@ -23,9 +23,9 @@ echo "=== install ==="
 
 echo "=== run SttTokenDumpTest ==="
 "$ADB" -s "$SERIAL" shell am instrument -w \
-  -e class app.amarnote.core.SttTokenDumpTest \
+  -e class app.notebuddy.core.SttTokenDumpTest \
   -e models_dir "$INT/models" -e input_dir "$INT/bench/in" \
   "$RUNNER" 2>&1 | tail -8
 
 echo "=== dump lines ==="
-"$ADB" -s "$SERIAL" logcat -d -t 200 2>/dev/null | grep -E "AmarDump" | sed 's/.*AmarDump: //' | head -60
+"$ADB" -s "$SERIAL" logcat -d -t 200 2>/dev/null | grep -E "NoteBuddyDump" | sed 's/.*NoteBuddyDump: //' | head -60

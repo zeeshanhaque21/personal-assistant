@@ -5,7 +5,7 @@ set -uo pipefail
 
 REPO="/Users/zeeshanhaque/Projects/ai-tools/personal-assistant"
 SERIAL=${ANDROID_SERIAL:-RF8MA3AWAGZ}
-PKG=app.amarnote.core.test
+PKG=app.notebuddy.core.test
 RUNNER="$PKG/androidx.test.runner.AndroidJUnitRunner"
 EXT="/sdcard/Android/data/$PKG/files"
 
@@ -19,7 +19,7 @@ echo "=== install ==="
 ./gradlew :core:installDebugAndroidTest --console=plain 2>&1 | grep -E "BUILD|FAILED" | tail -3
 
 echo "=== prepare run (creates app-owned dirs) ==="
-"$ADB" -s "$SERIAL" shell am instrument -w -e class app.amarnote.core.PipelineBenchTest#transcribeSample \
+"$ADB" -s "$SERIAL" shell am instrument -w -e class app.notebuddy.core.PipelineBenchTest#transcribeSample \
   -e models_dir "$EXT/models" -e input_dir "$EXT/bench/in" \
   "$RUNNER" 2>&1 | tail -4
 

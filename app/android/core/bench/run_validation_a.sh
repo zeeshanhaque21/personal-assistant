@@ -8,12 +8,12 @@ set -uo pipefail
 
 REPO="/Users/zeeshanhaque/Projects/ai-tools/personal-assistant"
 SERIAL=${ANDROID_SERIAL:-RF8MA3AWAGZ}
-PKG=app.amarnote.core.test
+PKG=app.notebuddy.core.test
 RUNNER="$PKG/androidx.test.runner.AndroidJUnitRunner"
 INT="/data/data/$PKG/files"
 LOG_DIR="$REPO/app/android/bench/app-pipeline/logs"
 LATEST="$REPO/app/android/bench/app-pipeline/latest"
-TEST="${1:-app.amarnote.core.PipelineBenchTest#fullPipelineSample}"
+TEST="${1:-app.notebuddy.core.PipelineBenchTest#fullPipelineSample}"
 NAME="${2:-pyannote_sample}"
 
 export JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home
@@ -39,7 +39,7 @@ echo "instrument exit: $?"
 tail -8 "$LOG_DIR/validation_a_instrument.txt"
 
 echo "=== engine log lines ==="
-"$ADB" -s "$SERIAL" logcat -d 2>/dev/null | grep -E "AmarBench|AmarDiar" | sed 's/.*Amar/Amar/' | grep -vE "^\s+at |AmarDiar: com\." | head -20
+"$ADB" -s "$SERIAL" logcat -d 2>/dev/null | grep -E "NoteBuddyBench|NoteBuddyDiar" | sed 's/.*NoteBuddy/NoteBuddy/' | grep -vE "^\s+at |NoteBuddyDiar: com\." | head -20
 
 echo "=== pull outputs ==="
 rm -rf "$LATEST/$NAME" && mkdir -p "$LATEST/$NAME"

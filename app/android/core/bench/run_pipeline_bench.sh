@@ -5,12 +5,12 @@ set -uo pipefail
 
 REPO="/Users/zeeshanhaque/Projects/ai-tools/personal-assistant"
 SERIAL=${ANDROID_SERIAL:-RF8MA3AWAGZ}
-PKG=app.amarnote.core.test
+PKG=app.notebuddy.core.test
 RUNNER="$PKG/androidx.test.runner.AndroidJUnitRunner"
 EXT="/sdcard/Android/data/$PKG/files"
 LOG_DIR="$REPO/app/android/bench/app-pipeline/logs"
 LATEST="$REPO/app/android/bench/app-pipeline/latest"
-TEST="${1:-app.amarnote.core.PipelineBenchTest}"
+TEST="${1:-app.notebuddy.core.PipelineBenchTest}"
 
 export ANDROID_HOME="$HOME/Library/Android/sdk"
 ADB="$ANDROID_HOME/platform-tools/adb"

@@ -4,7 +4,7 @@ set -uo pipefail
 
 REPO="/Users/zeeshanhaque/Projects/ai-tools/personal-assistant"
 SERIAL=${ANDROID_SERIAL:-RF8MA3AWAGZ}
-PKG=app.amarnote.core.test
+PKG=app.notebuddy.core.test
 RUNNER="$PKG/androidx.test.runner.AndroidJUnitRunner"
 INT="/data/data/$PKG/files"
 LOG_DIR="$REPO/app/android/bench/app-pipeline/logs"
@@ -22,9 +22,9 @@ echo "=== install ==="
 "$ADB" -s "$SERIAL" logcat -c
 echo "=== run GpuProbeTest ==="
 "$ADB" -s "$SERIAL" shell am instrument -w \
-  -e class app.amarnote.core.GpuProbeTest \
+  -e class app.notebuddy.core.GpuProbeTest \
   -e models_dir "$INT/models" -e input_dir "$INT/bench/in" \
   "$RUNNER" 2>&1 | tail -6
 
-echo "=== AmarGpu lines ==="
-"$ADB" -s "$SERIAL" logcat -d 2>/dev/null | grep -E "AmarGpu|AmarDiar" | sed 's/.*Amar/Amar/' | head -40
+echo "=== NoteBuddyGpu lines ==="
+"$ADB" -s "$SERIAL" logcat -d 2>/dev/null | grep -E "NoteBuddyGpu|NoteBuddyDiar" | sed 's/.*NoteBuddy/NoteBuddy/' | head -40

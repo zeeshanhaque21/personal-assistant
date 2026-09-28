@@ -9,7 +9,7 @@ set -uo pipefail
 
 REPO="/Users/zeeshanhaque/Projects/ai-tools/personal-assistant"
 SERIAL=${ANDROID_SERIAL:-RF8MA3AWAGZ}
-PKG=app.amarnote.core.test
+PKG=app.notebuddy.core.test
 INT="/data/data/$PKG/files"
 
 export ANDROID_HOME="$HOME/Library/Android/sdk"

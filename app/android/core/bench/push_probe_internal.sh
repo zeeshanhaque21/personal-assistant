@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pushes the STT + diarization models and the bench WAVs into the LIVE app's (app.amarnote) INTERNAL filesDir
+# Pushes the STT + diarization models and the bench WAVs into the LIVE app's (app.notebuddy) INTERNAL filesDir
 # via run-as, for the debug PipelineProbeService. Same run-as/stdin streaming rationale as push_models_internal.sh:
 # external files dir entries written by the `shell` uid are unreadable under scoped storage, and the internal
 # filesDir survives a reinstall.
@@ -7,7 +7,7 @@ set -uo pipefail
 
 REPO="/Users/zeeshanhaque/Projects/ai-tools/personal-assistant"
 SERIAL=${ANDROID_SERIAL:-RF8MA3AWAGZ}
-PKG=app.amarnote
+PKG=app.notebuddy
 INT="/data/data/$PKG/files"
 
 export ANDROID_HOME="$HOME/Library/Android/sdk"

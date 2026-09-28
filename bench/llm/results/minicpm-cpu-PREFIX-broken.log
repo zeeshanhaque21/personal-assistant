@@ -1,4 +1,4 @@
-model=/data/user/0/app.amarnote/files/models/llm/MiniCPM5-2B_int4.litertlm exists=true bytes=1553670064
+model=/data/user/0/app.notebuddy/files/models/llm/MiniCPM5-2B_int4.litertlm exists=true bytes=1553670064
 backend=cpu maxNumTokens=8192 maxOutputToken=null
 initMs=16123 backend=CPU tools=false
 running 10 snippets

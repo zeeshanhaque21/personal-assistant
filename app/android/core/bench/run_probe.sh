@@ -5,8 +5,8 @@ set -uo pipefail
 
 REPO="/Users/zeeshanhaque/Projects/ai-tools/personal-assistant"
 SERIAL=${ANDROID_SERIAL:-RF8MA3AWAGZ}
-PKG=app.amarnote
-SVC="$PKG/app.amarnote.core.probe.PipelineProbeService"
+PKG=app.notebuddy
+SVC="$PKG/app.notebuddy.core.probe.PipelineProbeService"
 EXT="/sdcard/Android/data/$PKG/files/probe"
 
 export ANDROID_HOME="$HOME/Library/Android/sdk"
@@ -42,7 +42,7 @@ fi
 
 for i in $(seq 1 900); do
   [ -n "$(sh "ls $EXT/$WAV.json" 2>/dev/null | grep json)" ] && { echo "json ready after ${i}s"; break; }
-  sh "logcat -d -s AmarProbe" 2>/dev/null | grep -q "FAILED" && { echo "probe FAILED after ${i}s"; break; }
+  sh "logcat -d -s NoteBuddyProbe" 2>/dev/null | grep -q "FAILED" && { echo "probe FAILED after ${i}s"; break; }
   sleep 1
 done
 
@@ -54,8 +54,8 @@ for f in "$WAV.json" "$WAV.txt" "$WAV.rttm" "$WAV.log"; do
     || echo "missing $f"
 done
 
-echo "=== AmarProbe / AmarDiar logcat ==="
-"$ADB" -s "$SERIAL" logcat -d -s AmarProbe AmarDiar 2>/dev/null | tee "$OUT/logcat.txt" | tail -20
+echo "=== NoteBuddyProbe / NoteBuddyDiar logcat ==="
+"$ADB" -s "$SERIAL" logcat -d -s NoteBuddyProbe NoteBuddyDiar 2>/dev/null | tee "$OUT/logcat.txt" | tail -20
 
 echo "=== delegation / OpenCL line ==="
 "$ADB" -s "$SERIAL" logcat -d 2>/dev/null \

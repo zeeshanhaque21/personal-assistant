@@ -6,7 +6,7 @@
 #
 #   bench/audio_synth/run_window.sh [minutes] [file-id ...]
 #
-# Why the app is started at all: with the screen off the Note 10+ puts app.amarnote in the
+# Why the app is started at all: with the screen off the Note 10+ puts app.notebuddy in the
 # `/abnormal` cpuset, `Cpus_allowed_list: 0-3` - the four 1.78 GHz little cores only - while
 # `top-app` gets 0-7 including the 2.84 GHz cores. RTF climbs to ~2.57 (5 min of audio in 13 min),
 # against RTF 0.12 for the same Parakeet graph on the Pixel, so the gap is scheduling, not compute.
@@ -20,7 +20,7 @@
 set -uo pipefail
 
 S="${NOTE10:-adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp}"
-PKG=app.amarnote
+PKG=app.notebuddy
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$ROOT/../.." && pwd)"
 LOCK="$REPO/.locks/note10"
@@ -59,7 +59,7 @@ case "$KG" in
   *isKeyguardShowing=true*) echo "WARNING: keyguard still up - app will be background-throttled" ;;
 esac
 
-adb -s "$S" shell "am start -n $PKG/app.amarnote.MainActivity" >/dev/null 2>&1 || \
+adb -s "$S" shell "am start -n $PKG/app.notebuddy.MainActivity" >/dev/null 2>&1 || \
   adb -s "$S" shell "monkey -p $PKG -c android.intent.category.LAUNCHER 1" >/dev/null 2>&1 || true
 sleep 4
 PID=$(adb -s "$S" shell pidof "$PKG" 2>/dev/null | tr -d '\r\n')
@@ -90,7 +90,7 @@ if [ -n "$PID" ]; then
         *) echo "NOTE: another package owns the foreground; cannot use the big cores" ;;
       esac
       adb -s "$S" shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
-      adb -s "$S" shell "am start -n $PKG/app.amarnote.MainActivity" >/dev/null 2>&1 || true
+      adb -s "$S" shell "am start -n $PKG/app.notebuddy.MainActivity" >/dev/null 2>&1 || true
       sleep 3
       ALLOW2=$(adb -s "$S" shell "grep Cpus_allowed_list /proc/$PID/status 2>/dev/null" | tr -d '\r')
       echo "cpus after retry: ${ALLOW2:-unknown}"

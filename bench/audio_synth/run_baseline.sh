@@ -26,7 +26,7 @@
 set -euo pipefail
 
 S="${NOTE10:-adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp}"
-PKG=app.amarnote
+PKG=app.notebuddy
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$ROOT/../.." && pwd)"
 DATA="$ROOT/data"
@@ -139,7 +139,7 @@ svc_up() {
   n=$(adb -s "$S" shell "dumpsys activity services $PKG 2>/dev/null | grep -c PipelineProbeService" 2>/dev/null | tr -d '\r\n')
   echo "${n:-0}"
 }
-# A sibling agent's `am force-stop app.amarnote` (LlmBenchRunner does this before every config)
+# A sibling agent's `am force-stop app.notebuddy` (LlmBenchRunner does this before every config)
 # kills the probe without changing lastUpdateTime, so `apk_stamp` misses it. The app *is* the probe
 # process, so an empty pid list is the direct signal.
 app_pid() { adb -s "$S" shell pidof "$PKG" 2>/dev/null | tr -d '\r\n'; }
@@ -198,7 +198,7 @@ for f in "${FILES[@]}"; do
     # screen can time out or a sibling can steal the foreground between files.
     claim_foreground
     T0=$(date +%s)
-    adb -s "$S" shell "am start-foreground-service -n $PKG/app.amarnote.core.probe.PipelineProbeService --es wav $f" >/dev/null
+    adb -s "$S" shell "am start-foreground-service -n $PKG/app.notebuddy.core.probe.PipelineProbeService --es wav $f" >/dev/null
     status=timeout
     dead_polls=0
     for i in $(seq 1 360); do
@@ -215,7 +215,7 @@ for f in "${FILES[@]}"; do
       if adb -s "$S" shell "grep -q FAILED $EXT/$f.log 2>/dev/null && echo yes" 2>/dev/null | grep -q yes; then
         status=probe_failed; break
       fi
-      # A sibling's `am force-stop app.amarnote` leaves lastUpdateTime untouched, so watch the
+      # A sibling's `am force-stop app.notebuddy` leaves lastUpdateTime untouched, so watch the
       # process itself. Require two consecutive empty polls: a pidof hiccup over wireless adb
       # must not be mistaken for a kill.
       if [ $(( i * 5 )) -ge 30 ]; then
@@ -240,7 +240,7 @@ for f in "${FILES[@]}"; do
   for suffix in transcript.json json rttm txt log; do
     adb -s "$S" pull "$EXT/$f.$suffix" "$OUT/" >/dev/null 2>&1 || true
   done
-  adb -s "$S" logcat -d 2>/dev/null | grep -iE "amarnote|PipelineProbe" > "$OUT/$f.logcat" 2>/dev/null || true
+  adb -s "$S" logcat -d 2>/dev/null | grep -iE "notebuddy|PipelineProbe" > "$OUT/$f.logcat" 2>/dev/null || true
   adb -s "$S" shell "run-as $PKG rm -f files/probe/$f.wav" >/dev/null 2>&1 || true
   [ "$ok" = 1 ] || { echo "$f FAILED (see $STATUS)"; FAILED=$(( FAILED + 1 )); }
 done

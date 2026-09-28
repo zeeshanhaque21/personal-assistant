@@ -104,27 +104,27 @@
     <uses-native-library android:name="libmvpuop30_mtk_nn.mtk.so" android:required="false" />
 
     <service
-        android:name="app.amarnote.core.transfer.TransferService"
+        android:name="app.notebuddy.core.transfer.TransferService"
         android:exported="false"
         android:foregroundServiceType="connectedDevice|dataSync" />
 
     <!-- In-app phone recording (P2). Microphone FGS type is required to capture with the screen off. -->
     <service
-        android:name="app.amarnote.core.record.RecorderService"
+        android:name="app.notebuddy.core.record.RecorderService"
         android:exported="false"
         android:foregroundServiceType="microphone" />
 
     <receiver
-        android:name="app.amarnote.core.transfer.PendingScanReceiver"
+        android:name="app.notebuddy.core.transfer.PendingScanReceiver"
         android:exported="false" />
 
     <!-- Suggested reminders (P3) fire as alarms this receiver posts. -->
     <receiver
-        android:name="app.amarnote.core.actions.ReminderReceiver"
+        android:name="app.notebuddy.core.actions.ReminderReceiver"
         android:exported="false" />
 
     <receiver
-        android:name="app.amarnote.core.transfer.BootReceiver"
+        android:name="app.notebuddy.core.transfer.BootReceiver"
         android:exported="false">
       <intent-filter>
         <action android:name="android.intent.action.BOOT_COMPLETED" />

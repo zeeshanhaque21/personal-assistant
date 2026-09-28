@@ -1,6 +1,6 @@
 # On-phone benchmark protocol
 
-Goal: pick the speech-to-text and speaker-diarization models for the Amar Note phone app by measuring them on the real Pixel 7 Pro.
+Goal: pick the speech-to-text and speaker-diarization models for the Note Buddy phone app by measuring them on the real Pixel 7 Pro.
 
 ## Device
 
@@ -15,7 +15,7 @@ Goal: pick the speech-to-text and speaker-diarization models for the Amar Note p
 ## Shared test data (`bench/data/`)
 
 - `pyannote_sample.wav`: 30.0 s, 16 kHz, mono, s16, two speakers (telephone conversation), from pyannote-audio (MIT).
-  Same format as the Amar Note device recordings.
+  Same format as the Note Buddy device recordings.
 - `pyannote_sample.rttm`: ground-truth speaker turns for that clip (speakers `speaker90`, `speaker91`).
 - `ref_openai_gpt-4o-transcribe.json`: reference transcript (machine-made, not human-verified).
 - `ref_groq_whisper-large-v3.json`: second machine reference; it differs from the first by 9% WER, which is the noise floor for WER on this clip.

@@ -72,7 +72,7 @@ CONTEXT_TOKENS="${CONTEXT_TOKENS:-$(/usr/bin/python3 -c 'import json;print(json.
 PROMPTS="${PROMPTS:-bench/gallery/selected_prompts.jsonl}"
 MAX_TEMP="${MAX_TEMP:-48.0}"
 SERIAL="adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp"
-#: The Pixel 7 Pro is also on wireless adb and carries the user's own app.amarnote,
+#: The Pixel 7 Pro is also on wireless adb and carries the user's own app.notebuddy,
 #: so a bare `adb` is a live hazard: pin the serial for this whole process too.
 export ANDROID_SERIAL="$SERIAL"
 PY=/usr/bin/python3

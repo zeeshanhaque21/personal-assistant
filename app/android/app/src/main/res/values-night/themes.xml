@@ -2,7 +2,7 @@
 <resources>
   <color name="window_bg">#090B11</color>
 
-  <style name="Theme.Amar" parent="android:Theme.Material.NoActionBar">
+  <style name="Theme.NoteBuddy" parent="android:Theme.Material.NoActionBar">
     <item name="android:windowBackground">@color/window_bg</item>
     <item name="android:windowSplashScreenBackground">@color/window_bg</item>
     <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>

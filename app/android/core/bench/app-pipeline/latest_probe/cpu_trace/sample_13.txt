@@ -20,7 +20,7 @@ Threads: 16 total,   0 running,  16 sleeping,   0 stopped,   0 zombie
  0.0
  0.0
 2802000 2802000 1836000 1197000 
-app.amarnote 
+app.notebuddy 
 Signal Catcher 
 perfetto_hprof_ 
 ADB-JDWP Connec 

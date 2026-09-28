@@ -404,7 +404,7 @@ def gallery_version(serial: str) -> str:
     return m.group(1) if m else "unknown"
 
 
-#: The Pixel 7 Pro is also attached over wireless adb and carries the user's own app.amarnote, so
+#: The Pixel 7 Pro is also attached over wireless adb and carries the user's own app.notebuddy, so
 #: a bare `adb` is a live hazard. This is the only serial this harness will ever talk to.
 ADB_SERIAL = "adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp"
 

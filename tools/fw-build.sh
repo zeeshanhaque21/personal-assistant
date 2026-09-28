@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the Amar Note ESP32-S3 firmware.
+# Build the Note Buddy ESP32-S3 firmware.
 #
 # Usage: tools/fw-build.sh [-D NAME] [-D NAME=VALUE]... [extra arduino-cli args]
 #
@@ -9,7 +9,7 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SKETCH="$REPO/firmware/amar-note/amar_note"
+SKETCH="$REPO/firmware/note-buddy/note_buddy"
 PARTITIONS="$SKETCH/partitions.csv"
 BUILD_DIR="${FW_BUILD_DIR:-$REPO/firmware-logs/build}"
 

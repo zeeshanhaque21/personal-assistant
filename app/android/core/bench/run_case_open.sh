@@ -5,8 +5,8 @@ set -uo pipefail
 
 REPO="/Users/zeeshanhaque/Projects/ai-tools/personal-assistant"
 SERIAL=${ANDROID_SERIAL:-RF8MA3AWAGZ}
-PKG=app.amarnote
-SVC="$PKG/app.amarnote.core.probe.PipelineProbeService"
+PKG=app.notebuddy
+SVC="$PKG/app.notebuddy.core.probe.PipelineProbeService"
 EXT="/sdcard/Android/data/$PKG/files/probe"
 
 export ANDROID_HOME="$HOME/Library/Android/sdk"
@@ -18,7 +18,7 @@ OUT="$REPO/app/android/core/bench/app-pipeline/latest_probe/case1_open/$TAG"
 mkdir -p "$OUT"
 
 sh "am force-stop $PKG"
-sh "am force-stop app.amarnote.demo"
+sh "am force-stop app.notebuddy.demo"
 "$ADB" -s "$SERIAL" logcat -c 2>/dev/null || true
 sh "rm -f $EXT/$WAV.json $EXT/$WAV.log $EXT/$WAV.txt $EXT/$WAV.rttm"
 
@@ -45,7 +45,7 @@ for f in "$WAV.json" "$WAV.txt" "$WAV.rttm" "$WAV.log"; do
   sh "ls $EXT/$f" 2>/dev/null | grep -q "$f" && { "$ADB" -s "$SERIAL" pull "$EXT/$f" "$OUT/$f" >/dev/null 2>&1 && echo "pulled $f"; } || echo "missing $f"
 done
 
-echo "=== AmarProbe ==="
-"$ADB" -s "$SERIAL" logcat -d -s AmarProbe AmarDiar 2>/dev/null | grep -E 'stt load|stt:|diar|accel=' | tee "$OUT/logcat.txt" | tail -8
+echo "=== NoteBuddyProbe ==="
+"$ADB" -s "$SERIAL" logcat -d -s NoteBuddyProbe NoteBuddyDiar 2>/dev/null | grep -E 'stt load|stt:|diar|accel=' | tee "$OUT/logcat.txt" | tail -8
 echo "=== delegation ==="
 "$ADB" -s "$SERIAL" logcat -d 2>/dev/null | grep -iE 'Replacing .* node\(s\) with delegate' | tail -3 | tee "$OUT/delegation.txt"

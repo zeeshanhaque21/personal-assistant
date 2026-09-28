@@ -1,6 +1,6 @@
 # Note Buddy phone link protocol (v1)
 
-Contract between the ESP32-S3 firmware (`firmware/amar-note`, branch `feat/phone-link`) and the Android app engine (`app/android/core`).
+Contract between the ESP32-S3 firmware (`firmware/note-buddy`, branch `feat/phone-link`) and the Android app engine (`app/android/core`).
 Both sides implement exactly this document.
 Changes go through the orchestrator; do not change it unilaterally.
 
@@ -30,8 +30,8 @@ Changes go through the orchestrator; do not change it unilaterally.
 ## Bluetooth LE
 
 - Device name in advertising: `NoteBuddy-XXXX` (last 4 hex digits of the Wi-Fi MAC, upper case).
-  Firmware before v1.8.0 (the Amar Note name) used `AmarNote-XXXX`; the phone accepts both.
-  The mDNS service type stays `_amarnote._tcp` and the NVS namespace stays `amar`, so renaming did not change the protocol or wipe settings.
+  Firmware before v1.8.0 (the Note Buddy name) used `NoteBuddy-XXXX`; the phone accepts both.
+  The mDNS service type stays `_notebuddy._tcp` and the NVS namespace stays `notebuddy`, so renaming did not change the protocol or wipe settings.
 - Primary service UUID: `7b3e0001-8c4a-4e0f-9d7a-2f1c5a6b9e10`.
 
 | Characteristic | UUID | Properties | Content |
@@ -83,7 +83,7 @@ Unknown ops return `ok:false, err:"unknown_op"`.
 
 ## Wi-Fi HTTP API
 
-- Plain HTTP on port 80 on the device's LAN address (from BLE Status). mDNS: host `amarnote-xxxx.local`, service `_amarnote._tcp`.
+- Plain HTTP on port 80 on the device's LAN address (from BLE Status). mDNS: host `notebuddy-xxxx.local`, service `_notebuddy._tcp`.
 - Every request needs `Authorization: Bearer <token>`; otherwise the response is `401`.
 - Errors are JSON `{"err":"<code>"}` with a matching HTTP status.
 
@@ -107,14 +107,14 @@ Lets the Mac (and later the phone app) update firmware without USB; USB stays th
 
 | Method and path | Behaviour |
 |---|---|
-| `POST /api/v1/ota` | Body: the raw app image (`amar_note.ino.bin`, not the merged image), `Content-Type: application/octet-stream`, exact `Content-Length`, header `X-Firmware-SHA256: <64 hex>` of the body. The device streams it into the inactive OTA slot while hashing it. Responses: `200 {"ok":true,"fw":"<new version>","reboot_in_ms":1500}` then reboot into the new slot; `400 {"err":"sha_mismatch"}`, `400 {"err":"bad_image"}` (not a valid ESP32-S3 app image), `413 {"err":"too_large"}` (bigger than the slot), `503 {"err":"recording"}`, `409 {"err":"low_battery"}` (below 30% and not charging). A failed upload never touches the running slot. |
+| `POST /api/v1/ota` | Body: the raw app image (`note_buddy.ino.bin`, not the merged image), `Content-Type: application/octet-stream`, exact `Content-Length`, header `X-Firmware-SHA256: <64 hex>` of the body. The device streams it into the inactive OTA slot while hashing it. Responses: `200 {"ok":true,"fw":"<new version>","reboot_in_ms":1500}` then reboot into the new slot; `400 {"err":"sha_mismatch"}`, `400 {"err":"bad_image"}` (not a valid ESP32-S3 app image), `413 {"err":"too_large"}` (bigger than the slot), `503 {"err":"recording"}`, `409 {"err":"low_battery"}` (below 30% and not charging). A failed upload never touches the running slot. |
 
 - `GET /api/v1/info` gains `"ota":{"slot":"app0|app1","pending_verify":false}`.
 - Rollback: the new image boots in pending-verify state.
   It marks itself valid (`esp_ota_mark_app_valid_cancel_rollback()`) only after a boot self-test passes: display initialised, SD mounted, BLE started, and the main loop alive for 30 s.
   If it crashes or resets before that, the bootloader boots the previous slot again (`verifyRollbackLater()` returns true so Arduino does not auto-validate).
 - Uploads use the same bearer token as the rest of the API.
-- Mac tool: `tools/fw-ota.sh <path/to/amar_note.ino.bin>` reads the device address and token from `.secrets/device.env` (`DEVICE_IP`, `DEVICE_TOKEN`), uploads, waits for the reboot, and confirms the new version via `GET /api/v1/info`.
+- Mac tool: `tools/fw-ota.sh <path/to/note_buddy.ino.bin>` reads the device address and token from `.secrets/device.env` (`DEVICE_IP`, `DEVICE_TOKEN`), uploads, waits for the reboot, and confirms the new version via `GET /api/v1/info`.
 
 ## Phone-side transfer sequence
 

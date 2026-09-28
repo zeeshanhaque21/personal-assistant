@@ -1,5 +1,5 @@
 
-app.amarnote.core.PipelineBenchTest:.
+app.notebuddy.core.PipelineBenchTest:.
 
 Time: 544.884
 

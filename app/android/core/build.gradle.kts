@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-  namespace = "app.amarnote.core"
+  namespace = "app.notebuddy.core"
   compileSdk = 37
 
   defaultConfig {

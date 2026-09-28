@@ -29,9 +29,9 @@ export ANDROID_HOME="$HOME/Library/Android/sdk"
 export ANDROID_SERIAL="${ANDROID_SERIAL:-RF8MA3AWAGZ}"
 cd "$REPO/app/android"
 ./gradlew :core:connectedDebugAndroidTest \
-  -Pandroid.testInstrumentationRunnerArguments.class=app.amarnote.core.MockDeviceTransportTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=app.notebuddy.core.MockDeviceTransportTest \
   -Pandroid.testInstrumentationRunnerArguments.mock_host="$MAC_IP:$PORT" \
   -Pandroid.testInstrumentationRunnerArguments.mock_token="$TOKEN" \
-  --console=plain 2>&1 | grep -E "FAILED|PASSED|tests completed|BUILD|AmarMock|> Task :core:connectedDebugAndroidTest" | tail -30
+  --console=plain 2>&1 | grep -E "FAILED|PASSED|tests completed|BUILD|NoteBuddyMock|> Task :core:connectedDebugAndroidTest" | tail -30
 echo "--- mock server log"
 cat "$LOG"

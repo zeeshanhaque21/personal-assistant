@@ -5,8 +5,8 @@ set -uo pipefail
 
 REPO="/Users/zeeshanhaque/Projects/ai-tools/personal-assistant"
 SERIAL=${ANDROID_SERIAL:-RF8MA3AWAGZ}
-PKG=app.amarnote
-SVC="$PKG/app.amarnote.core.probe.PipelineProbeService"
+PKG=app.notebuddy
+SVC="$PKG/app.notebuddy.core.probe.PipelineProbeService"
 OUT="$REPO/app/android/core/bench/app-pipeline/latest_probe/cpuset_test"
 mkdir -p "$OUT"
 
@@ -34,7 +34,7 @@ run() {
     sleep 1
   done
   sh "cat /proc/$pid/status | grep Cpus_allowed_list"
-  "$ADB" -s "$SERIAL" logcat -d -s AmarProbe 2>/dev/null | grep -E 'stt load|diar load|accel=' | tail -3
+  "$ADB" -s "$SERIAL" logcat -d -s NoteBuddyProbe 2>/dev/null | grep -E 'stt load|diar load|accel=' | tail -3
 }
 
 echo "########## baseline (foreground 0-5, no move) ##########"

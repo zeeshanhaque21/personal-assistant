@@ -2,7 +2,7 @@
 # Runs the on-device LLM-actions bench (P0 spike) on the Note 10+ and pulls the JSON back.
 #
 # Everything the bench needs is a file, so a run is: push inputs -> trigger the debug service -> pull JSON.
-# The service is the debug-only `app.amarnote.core.probe.LlmBenchService` in :core, which runs in the normal
+# The service is the debug-only `app.notebuddy.core.probe.LlmBenchService` in :core, which runs in the normal
 # app process (instrumentation cannot load the OpenCL accelerators and is scheduled off the big cores).
 #
 #   ./bench/llm/run_bench.sh install
@@ -19,8 +19,8 @@ REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 export JAVA_HOME="${JAVA_HOME:-/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home}"
 ADB="$ANDROID_HOME/platform-tools/adb"
-PKG=app.amarnote
-SERVICE=app.amarnote.core.probe.LlmBenchService
+PKG=app.notebuddy
+SERVICE=app.notebuddy.core.probe.LlmBenchService
 RESULTS="$REPO/bench/llm/results"
 
 # The Note 10+ is wireless; its mdns name changes after a reconnect, so it is resolved from `adb devices`.
@@ -40,7 +40,7 @@ cpuset() { # cpuset <pid>
 
 app_pid() { sh_ "pidof $PKG" 2>/dev/null | tr -d '\r' | awk '{print $1}'; }
 
-# Samsung Device Health (com.sec.android.sdhms) thermally kills app.amarnote and parks a modal dialog
+# Samsung Device Health (com.sec.android.sdhms) thermally kills app.notebuddy and parks a modal dialog
 # ("...was closed because it was causing your phone to overheat") on top of the activity. While that dialog
 # holds focus the activity is no longer top-app, so the process drops to the little cores and the 60 s
 # background-CPU rule kills it again - one thermal kill poisons every later run in the session. The three
