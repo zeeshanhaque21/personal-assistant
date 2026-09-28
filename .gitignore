@@ -39,3 +39,6 @@ local.properties
 *.apk
 *.logcat
 __pycache__/
+
+# Gradle run output kept out of the tree
+/app/android/*/tmp/
