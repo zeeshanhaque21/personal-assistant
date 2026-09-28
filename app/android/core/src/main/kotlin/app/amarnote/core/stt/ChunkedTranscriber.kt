@@ -139,9 +139,11 @@ class ChunkedTranscriber private constructor(
      * On the Note 10+ Parakeet occasionally emits EOS at frame 0 for an otherwise clear window, so the window
      * decodes to zero words and every word in it is lost. It is chaotic (the same window decodes fine on the Mac),
      * so the ladder perturbs the window instead of trying to predict the failure: (a) 0.25 s of the preceding
-     * audio prepended, (b) 0.05 s trimmed off the start, (c) 0.25 s trimmed off the start. All three run and the
-     * candidate with the most words wins, so a failed retry can never make the result worse than the empty first
-     * attempt.
+     * audio prepended, (b) 0.05 s trimmed off the start, (c) 0.25 s trimmed off the start. A window that decoded
+     * to *zero* words on that first attempt also gets (d) [RETRY_SHIFT_SECONDS] and (e) [RETRY_SHIFT_BIG_SECONDS]
+     * trimmed off the start, because the sub-second perturbations were measured to be too small for some windows
+     * (three of 397 on conv_060_a decoded to zero on every one of them). All candidates run and the candidate with
+     * the most words wins, so a failed retry can never make the result worse than the empty first attempt.
      *
      * The same chaos produces a *partial* decode: the window [35.8, 50.8) decoded to words only from 48.3 s on
      * (measured 2026-09-27 on conv_005_b), losing 12.5 s of speech that no other chunk's window covers. The first
@@ -174,7 +176,21 @@ class ChunkedTranscriber private constructor(
         var bestFrom = from
         var best = firstWords
         var retries = 0
-        for (candidate in intArrayOf(maxOf(0, from - padSamples), minOf(from + trimSmall, end), minOf(from + trimBig, end))) {
+        val candidates = ArrayList<Int>(5)
+        candidates += maxOf(0, from - padSamples)
+        candidates += minOf(from + trimSmall, end)
+        candidates += minOf(from + trimBig, end)
+        if (firstWords.isEmpty()) {
+            // The sub-second perturbations above are not always enough. Measured on conv_060_a, three windows
+            // decoded to zero words on the first attempt *and* on all three of them, and the join rule then lost
+            // each window's whole span (about 2.2% of the reference words). A window that decoded nothing has no
+            // words to lose, so it is worth trying a shift big enough to land outside whatever swallowed it.
+            // Trimming this much cannot drop speech the first attempt would have kept: the ladder runs only when
+            // the head was skipped, and the previous window's span already covered the trimmed audio.
+            candidates += minOf(from + (sampleRate * RETRY_SHIFT_SECONDS).toInt(), end)
+            candidates += minOf(from + (sampleRate * RETRY_SHIFT_BIG_SECONDS).toInt(), end)
+        }
+        for (candidate in candidates) {
             if (candidate == from || candidate >= end) continue
             val samples = read(candidate, end)
             if (samples.isEmpty()) continue
@@ -479,6 +495,20 @@ class ChunkedTranscriber private constructor(
         const val RETRY_TRIM_SMALL_SECONDS = 0.05f
         /** Audio trimmed off a window's start by retry (c) of the failed-window ladder. */
         const val RETRY_TRIM_BIG_SECONDS = 0.25f
+
+        /**
+         * Start shift of retry (d) of the failed-window ladder. Retries (a)-(c) perturb the start by at most
+         * 0.25 s, which is not always enough: measured on conv_060_a, three windows returned zero words on the
+         * first attempt *and* on all three of those candidates, losing about 2.2% of the reference words.
+         */
+        const val RETRY_SHIFT_SECONDS = 1.0f
+
+        /**
+         * Start shift of retry (e), the widest. A window that decoded nothing at all needs a perturbation large
+         * enough to land outside whatever pathological state swallowed it, and the audio a wide trim removes is
+         * not lost: the previous window's span already covered it, and the join rule attributes it to that chunk.
+         */
+        const val RETRY_SHIFT_BIG_SECONDS = 2.5f
         /** How far back from the cap to look for a speech end (silence) to cut at. */
         const val SILENCE_SEARCH_SEC = 3.0f
 

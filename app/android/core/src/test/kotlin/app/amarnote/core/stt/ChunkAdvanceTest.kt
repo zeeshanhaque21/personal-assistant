@@ -206,4 +206,26 @@ class ChunkAdvanceTest {
         // A 30 s single-pass clip that opens with silence is normal, not a dropped head: 8 s is under half of it.
         assertEquals(false, ChunkedTranscriber.headDropped(listOf(SttWord("hello", 8f, 8.4f)), 0f, 30f))
     }
+
+    @Test
+    fun theWideRetryTrimNeverExceedsTheHeadTheFirstAttemptAlreadySkipped() {
+        // The ladder runs only when the first attempt skipped at least HEAD_DROP_SECONDS of the window's head, so a
+        // trim of at most that much can only remove audio that attempt had already thrown away. If a wide shift
+        // ever outgrew the trigger's floor it would start dropping speech the first attempt would have kept.
+        assertTrue(ChunkedTranscriber.RETRY_SHIFT_BIG_SECONDS <= ChunkedTranscriber.HEAD_DROP_SECONDS)
+        assertTrue(ChunkedTranscriber.RETRY_SHIFT_SECONDS < ChunkedTranscriber.RETRY_SHIFT_BIG_SECONDS)
+        assertTrue(ChunkedTranscriber.RETRY_TRIM_BIG_SECONDS < ChunkedTranscriber.RETRY_SHIFT_SECONDS)
+    }
+
+    @Test
+    fun theSpanAWideRetryTrimmedIsKeptOnceFromThePreviousChunk() {
+        // Chunk 1 is the window the ladder re-decoded from a start 2.5 s in, so its own words begin at 803.9 s. The
+        // 2.5 s it trimmed (801.4..803.9) was inside the previous window's span, so chunk 0 already holds it; the
+        // join rule must keep those words exactly once and not treat chunk 1's late start as a cut at 803.9 s.
+        val all = chunked(0, "at" to 801.5f, "eight" to 801.9f, "hundred" to 803.5f) +
+            chunked(1, "next" to 803.9f, "week" to 804.3f)
+        val (words, perChunk) = ChunkedTranscriber.joinWords(all, 2)
+        assertEquals(listOf("at", "eight", "hundred", "next", "week"), words.map { it.text })
+        assertEquals(listOf(3, 2), perChunk.toList())
+    }
 }
