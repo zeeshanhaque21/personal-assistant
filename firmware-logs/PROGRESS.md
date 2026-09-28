@@ -1,7 +1,7 @@
 # Phone link firmware progress
 
-Branch: `feat/phone-link` in `firmware/amar-note`.
-Pushed to `origin` (github.com/zeeshanhaque21/amar-note). Never pushed to `upstream`.
+Branch: `feat/phone-link` in `firmware/note-buddy`.
+Pushed to `origin` (github.com/zeeshanhaque21/note-buddy). Never pushed to `upstream`.
 
 ## Commits
 
@@ -20,7 +20,7 @@ Pushed to `origin` (github.com/zeeshanhaque21/amar-note). Never pushed to `upstr
 
 Verified on hardware:
 
-- BLE scan finds AmarNote-CB3F, protocol version 1, correct mfg flags.
+- BLE scan finds NoteBuddy-CB3F, protocol version 1, correct mfg flags.
 - Info readable without bonding; name/fw/mac correct.
 - `get_token` returns the 64-hex token.
 - `wifi` op accepted; Status notified `wifi:up` + IP.
@@ -59,7 +59,7 @@ Not yet verified on hardware, fixes written + compiling + pushed:
 ## 2026-09-26 OTA over Wi-Fi (USB session 2)
 
 - USB-flashed insecure v1.6.1 (Range + esp_read_mac + auto-sleep + OTA).
-  Verified on hardware: name=AmarNote-EEC8 mac=ac:27:6e:d1:ee:c8; port stable
+  Verified on hardware: name=NoteBuddy-EEC8 mac=ac:27:6e:d1:ee:c8; port stable
   3 min idle (auto-sleep fix); e2e 27 PASS / 0 FAIL incl. Range 206.
 - rotate_token done; old token 401, new 200; .secrets/device.env updated.
 - Fixed two OTA bugs found by hardware testing and pushed (ec6feb1):
@@ -78,8 +78,8 @@ Evidence in firmware-logs/rollback-forensics/:
 - otadata.bin, sector 0: seq=1 state=VALID   (app0 = v1.6.4)
 - otadata.bin, sector 1: seq=2 state=ABORTED (app1 = the bad v1.6.9)
   (state word is at offset 0x18 of each 4 KB ota_select entry, not 0x10)
-- app0_head.bin strings: "=== Amar Note v1.6.4 ==="
-- app1_head.bin strings: "=== Amar Note v1.6.9 ==="
+- app0_head.bin strings: "=== Note Buddy v1.6.4 ==="
+- app1_head.bin strings: "=== Note Buddy v1.6.9 ==="
 => Bootloader marked the pending bad image ABORTED and rolled back to app0.
    PASS rollback: bad OTA v1.6.9 aborted, previous slot v1.6.4 restored.
 - Root cause of the earlier "unresponsive board": NOT a board fault.  esptool's
@@ -129,8 +129,8 @@ Root cause of the unreachable board after the secure OTA:
 Board recovered by user PWR press; USB-flashed secure v1.6.6 via
 tools/fw-flash.sh (--after watchdog-reset), "Hash of data verified".
 
-- PASS clean boot: "=== Amar Note v1.6.6 ===", [SD] 6 notes,
-  [phone] name=AmarNote-EEC8 mac=ac:27:6e:d1:ee:c8 bonded=0,
+- PASS clean boot: "=== Note Buddy v1.6.6 ===", [SD] 6 notes,
+  [phone] name=NoteBuddy-EEC8 mac=ac:27:6e:d1:ee:c8 bonded=0,
   [ota] self-test passed, app marked valid (err=0).
 - PASS USB sleep fix: 5-min idle capture shows
   "[sleep] USB power present, sleep suppressed" at t=76s/196s/316s; the serial
@@ -139,10 +139,10 @@ tools/fw-flash.sh (--after watchdog-reset), "Hash of data verified".
   FT6336 probe ([touch] no FT6336 at 0x38; touch disabled); ZERO NACK lines in
   the 5-minute idle capture.
 - PASS Info readable without bonding:
-  {"v":1,"name":"AmarNote-EEC8","fw":"v1.6.6","mac":"ac:27:6e:d1:ee:c8","ota":{"slot":"app0","pending_verify":false}}
+  {"v":1,"name":"NoteBuddy-EEC8","fw":"v1.6.6","mac":"ac:27:6e:d1:ee:c8","ota":{"slot":"app0","pending_verify":false}}
 - PASS Command write rejected without bonding:
   BleakGATTProtocolError (15, 'GATT Protocol Error: Insufficient Encryption').
-- PASS pairing-mode advertising: AmarNote-EEC8, advertises at boot with
+- PASS pairing-mode advertising: NoteBuddy-EEC8, advertises at boot with
   manufacturer data 01 09 06 64 (flags 0x09, pending=6, battery=100%).
 - Note: the serial "PAIR" command and "testnote" are compiled only under
   PHONE_LINK_INSECURE_TEST, so on a secure build pairing mode is entered from
