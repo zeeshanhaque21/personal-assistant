@@ -1,0 +1,22 @@
+{
+ "gallery_version": "1.0.19",
+ "model": "Gemma-4-E4B-it",
+ "task_id": "llm_agent_chat",
+ "serial": "adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp",
+ "cases_file": "bench/actions/cases.jsonl",
+ "ids_file": "bench/gallery/selected_cases.txt",
+ "prompts_file": "bench/gallery/selected_prompts.jsonl",
+ "gallery_max_tokens": 4000,
+ "enable_email": true,
+ "enable_reminder": true,
+ "n_cases": 21,
+ "context_budget_tokens": 1700,
+ "per_case_timeout_s": 420,
+ "slice_size": 6,
+ "deadline_s": 960,
+ "cold_start_every_case": true,
+ "ap_temp_max_c": 45.0,
+ "thermal_killed_ids": [],
+ "thermal_retries": 2,
+ "slices_run": 6
+}

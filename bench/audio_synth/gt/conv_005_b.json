@@ -1,0 +1,378 @@
+{
+ "file": "data/conv_005_b.wav",
+ "sample_rate": 16000,
+ "duration_s": 359.514,
+ "num_speakers": 3,
+ "source_mix": {
+  "ami": 21,
+  "llm": 21
+ },
+ "speakers": [
+  {
+   "id": 0,
+   "label": "Speaker 1",
+   "voice": "bm_lewis",
+   "f0_hz": 105.3,
+   "gender": "m",
+   "accent": "gb"
+  },
+  {
+   "id": 1,
+   "label": "Speaker 2",
+   "voice": "af_nicole",
+   "f0_hz": 165.5,
+   "gender": "f",
+   "accent": "us"
+  },
+  {
+   "id": 2,
+   "label": "Speaker 3",
+   "voice": "bf_alice",
+   "f0_hz": 216.2,
+   "gender": "f",
+   "accent": "gb"
+  }
+ ],
+ "segments": [
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 250,
+   "endMs": 2566,
+   "text": "Five years just because of the floods",
+   "src": "ami:EN2005a:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 3025,
+   "endMs": 4258,
+   "text": "On its great joy.",
+   "src": "ami:EN2005a:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 4574,
+   "endMs": 5865,
+   "text": "Aren't they suing him?",
+   "src": "ami:EN2005a:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 6261,
+   "endMs": 15625,
+   "text": "I think they probably ought to, but uh they well, they've only just started realising that treating this as a legal issue is probably the right way to look at it",
+   "src": "ami:EN2005a:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 16052,
+   "endMs": 26711,
+   "text": ". So they're not really the sort of people that are up for understanding um the intricacies of the committee, I guess. I mean you would have thought they could, but it's it's actually quite hard work. The",
+   "src": "ami:EN2005a:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 27244,
+   "endMs": 28813,
+   "text": "law isn't very clear.",
+   "src": "ami:EN2005a:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 29206,
+   "endMs": 31018,
+   "text": "can't they get legal aid?",
+   "src": "ami:EN2005a:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 31331,
+   "endMs": 45635,
+   "text": "That's a good question. They they uh they might be able to. It's just it's so strapped now, um you know, like the Citizens Advice Bureau is so hard to actually get access to because they've they have so many cases and so few people. So",
+   "src": "ami:EN2005a:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 46109,
+   "endMs": 48849,
+   "text": "yeah, that's probably the next thing they'll have to do.",
+   "src": "ami:EN2005a:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 49210,
+   "endMs": 55280,
+   "text": "Are we supposed to count to ten or something? We don't have to do all that?",
+   "src": "ami:EN2005a:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 55581,
+   "endMs": 78937,
+   "text": ". Right. Well um I thought the right thing to do was to review what Wei-Xun's been doing in the area of dialogue structure for work package one over the last period. So basically for him to talk about what he what progress he's been making and then for us to um for for him to describe what work he intends over the next period of the project, and for us to figure out what help he needs with that",
+   "src": "ami:EN2005a:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 79427,
+   "endMs": 100511,
+   "text": ". Um maybe give him some help figuring out what publications he's gonna um get out of this and for us to make sure that it fits into the overall project. So um this is something that you know, we're not gonna do everything today, but I wanted to make sure that we sort of all aligned on what he was doing at the moment and and then sort of figured out how to give him the best advice coming up. So",
+   "src": "ami:EN2005a:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 101046,
+   "endMs": 102507,
+   "text": "that's why I called this.",
+   "src": "ami:EN2005a:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 102943,
+   "endMs": 105283,
+   "text": "gonna give a presentation for us then",
+   "src": "ami:EN2005a:D"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 105879,
+   "endMs": 114360,
+   "text": "or a quick uh slides. So um I've been here for fourteen month, I think. Yeah, so I've accustomed to the environment here and enjoy staying here. So mm uh",
+   "src": "ami:EN2005a:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 114837,
+   "endMs": 122019,
+   "text": "from uh last year I was uh uh uh supervising the annotation of segmentation, summarisation uh uh with Jean uh of",
+   "src": "ami:EN2005a:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 122366,
+   "endMs": 128435,
+   "text": "uh ICSI corpus and uh uh uh on the other hand uh I uh did some very preliminary work on chunking the",
+   "src": "ami:EN2005a:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 128776,
+   "endMs": 142524,
+   "text": "corpus. But uh that was not uh well picked up in the AMI corpus, which is supposed to be. So uh and currently I'm more interested in see uh uh, yeah, analysing the discourse structure in multi-party meetings. This is what I'm going to present here. So uh",
+   "src": "ami:EN2005a:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 143059,
+   "endMs": 150632,
+   "text": "uh in this presentation I'm going to see how we could analyse utterance to utterance relations in multi-party meetings. Um",
+   "src": "ami:EN2005a:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 151203,
+   "endMs": 157211,
+   "text": "Okay, let's triage the payment service incident from 9:45 am. What do we know?",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 157810,
+   "endMs": 169002,
+   "text": "I saw a spike in 500 errors on the checkout endpoint. Started around 9:30, peaked at 9:50.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 169339,
+   "endMs": 174428,
+   "text": "I checked logs. The database connection pool is exhausted. Max connections hit.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 174793,
+   "endMs": 178540,
+   "text": "So it's a capacity issue. Did we deploy anything recently?",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 179072,
+   "endMs": 186618,
+   "text": "No deploys since yesterday. But traffic is up 30% due to a promotion.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 187126,
+   "endMs": 193508,
+   "text": "Okay, immediate fix: increase the pool size on the primary database. Can you do that now?",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 194035,
+   "endMs": 199465,
+   "text": "On it. I'll bump it from 50 to 100 and restart the service. Should take 2 minutes.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 199783,
+   "endMs": 204761,
+   "text": "Good. While that's happening, let's confirm the root cause. Check for slow queries.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 205183,
+   "endMs": 216499,
+   "text": "I ran a query analysis. The 'get_user_orders' query is doing a full table scan. No index on user_id.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 217027,
+   "endMs": 222981,
+   "text": "That's a problem. We need to add that index. But first, let's verify the pool change works.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 223351,
+   "endMs": 227152,
+   "text": "Pool increased. Restarting now. I'll monitor for 5 minutes.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 227685,
+   "endMs": 234642,
+   "text": "Good. After that, we need a permanent fix: add the index and set up connection pooling limits. Assign owner?",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 235226,
+   "endMs": 242327,
+   "text": "I'll own the index. I can create it tonight at 8 pm during low traffic.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 242792,
+   "endMs": 248949,
+   "text": "I'll own the pool configuration. I'll also add an alert for connection usage above 80%.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 249468,
+   "endMs": 256015,
+   "text": "Great. Let's document everything in the incident report by tomorrow 10 am. Send it to the team.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 256450,
+   "endMs": 264446,
+   "text": "Will do. I'll also schedule a post-mortem for Friday at 2 pm. Does that work?",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 265041,
+   "endMs": 267444,
+   "text": "Yes. I'll bring the query performance data.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 267821,
+   "endMs": 272523,
+   "text": "Perfect. Any other action items? What about notifying stakeholders?",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 273022,
+   "endMs": 278828,
+   "text": "I'll send a brief update to the product team by 11 am today.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 279253,
+   "endMs": 285131,
+   "text": "Also, we should consider a read replica for heavy read queries. I'll investigate by next Wednesday.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 285474,
+   "endMs": 290510,
+   "text": "Good. Let's reconvene at 3 pm to confirm stability. Thanks, everyone.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 291048,
+   "endMs": 320045,
+   "text": "'Cause meetings is a lit different from normal text or a a normal dialogue or monologue. So interactivity is a concept is a concept that I'm using to distinguish the two uh uh extremes of uh of uh of discourse in meetings. And uh for dialogues uh and monologues I think we might have to use different uh concepts to uh model the discourse structure. Then uh I I will uh give a very uh rough plan for the next uh couple of month. And finally I I will introduce some related work, yeah. So",
+   "src": "ami:EN2005a:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 320514,
+   "endMs": 358930,
+   "text": "the big question that I'm concern here is what's the relationship between utterances in multi-party meetings, or how do we analyse discourse structure right above utterances instead of uh those high level intentional structure of discourse? So the concern here is about the very local low level utterance-to-utterance relations in multi-party meetings. Uh this is the local discourse structure. So the uh building block of that kind of uh structure would be the uh utterance and possibly one of its properties, the dialogue act which we're currently uh working on or uh and uh for meetings, yeah, so I've mentioned uh uh before that meetings is a bit different from uh monologue and uh dialogues.",
+   "src": "ami:EN2005a:A"
+  }
+ ],
+ "text": "Five years just because of the floods On its great joy. Aren't they suing him? I think they probably ought to, but uh they well, they've only just started realising that treating this as a legal issue is probably the right way to look at it . So they're not really the sort of people that are up for understanding um the intricacies of the committee, I guess. I mean you would have thought they could, but it's it's actually quite hard work. The law isn't very clear. can't they get legal aid? That's a good question. They they uh they might be able to. It's just it's so strapped now, um you know, like the Citizens Advice Bureau is so hard to actually get access to because they've they have so many cases and so few people. So yeah, that's probably the next thing they'll have to do. Are we supposed to count to ten or something? We don't have to do all that? . Right. Well um I thought the right thing to do was to review what Wei-Xun's been doing in the area of dialogue structure for work package one over the last period. So basically for him to talk about what he what progress he's been making and then for us to um for for him to describe what work he intends over the next period of the project, and for us to figure out what help he needs with that . Um maybe give him some help figuring out what publications he's gonna um get out of this and for us to make sure that it fits into the overall project. So um this is something that you know, we're not gonna do everything today, but I wanted to make sure that we sort of all aligned on what he was doing at the moment and and then sort of figured out how to give him the best advice coming up. So that's why I called this. gonna give a presentation for us then or a quick uh slides. So um I've been here for fourteen month, I think. Yeah, so I've accustomed to the environment here and enjoy staying here. So mm uh from uh last year I was uh uh uh supervising the annotation of segmentation, summarisation uh uh with Jean uh of uh ICSI corpus and uh uh uh on the other hand uh I uh did some very preliminary work on chunking the corpus. But uh that was not uh well picked up in the AMI corpus, which is supposed to be. So uh and currently I'm more interested in see uh uh, yeah, analysing the discourse structure in multi-party meetings. This is what I'm going to present here. So uh uh in this presentation I'm going to see how we could analyse utterance to utterance relations in multi-party meetings. Um Okay, let's triage the payment service incident from 9:45 am. What do we know? I saw a spike in 500 errors on the checkout endpoint. Started around 9:30, peaked at 9:50. I checked logs. The database connection pool is exhausted. Max connections hit. So it's a capacity issue. Did we deploy anything recently? No deploys since yesterday. But traffic is up 30% due to a promotion. Okay, immediate fix: increase the pool size on the primary database. Can you do that now? On it. I'll bump it from 50 to 100 and restart the service. Should take 2 minutes. Good. While that's happening, let's confirm the root cause. Check for slow queries. I ran a query analysis. The 'get_user_orders' query is doing a full table scan. No index on user_id. That's a problem. We need to add that index. But first, let's verify the pool change works. Pool increased. Restarting now. I'll monitor for 5 minutes. Good. After that, we need a permanent fix: add the index and set up connection pooling limits. Assign owner? I'll own the index. I can create it tonight at 8 pm during low traffic. I'll own the pool configuration. I'll also add an alert for connection usage above 80%. Great. Let's document everything in the incident report by tomorrow 10 am. Send it to the team. Will do. I'll also schedule a post-mortem for Friday at 2 pm. Does that work? Yes. I'll bring the query performance data. Perfect. Any other action items? What about notifying stakeholders? I'll send a brief update to the product team by 11 am today. Also, we should consider a read replica for heavy read queries. I'll investigate by next Wednesday. Good. Let's reconvene at 3 pm to confirm stability. Thanks, everyone. 'Cause meetings is a lit different from normal text or a a normal dialogue or monologue. So interactivity is a concept is a concept that I'm using to distinguish the two uh uh extremes of uh of uh of discourse in meetings. And uh for dialogues uh and monologues I think we might have to use different uh concepts to uh model the discourse structure. Then uh I I will uh give a very uh rough plan for the next uh couple of month. And finally I I will introduce some related work, yeah. So the big question that I'm concern here is what's the relationship between utterances in multi-party meetings, or how do we analyse discourse structure right above utterances instead of uh those high level intentional structure of discourse? So the concern here is about the very local low level utterance-to-utterance relations in multi-party meetings. Uh this is the local discourse structure. So the uh building block of that kind of uh structure would be the uh utterance and possibly one of its properties, the dialogue act which we're currently uh working on or uh and uh for meetings, yeah, so I've mentioned uh uh before that meetings is a bit different from uh monologue and uh dialogues.",
+ "words": 983,
+ "turns": 42,
+ "speech_s": 340.092
+}

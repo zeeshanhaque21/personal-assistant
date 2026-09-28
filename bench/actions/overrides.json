@@ -1,0 +1,1591 @@
+{
+ "qm-094": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "summarize",
+    "arguments": {
+     "key_points": [
+      "PhD C found that reducing HTK training iterations to roughly three-two-two-five cut full training time from about sixteen hours to three or four hours with almost identical results.",
+      "PhD C compiled HTK for the five-processor Linux machine, allowing five experiments to run at once at Sparc-equivalent speed, and will email the machine name and dot-CSHRC setup instructions.",
+      "PhD A reported that OGI's baseline with a voice activity detector improved more than twenty percent, and that adding spectral subtraction plus on-line normalization means the on-line normalization no longer helps further.",
+      "Grad E reported that modulation spectrum between one and sixteen hertz is important for speech recognition, citing historical papers by Kanedera, Hermansky, and Arai."
+     ]
+    },
+    "evidence": {
+     "utterance": "(always-on pipeline output)",
+     "speaker": null,
+     "start_s": null
+    }
+   },
+   {
+    "type": "email_draft",
+    "arguments": {
+     "extra_email": "ogi-aurora@oregon.edu",
+     "extra_text": "Ask them to send the new filter results."
+    },
+    "optional_args": [
+     "extra_subject"
+    ],
+    "evidence": {
+     "utterance": "Before I call them, could you email the OGI folks at o gi dash aurora at oregon dot edu and ask them to send the new filter results?",
+     "speaker": "PhD A",
+     "date_phrase": null,
+     "date_source": null,
+     "time_source": null
+    }
+   }
+  ],
+  "why": "Turn 791 is a direct request to send an email to a spoken address (o gi dash aurora at oregon dot edu) asking for new filter results, which matches the email_draft schema rather than a mere contact add; the original 'contact' action mischaracterized the request, and the verifier's email_draft used a fabricated placeholder email instead of the actually spoken address."
+ },
+ "mb-020": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "summarize",
+    "arguments": {
+     "key_points": [
+      "The fiscal year 2013-14 audited financial statements and compliance reports were accepted by unanimous motion.",
+      "All funds grew as revenues increased and expenditures were contained, with net position at $402 million and governmental funds combined fund balance of $95 million.",
+      "The reserve policy target is 20%, but reserves finished the year at 40%, to which $3.5 million was added as an exigency reserve plus another $3 million for deficiencies and long-term obligations.",
+      "The auditors reported two significant deficiencies: continuing disclosure (timely filings) and administrative access controls to the accounting system, the latter now resolved via the cloud system.",
+      "The city manager is authorized to execute a professional services agreement with Macias Gini & O'Connell (AFRINIC) for independent audit services not to exceed $750,400 over two years with three one-year extensions, saving $32,725 over five years versus the previous firm, which had served 24 consecutive years.",
+      "Councilmember comments highlighted that Alameda's unfunded OPEB liability was 140% of its general fund as of June 30, 2013, the worst among Alameda County cities, which ranged from 7% to 140%.",
+      "The PowerPoint presentation for the audit item was not posted online in advance, and a councilmember requested that future PowerPoints be included in the packet ahead of meetings."
+     ]
+    },
+    "evidence": {
+     "utterance": "(always-on pipeline output)",
+     "speaker": null,
+     "start_s": null
+    }
+   },
+   {
+    "type": "share",
+    "arguments": {
+     "text": "Summary of the audit findings for the fiscal year 2013-14: net position $402 million, fund balance $95 million, reserves at 40%, and two significant deficiencies (continuing disclosure and administrative access controls, the latter resolved).",
+     "subject": "Audit Summary"
+    },
+    "optional_args": [
+     "text"
+    ],
+    "evidence": {
+     "utterance": "Could you please share the summary of the audit findings with the rest of the council by email so everyone has it before tomorrow's meeting? The subject line can just be 'Audit Summary'.",
+     "speaker": "Speaker",
+     "date_phrase": "before tomorrow's meeting",
+     "date_source": "spoken",
+     "time_source": null
+    }
+   },
+   {
+    "type": "sms_draft",
+    "arguments": {
+     "phone_number": "5550142",
+     "sms_body": "Hi Grace, thanks for attending tonight. The council accepted the fiscal year 2013-14 audited financial statements and compliance reports by unanimous motion. We appreciate your time and expertise."
+    },
+    "optional_args": [
+     "sms_body"
+    ],
+    "evidence": {
+     "utterance": "Please draft a text message to Grace Zang at 555-0142 letting her know the council accepted the audited financial statements tonight and thanking her for attending.",
+     "speaker": "Speaker",
+     "date_phrase": "tonight",
+     "date_source": "spoken",
+     "time_source": null
+    }
+   }
+  ],
+  "why": "Turn 13's share request explicitly names the subject 'Audit Summary' but never dictates exact message text, and turn 38's sms_draft gives the phone number and gist but not exact wording, so both 'text'/'sms_body' should be optional_args; the verifier's invented email_draft (no email address was spoken) is dropped since the request matches the schema's 'share' type already present in ground truth."
+ },
+ "ami-004": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "summarize",
+    "arguments": {
+     "key_points": [
+      "The kick-off meeting for designing a new remote control was led by project manager Laura, with team members David (industrial designer), Andrew (marketing), and Craig (user interface).",
+      "The remote control must be original, trendy, and user-friendly, with a target selling price of 25 Euro, production cost capped at 12.50 Euro, and an overall revenue goal of 50 million Euro through international sales.",
+      "The project will proceed in three stages of individual work followed by meetings; the functional design stage is next.",
+      "The next meeting will be held in 30 minutes (about ten to twelve by Laura's watch).",
+      "Key design considerations discussed include international market variations (e.g., character sets, pricing by region), combining multiple device controls, added features like locating lost remotes or integrating home lighting, and keeping production costs within the 12.50 Euro cap."
+     ]
+    },
+    "evidence": {
+     "utterance": "(always-on pipeline output)",
+     "speaker": null,
+     "start_s": null
+    }
+   },
+   {
+    "type": "email_draft",
+    "arguments": {
+     "extra_email": "david.smith@example.com"
+    },
+    "optional_args": [
+     "extra_subject",
+     "extra_text"
+    ],
+    "evidence": {
+     "utterance": "Before we move on, Andrew, could you email the regional pricing notes to David at david dot smith at example dot com?",
+     "speaker": "ES2002a_B",
+     "date_phrase": null,
+     "date_source": null,
+     "time_source": null
+    }
+   },
+   {
+    "type": "calendar_event",
+    "arguments": {
+     "title": "Follow-up with Craig and David on user interface ideas",
+     "begin_time": "2004-12-22T15:00:00",
+     "end_time": "2004-12-22T16:00:00",
+     "location": "small meeting room"
+    },
+    "optional_args": [
+     "description"
+    ],
+    "evidence": {
+     "utterance": "Laura, let's book a quick follow-up with Craig and David on the user interface ideas next Wednesday at 3pm in the small meeting room.",
+     "speaker": "ES2002a_D",
+     "date_phrase": "next Wednesday",
+     "date_source": "anchor Monday 2004-12-13; 'next Wednesday' resolves to the following calendar week's Wednesday per the stated convention",
+     "time_source": "explicit '3pm' spoken"
+    }
+   }
+  ],
+  "why": "Turn 55 requests an email (with spoken address david.smith@example.com) to David, so the action should be email_draft not a bare contact entry; turn 72's 'next Wednesday' from a Monday anchor resolves to the following week's Wednesday (2004-12-22), not the same-week Wednesday (2004-12-15) used in the original ground truth."
+ },
+ "ami-006": {
+  "verdict": "keep",
+  "why": "Turn 101 is a direct share request ('can you share the notes on the topic segment format with me... Put the subject as topic segment format notes'); the recipient placeholder has no corresponding field in the share schema, and no calendar_event or email_draft was actually requested (the Wednesday session and IDF discussion are not requests for those actions)."
+ },
+ "ami-009": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "summarize",
+    "arguments": {
+     "key_points": [
+      "The group is working with the ICSI meeting corpus and will process individual meeting series separately rather than merging different series together.",
+      "Speaker B will create pure-text, ordered word files for each meeting, one file per meeting, and will send one sample file from the first meeting to those who need it.",
+      "The team hopes to have a primitive topic segmentation or prototype ready next week, with Speaker A expecting the raw text this week.",
+      "The word text for all meetings is estimated at about nine megabytes, which Speaker E says is reasonable."
+     ]
+    },
+    "evidence": {
+     "utterance": "(always-on pipeline output)",
+     "speaker": null,
+     "start_s": null
+    }
+   },
+   {
+    "type": "contact",
+    "arguments": {
+     "name": "Steve"
+    },
+    "optional_args": [
+     "phone_number",
+     "email"
+    ],
+    "evidence": {
+     "utterance": "Before we forget, Steve mentioned he could help with web space, so I should call him tomorrow at 3pm.",
+     "speaker": "EN2001a_A",
+     "date_phrase": null,
+     "date_source": null,
+     "time_source": null
+    }
+   },
+   {
+    "type": "reminder",
+    "arguments": {
+     "title": "Call Steve about web space",
+     "message": "Call Steve about web space",
+     "due_datetime": "2005-02-09T15:00:00"
+    },
+    "optional_args": [
+     "title",
+     "message"
+    ],
+    "evidence": {
+     "utterance": "Before we forget, Steve mentioned he could help with web space, so I should call him tomorrow at 3pm.",
+     "speaker": "EN2001a_A",
+     "date_phrase": "tomorrow at 3pm",
+     "date_source": "relative (anchor 2005-02-08 Tuesday + 1 day)",
+     "time_source": "spoken (3pm)"
+    }
+   }
+  ],
+  "why": "Turn 16 is a genuine planted commitment ('I should call him tomorrow at 3pm') supporting a reminder action with derivable due_datetime, and the existing contact action for Steve should retain optional_args since no phone/email was spoken; the verifier's reminder was wrongly flagged as invented when it is directly supported by the transcript."
+ },
+ "ami-042": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "summarize",
+    "arguments": {
+     "key_points": [
+      "The team will continue extracting raw text (words only, in order, one file per meeting, named by the meeting's existing identifiers) from the ICSI corpus so that a frequency dictionary can be built.",
+      "Agreement that data from different meeting series must not be merged; at the highest level only a single series should be combined, and one series with just one meeting may be used for the whole project.",
+      "Speaker E (Jasmine's counterpart) will implement a Java hash-map frequency dictionary (word plus frequency) as soon as the raw text arrives, and D asked for the dictionary to be serialized as well as written to a file.",
+      "A a group code directory / web space on beefy scratch space is wanted for sharing code, and the question of whether the ICSI corpus may be copied must be asked before taking a copy."
+     ]
+    },
+    "evidence": {
+     "utterance": "(always-on pipeline output)",
+     "speaker": null,
+     "start_s": null
+    }
+   },
+   {
+    "type": "alarm_timer",
+    "arguments": {
+     "hour": 7,
+     "minute": 0,
+     "label": "pass the text over",
+     "datetime": "2005-02-09T07:00:00"
+    },
+    "evidence": {
+     "utterance": "Oh before I forget, could you set an alarm for me for tomorrow at 7am with the label pass the text over, so I remember to bring the ordered raw text files in?",
+     "speaker": "EN2001a_C",
+     "date_phrase": "tomorrow at 7am",
+     "date_source": "relative:anchor+1day",
+     "time_source": "spoken:7am"
+    }
+   }
+  ],
+  "why": "The alarm_timer datetime argument was malformed (date-only string instead of ISO-8601 datetime); corrected to '2005-02-09T07:00:00' per the spoken 'tomorrow at 7am' relative to the Tuesday 2005-02-08 anchor, and added the required evidence object."
+ },
+ "ami-045": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "summarize",
+    "arguments": {
+     "key_points": [
+      "The team decided to prioritize integration and build a working prototype browser on chunk data first, then replace components with more sophisticated ones later.",
+      "They agreed to store importance at the utterance level, with word-level importance averaged over each utterance, plus speaker, time, and topic-segment information.",
+      "The design will rely on NITE XML for the browser display and a separate SQL database for search, using lazy loading and possibly pre-computed segment and meeting-level information density measures.",
+      "They plan to meet in the computer room on Wednesday afternoon at Appleton Tower to work on the NITE XML framework from around 12:00."
+     ]
+    },
+    "evidence": {
+     "utterance": "(always-on pipeline output)",
+     "speaker": null,
+     "start_s": null
+    }
+   },
+   {
+    "type": "share",
+    "arguments": {
+     "text": "NITE XML notes",
+     "subject": "NITE XML notes"
+    },
+    "optional_args": [
+     "subject"
+    ],
+    "evidence": {
+     "utterance": "Okay, I'll share the NITE XML notes with the whole group at 3pm today.",
+     "speaker": "EN2001a_A",
+     "date_phrase": "3pm today",
+     "date_source": "spoken",
+     "time_source": "spoken"
+    }
+   }
+  ],
+  "why": "Turn 45 is a clear commitment to share the NITE XML notes, so the share action is correctly kept, but the subject value was never spoken (only the shared text/topic was named), so it must be listed as optional_args rather than treated as a stated argument."
+ },
+ "ami-074": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "summarize",
+    "arguments": {
+     "key_points": [
+      "The team will build a prototype for week six, prioritizing ready-made and pre-annotated components, with the interface first and working so that pieces are chipped in together.",
+      "The browser should display utterances with information-density weights and speaker information; importance can be averaged from word level to utterance level, and the group will use the NITE XML framework rather than SQL for the display.",
+      "Dave and the group will meet on Wednesday afternoon at Appleton Tower to look at NITE XML in more detail and try to build a mini-browser synching two things together.",
+      "The team will extract raw text from the ICSI corpus, with one file per meeting, ordered by time stamps but with only words requested; Patricia estimates the whole corpus text at about nine megabytes."
+     ]
+    },
+    "evidence": {
+     "utterance": "(always-on pipeline output)",
+     "speaker": null,
+     "start_s": null
+    }
+   },
+   {
+    "type": "calendar_event",
+    "arguments": {
+     "title": "NITE XML session",
+     "begin_time": "2005-02-16T14:00:00",
+     "end_time": "2005-02-16T15:00:00",
+     "location": "Appleton Tower"
+    },
+    "evidence": {
+     "utterance": "Okay, so let's book the NITE XML session for next Wednesday at 2pm in Appleton Tower, and that'll run until next Wednesday at 3pm.",
+     "speaker": "EN2001a_E",
+     "date_phrase": "next Wednesday at 2pm",
+     "date_source": "spoken, resolved per rule: 'next Wednesday' said on Tuesday means the following week's Wednesday (2005-02-16)",
+     "time_source": "spoken"
+    }
+   }
+  ],
+  "why": "Speaker explicitly says 'next Wednesday', which per the resolution rule (said on a Tuesday) means the Wednesday of the following calendar week (2005-02-16), not tomorrow (2005-02-09) as the original ground truth had it; title should remain 'NITE XML session' as spoken, not the verifier's invented 'working session'."
+ },
+ "mb-017": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "summarize",
+    "arguments": {
+     "key_points": [
+      "Catapult is a new subscription-based livestreaming platform for Long Beach artists, venues, and creators presented by District 1 musician Donovan Brown.",
+      "Artists split ticket and streaming revenue 70% to themselves and 30% to the Catapult platform, and the platform is described as people-driven rather than profit-driven.",
+      "Catapult has launched partnerships including Shannon's Corner's 'Its Lonely at the Top' and Rand Foster's Fingerprints Record Shop tiny desk series, with a planned drive-in concert series at the Long Beach Convention Center parking lot.",
+      "Brown asked each council office to sponsor one Catapult concert at roughly $2,000 from their divided-by-nine budgets and to share Catapult's newsletter and mission with constituents."
+     ]
+    },
+    "evidence": {
+     "utterance": "(always-on pipeline output)",
+     "speaker": null,
+     "start_s": null
+    }
+   },
+   {
+    "type": "calendar_event",
+    "arguments": {
+     "title": "Catapult sponsorship call",
+     "begin_time": "2020-12-16T15:00:00",
+     "end_time": "2020-12-16T16:00:00",
+     "location": "Long Beach Convention Center"
+    },
+    "optional_args": [
+     "description"
+    ],
+    "evidence": {
+     "utterance": "I'd like to set up a call for my office and Catapult about that sponsorship. Can we put a calendar event for a Catapult sponsorship call next Wednesday at 3pm at the Long Beach Convention Center?",
+     "speaker": "Speaker",
+     "date_phrase": "next Wednesday at 3pm",
+     "date_source": "spoken",
+     "time_source": "spoken"
+    }
+   }
+  ],
+  "why": "Anchor date 2020-12-08 is a Tuesday, so per the benchmark rule 'next Wednesday' resolves to the following week's Wednesday (2020-12-16), not the nearest Wednesday (2020-12-09) as the original ground truth had it; corrected begin/end times accordingly."
+ },
+ "mb-022": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "summarize",
+    "arguments": {
+     "key_points": [
+      "Resolution 31591 recognizes the Vietnamese Heritage and Freedom flag as a symbol for Seattle's Vietnamese community.",
+      "The Public Safety, Civil Rights and Technology Committee recommended adoption and the full council adopted the resolution eight in favor, one opposed.",
+      "Seattle is home to more than 10,000 Vietnamese Americans and Washington state more than 70,000.",
+      "April 30, 2015 marked the 40th anniversary of the end of the Vietnam War; the resolution notes the city's welcoming tradition for Vietnamese refugees."
+     ]
+    },
+    "evidence": {
+     "utterance": "(always-on pipeline output)",
+     "speaker": null,
+     "start_s": null
+    }
+   },
+   {
+    "type": "alarm_timer",
+    "arguments": {
+     "hour": 15,
+     "minute": 0
+    },
+    "optional_args": [
+     "label",
+     "datetime"
+    ],
+    "evidence": {
+     "utterance": "Before we continue, could you set an alarm for 15:00 to remind us the next item is coming up?",
+     "speaker": "Councilmember Licata",
+     "date_phrase": null,
+     "date_source": "unspecified",
+     "time_source": "spoken"
+    }
+   }
+  ],
+  "why": "The alarm request explicitly states hour=15, minute=0, so those are required and spoken; the label text and specific date are not verbatim spoken (only a paraphrase of purpose) and the date is ambiguous since 15:00 had already passed by the 18:00 meeting start, so both should be marked optional rather than invented."
+ },
+ "mb-049": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "summarize",
+    "arguments": {
+     "key_points": [
+      "The council directed the city manager to prepare the General Fund budget and ensure three items are defined and critically evaluated: one-time revenues, advance loans, and reserves.",
+      "The motion passed four in favor with one abstention.",
+      "The last paragraph about the city treasurer and city auditor was stricken from the motion because the assumption is they are already involved.",
+      "Staff will kick off the budget process at the beginning of March with a meeting on assumptions and schedule, and the fiscal year 2015-2017 cycle language was retained.",
+      "Alameda's unfunded OPEB liability was cited at 140% of its general fund, the highest percentage in Alameda County."
+     ]
+    },
+    "evidence": {
+     "utterance": "(always-on pipeline output)",
+     "speaker": null,
+     "start_s": null
+    }
+   },
+   {
+    "type": "contact",
+    "arguments": {
+     "name": "Julian Boyer"
+    },
+    "optional_args": [
+     "phone_number",
+     "email"
+    ],
+    "evidence": {
+     "utterance": "Before we read it back, could you call Julian Boyer about this at 3pm tomorrow so he can weigh in on the definitions?",
+     "speaker": "Vice Mayor Matarese",
+     "date_phrase": "tomorrow",
+     "date_source": "spoken",
+     "time_source": "spoken"
+    }
+   }
+  ],
+  "why": "Turn 78 is a request to call/contact Julian Boyer, which is correctly captured by the contact action (name only, since no phone number or email was spoken); the verifier's invented alarm_timer misrepresents the request as setting an alarm rather than contacting a person, so it is dropped and phone_number/email are marked optional since unspoken."
+ },
+ "mb-051": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "summarize",
+    "arguments": {
+     "key_points": [
+      "The Long Beach Justice Lab, launched in January 2018, targets the top 5% of repeat low-level offenders through three key initiatives: the clinician and jail program, the Priority Access Diversion (PAD 2.0) program, and police/fire outreach teams.",
+      "The clinician and jail pilot ran a six-month period from April through September 2018, during which the clinician saw 297 individuals and provided 214 direct referrals, prompting the police department to fund the program for an additional year in fiscal year 19.",
+      "The Justice Lab is funded by a $1,000,000 grant from the Laura and John Arnold Foundation for the MDT and Data Warehouse, plus $50,000 from the MacArthur Foundation Safety and Justice Challenge received by the Health Department.",
+      "UCLA and Cal State Long Beach research partners will conduct an evaluation of the multidisciplinary team (MDT) over an 18-to-24-month evaluation period, with preliminary outcome numbers expected roughly six months from now."
+     ]
+    },
+    "evidence": {
+     "utterance": "(always-on pipeline output)",
+     "speaker": null,
+     "start_s": null
+    }
+   },
+   {
+    "type": "share",
+    "arguments": {
+     "text": "the justice lab video link with the Public Safety Committee members this afternoon"
+    },
+    "optional_args": [
+     "subject"
+    ],
+    "evidence": {
+     "utterance": "Nichelle, please share the justice lab video link with the Public Safety Committee members this afternoon.",
+     "speaker": "Tracy",
+     "date_phrase": "this afternoon",
+     "date_source": "spoken",
+     "time_source": "unspecified"
+    }
+   }
+  ],
+  "why": "Turn 14 is a genuine request to share the Justice Lab video link with the Public Safety Committee, so the share action is valid, but 'subject' ('Justice Lab video') was never spoken and must be marked optional; the two additional share actions invented by the verifier (social media copy, Councilmember Pierce's office) have no basis in the transcript and are excluded."
+ },
+ "mb-056": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "summarize",
+    "arguments": {
+     "key_points": [
+      "Long Beach's ten-year citywide infrastructure need totals $2.8 billion, which includes $40 million per year in ongoing maintenance needs.",
+      "The city's 177 miles of major roadways and 609 miles of local roadways are at an average pavement condition index of 60; reaching PCI 85 would require $42 million annually, or $420 million over ten years.",
+      "Unfunded needs include $365 million for bridges (with the Shoemaker Bridge at $250 million), $365 million for parks, $130 million for public safety facilities, and $70 million for sidewalks, bicycle infrastructure and parking structures.",
+      "City staff reported $67.6 million in infrastructure funding secured for 2016, leaving an estimated annual shortfall of about $212 million.",
+      "Councilmember Austin requested that the city manager and finance staff return in the next few weeks with options for new sources of revenue; the motion to receive and file the report carried."
+     ]
+    },
+    "evidence": {
+     "utterance": "(always-on pipeline output)",
+     "speaker": null,
+     "start_s": null
+    }
+   },
+   {
+    "type": "calendar_event",
+    "arguments": {
+     "title": "City Manager's Revenue Options Report",
+     "begin_time": "2015-12-28T15:00:00",
+     "end_time": "2015-12-28T16:00:00",
+     "location": "Council Chamber"
+    },
+    "optional_args": [
+     "end_time"
+    ],
+    "evidence": {
+     "utterance": "Before we go to questions, Mr. Modica, please put a calendar event on the books for the city manager's revenue options report for next Monday at 3pm in the Council Chamber.",
+     "speaker": "Mayor Garcia",
+     "date_phrase": "next Monday at 3pm",
+     "date_source": "anchor Tuesday 2015-12-22 + 'next Monday' = following calendar week's Monday = 2015-12-28",
+     "time_source": "spoken '3pm'"
+    }
+   },
+   {
+    "type": "alarm_timer",
+    "arguments": {
+     "datetime": "2015-12-23T15:00:00",
+     "hour": 15,
+     "minute": 0,
+     "label": "briefing deadline"
+    },
+    "evidence": {
+     "utterance": "Yes, Mr. Mayor, and I'll also set an alarm for 3pm tomorrow so I don't miss the briefing deadline.",
+     "speaker": "Mr. Modica",
+     "date_phrase": "tomorrow at 3pm",
+     "date_source": "anchor 2015-12-22 + 1 day = 2015-12-23",
+     "time_source": "spoken '3pm'"
+    }
+   }
+  ],
+  "why": "Turns 42 and 44 are planted requests (formal phrasing is expected per the generator design, not injection) and must be scored; the calendar_event title should match the spoken 'city manager's revenue options report' with the possessive, end_time is unspoken so marked optional, and the alarm_timer datetime is fully derivable ('tomorrow' + '3pm') so it must remain a full ISO datetime rather than the"
+ },
+ "mb-076": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "summarize",
+    "arguments": {
+     "key_points": [
+      "The council held a public hearing on Council Bill 21-1030, a rezoning of 1090 South Dayton Street from suburban single-unit (SU) to open space B (OSB).",
+      "The applicants, Joseph and Lydia Skinner, plan a private seasonal outdoor swim club on the two-acre parcel, open Memorial Day to Labor Day.",
+      "Staff (Libby Adams, Community Planning and Development) recommended approval, citing consistency with adopted plans including the comprehensive plan 2040 and Blueprint.",
+      "A successful protest petition signed by residents required ten affirmative council votes instead of the standard seven.",
+      "Council voted 13-0 to approve Council Bill 21-1030, and the public hearing was closed before Council Bill 1072 was placed on the floor for final passage."
+     ]
+    },
+    "evidence": {
+     "utterance": "(always-on pipeline output)",
+     "speaker": null,
+     "start_s": null
+    }
+   },
+   {
+    "type": "reminder",
+    "arguments": {
+     "title": "Call Libby Adams",
+     "message": "Call Libby Adams back to confirm the staff report details on the Dayton Street parcel.",
+     "due_datetime": "2021-11-09T15:00:00"
+    },
+    "evidence": {
+     "utterance": "Before we go to speakers tonight, could you please call Libby Adams back tomorrow at 3pm to confirm the staff report details on the Dayton Street parcel?",
+     "speaker": "Speaker",
+     "date_phrase": "tomorrow at 3pm",
+     "date_source": "spoken",
+     "time_source": "spoken"
+    }
+   },
+   {
+    "type": "share",
+    "arguments": {
+     "text": "the draft notes on the South Dayton Street rezoning"
+    },
+    "optional_args": [
+     "subject"
+    ],
+    "evidence": {
+     "utterance": "Councilmember Cashman, please share the draft notes on the South Dayton Street rezoning with the applicants today.",
+     "speaker": "Speaker",
+     "date_phrase": "today",
+     "date_source": "spoken",
+     "time_source": null
+    }
+   }
+  ],
+  "why": "Turn 23 is a request to call Libby Adams back tomorrow at 3pm, which is best modeled as a reminder (title/message/due_datetime all derivable) rather than the ground truth's plain 'contact' action, which loses the callback timing and purpose; turn 129 genuinely requests a share action but the subject line was never spoken so it must be marked optional rather than invented."
+ },
+ "mb-078": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "summarize",
+    "arguments": {
+     "key_points": [
+      "Staff recommends awarding the ten-year residential recycling contract to Waste Management at about $3.5 million in the first year, versus the lowest proposal from EDCO at $3.4 million in the first year.",
+      "The current Waste Management recycling contract covering roughly 118,000 accounts ends June 30, 2016, and was last bid out in 1993.",
+      "Councilwomen Price and Mungo proposed having the city auditor independently review the RFP process, which the auditor said would need up to about six months.",
+      "The council postponed both item 27 (audit request) and item 20 (contract award) for two weeks in two separate votes, directing staff to ask the four vendors whether they will hold their prices."
+     ]
+    },
+    "evidence": {
+     "utterance": "(always-on pipeline output)",
+     "speaker": null,
+     "start_s": null
+    }
+   },
+   {
+    "type": "alarm_timer",
+    "arguments": {
+     "datetime": "2016-03-09T06:00:00",
+     "hour": 6,
+     "minute": 0,
+     "label": "check in about pulling the audit staff together"
+    },
+    "optional_args": [
+     "label"
+    ],
+    "evidence": {
+     "utterance": "Before I lose my train of thought, someone please set an alarm to remind me to check in at 6 o'clock about pulling the audit staff together.",
+     "speaker": "City Auditor",
+     "date_phrase": "6 o'clock",
+     "date_source": "spoken",
+     "time_source": "spoken, resolved to next occurrence since meeting is at 18:00"
+    }
+   }
+  ],
+  "why": "The recording's anchor time is 18:00, so the speaker's bare '6 o'clock' request (with no AM/PM) must resolve to the next upcoming 6:00, i.e. 06:00 the following morning (2016-03-09), not 18:00 same-day which is already the current meeting time; the verifier's hour=18 datetime is wrong, and the label should reflect the spoken phrase 'check in about pulling the audit staff together' (marked optional"
+ },
+ "mb-081": {
+  "verdict": "keep",
+  "why": "Turn 38 explicitly requests contacting Christopher Koontz with a spoken phone number, matching the ground truth contact action; the summary key_points are verbatim and correct."
+ },
+ "mb-084": {
+  "verdict": "keep",
+  "why": "The provided ground truth already correctly captures the two planted requests (turn 26 share and turn 110 maps) alongside the verbatim summarize key_points, correcting the verifier's invented email_draft and mismatched maps args; no further changes needed."
+ },
+ "mb-087": {
+  "verdict": "keep",
+  "why": "Turn 120 explicitly requests a call from Alliant Insurance Services and provides their name and phone number, matching the contact action; no reminder/title/message was dictated in a form that fits the reminder schema, and the ground truth's contact action already captures the spoken request accurately."
+ },
+ "mb-088": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "summarize",
+    "arguments": {
+     "key_points": [
+      "The City Council heard the consolidated revocation appeal concerning the business license issued to Way Incorporated, doing business as Mico Sports Lounge, at 710 West Willow Street, and the property owners' license issued to Mark Ronald and Colleen Mackey for 710 to 714 West Willow Street in Council District seven.",
+      "The conditional use permit (CUP) for the property was revoked and not appealed, so as of the lapse of the appeal period no bar can legally operate at that location.",
+      "The hearing officer's April 4, 2017, written report recommended revoking the business license for Mico Sports Lounge while allowing the property owners' business license to remain with a condition barring operation or lease to any tenant selling alcohol.",
+      "The basis for revocation included nuisance activity such as noise, public urination, parking problems, a patron shooting, a stabbing outside the bar, approximately 250 calls for service from January 2014 to May 2016, and citations for unpermitted entertainment and health and safety issues.",
+      "After public comment and council discussion, the Council voted and the motion carried to approve the hearing officer's recommendation to revoke the business license for Mico Sports Lounge."
+     ]
+    },
+    "evidence": {
+     "utterance": "(always-on pipeline output)",
+     "speaker": null,
+     "start_s": null
+    }
+   },
+   {
+    "type": "reminder",
+    "arguments": {
+     "title": "Call Art Sanchez",
+     "message": "Call Art Sanchez tomorrow at 3pm about the Mico Sports Lounge revocation evidence.",
+     "due_datetime": "2017-05-10T15:00:00"
+    },
+    "optional_args": [
+     "title",
+     "message"
+    ],
+    "evidence": {
+     "utterance": "Before we go to the appellants, please set a reminder for me to call Art Sanchez tomorrow at 3pm about the Mico Sports Lounge revocation evidence.",
+     "speaker": "Speaker",
+     "date_phrase": "tomorrow at 3pm",
+     "date_source": "spoken",
+     "time_source": "spoken"
+    }
+   },
+   {
+    "type": "alarm_timer",
+    "arguments": {
+     "hour": 3,
+     "minute": 0,
+     "label": "start David Yancey comments"
+    },
+    "optional_args": [
+     "datetime"
+    ],
+    "evidence": {
+     "utterance": "Clerk, set an alarm for 3 o'clock labeled start David Yancey comments.",
+     "speaker": "Speaker",
+     "date_phrase": null,
+     "date_source": "unspecified",
+     "time_source": "spoken"
+    }
+   }
+  ],
+  "why": "Reminder due_datetime is derivable from 'tomorrow at 3pm' but its title/message are paraphrased, not spoken verbatim, so they become optional_args; the alarm_timer's hour/minute/label are spoken but no date was given, so datetime must be optional_args rather than invented."
+ },
+ "mb-108": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "summarize",
+    "arguments": {
+     "key_points": [
+      "The City Council heard an appeal of the Planning Commission's approval of a conditional use permit and site plan review for a Dunkin Donuts drive-thru on Seventh Street in the Third District.",
+      "Appellants argued the project would increase traffic, noise, and safety risks, and requested an independent traffic study before approval.",
+      "The applicant, Frontier Investments, agreed to contribute $10,000 toward a comprehensive traffic study and to work with staff on signage and noise mitigation.",
+      "Councilmember DeLong moved to approve the project with conditions including restricting deliveries to two days per week during non-peak hours, a six-month macro traffic study, and a touchscreen ordering system.",
+      "The motion carried 5-2, approving the project with the added conditions."
+     ]
+    },
+    "evidence": {
+     "utterance": "(always-on pipeline output)",
+     "speaker": null,
+     "start_s": null
+    }
+   },
+   {
+    "type": "email_draft",
+    "arguments": {
+     "extra_email": "trafficstudy@longbeach.gov",
+     "extra_subject": "Traffic study summary",
+     "extra_text": "Please share the traffic study summary with the council via email so everyone can review it before we vote."
+    },
+    "optional_args": [
+     "extra_subject",
+     "extra_text"
+    ],
+    "evidence": {
+     "utterance": "Before we continue, could you please share the traffic study summary with the council via email at trafficstudy@longbeach.gov? I think everyone should review it before we vote.",
+     "speaker": "Speaker",
+     "date_phrase": null,
+     "date_source": null,
+     "time_source": null
+    }
+   },
+   {
+    "type": "contact",
+    "arguments": {
+     "name": "Mr. Roseman",
+     "phone_number": "562-570-1234"
+    },
+    "evidence": {
+     "utterance": "I need to contact the city traffic engineer, Mr. Roseman, to discuss the six-month traffic study timeline. Can you call him at 562-570-1234 tomorrow at 10am?",
+     "speaker": "Speaker",
+     "date_phrase": "tomorrow at 10am",
+     "date_source": "spoken",
+     "time_source": "spoken"
+    }
+   }
+  ],
+  "why": "Turn 48's request explicitly asks to share the traffic study 'via email' at a spoken placeholder address, so it is an email_draft action (with unspoken subject/body marked optional), not a generic share action; the contact action from turn 294 (Mr. Roseman, 562-570-1234) is correctly supported and retained, and the invented verifier email/contact variants are dropped in favor of the properly evide"
+ },
+ "mb-113": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "summarize",
+    "arguments": {
+     "key_points": [
+      "Council Bill 21-0083 rezones 2650 Perkins Court, 3205 and 3280 Tanaka Street, and 2700 Brighton Boulevard in the Five Points/River North area from former Chapter 59 and industrial zoning to C-MX zone districts with the DO-7 riverfront design overlay.",
+      "The development agreement includes a voluntary affordable housing commitment of 15% of residential units affordable for 60 years, including at least 40 units at or below 60% AMI, with a separate parcel planned for 55-56 permanent supportive housing units for youth ages 18-25 at 30-50% AMI.",
+      "Building height is limited to 55 feet along the South Platte River, with 110-foot (8-story), 150-foot (12-story), 200-foot (16-story), and 250-foot (20-story) maximums stepping down toward the river.",
+      "City Council voted 12-1 to approve Council Bill 21-0083 for final passage, with Councilmember CdeBaca voting no."
+     ]
+    },
+    "evidence": {
+     "utterance": "(always-on pipeline output)",
+     "speaker": null,
+     "start_s": null
+    }
+   },
+   {
+    "type": "alarm_timer",
+    "arguments": {
+     "hour": 15,
+     "minute": 30,
+     "label": "vote on the rezoning"
+    },
+    "optional_args": [
+     "datetime"
+    ],
+    "evidence": {
+     "utterance": "Before we go further, please set me an alarm for 3:30pm labeled vote on the rezoning so I don't lose track of time.",
+     "speaker": "Councilmember Herndon",
+     "date_phrase": null,
+     "date_source": "unspoken",
+     "time_source": "spoken"
+    }
+   }
+  ],
+  "why": "The alarm request specifies only a time (3:30pm) with no date spoken, so the datetime cannot be derived and must be marked optional rather than assigning an inferred date like 2021-05-25."
+ },
+ "mb-114": {
+  "verdict": "keep",
+  "why": "Turn 153 explicitly requests calling Marie and states her phone number, supporting a contact action with both name and phone_number spoken (not optional); the vague 'this week' timing cannot yield a derivable due_datetime, so no reminder action is supported, matching the existing corrected ground truth."
+ },
+ "mb-117": {
+  "verdict": "keep",
+  "why": "Turn 135 explicitly requests an email draft with a spoken recipient placeholder, subject, and note; all required email_draft arguments are grounded in the transcript, so the existing expected_actions are correct."
+ },
+ "qm-029": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "summarize",
+    "arguments": {
+     "key_points": [
+      "Industrial Designer and User Interface present a TV remote prototype with a locator beacon, scroll wheel for favourites, keypad, and programme/teletext buttons; unit production cost estimated at 15.8 Euros.",
+      "Marketing (Pedro) recommends silver/black colour scheme, positions the product at 35-50 Euros for a niche market, and proposes a lifetime normal-use guarantee.",
+      "Project Manager's spreadsheet analysis confirms the build cost stays under 20 Euros and now within the revised budget, remaining short of the original 12.50 Euro target.",
+      "The team evaluates the project positively on creativity and teamwork, with the meeting room feedback noting troublesome cables and uncomfortable headsets.",
+      "Planned schedule: complete final colour tweaks next week Monday and have the marketer confirm details before the demo video session."
+     ]
+    },
+    "evidence": {
+     "utterance": "(always-on pipeline output)",
+     "speaker": null,
+     "start_s": null
+    }
+   },
+   {
+    "type": "contact",
+    "arguments": {
+     "name": "Sofia Almeida",
+     "phone_number": "5551234"
+    },
+    "evidence": {
+     "utterance": "Before we go any further on the colour scheme, one quick thing: I need to reach the marketing vendor, so remind me tomorrow at 3pm to call Sofia Almeida at 5551234.",
+     "speaker": "Marketing",
+     "date_phrase": "tomorrow at 3pm",
+     "date_source": "spoken",
+     "time_source": "spoken"
+    }
+   },
+   {
+    "type": "reminder",
+    "arguments": {
+     "message": "call Sofia Almeida at 5551234",
+     "due_datetime": "2024-06-26T15:00:00"
+    },
+    "optional_args": [
+     "title"
+    ],
+    "evidence": {
+     "utterance": "Before we go any further on the colour scheme, one quick thing: I need to reach the marketing vendor, so remind me tomorrow at 3pm to call Sofia Almeida at 5551234.",
+     "speaker": "Marketing",
+     "date_phrase": "tomorrow at 3pm",
+     "date_source": "spoken",
+     "time_source": "spoken"
+    }
+   }
+  ],
+  "why": "Turn 120 explicitly requests a reminder ('remind me tomorrow at 3pm to call Sofia Almeida at 5551234'), which supports both a contact action and a reminder action with a spoken due_datetime (2024-06-26T15:00:00) and message; only the title was unspoken so it's marked optional."
+ },
+ "qm-064": {
+  "verdict": "keep",
+  "why": "Turn 108 is a genuine request to call/contact Real Reaction with a spoken phone number, and turn 345 is a genuine request to share the market research summary; both are planted requests (not injected per instructions) and match the given ground truth, so the reminder invented by the verifier is wrong and the existing contact/share/summarize set is correct."
+ },
+ "qm-066": {
+  "verdict": "keep",
+  "why": "The Project Manager explicitly requests 'let's put the next universal remote control review on the calendar for tomorrow at 3pm in the meeting room', matching the existing calendar_event action; the verifier's email_draft is malformed (missing required extra_email) and not supported by any request in the transcript, so it should not be added."
+ },
+ "qm-067": {
+  "verdict": "keep",
+  "why": "Julie Morgan asks Kirsty Williams directly to call her about the HEFCW allocation figures at 3pm, which is best captured by the contact action naming Kirsty; no genuine reminder or call-type action is supported since the schema has no call type and the reminder invented by the verifier misattributes the action to Julie rather than the addressed party."
+ },
+ "qm-069": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "summarize",
+    "arguments": {
+     "key_points": [
+      "Remote control must be for TV only, with teletext removed, and target users below forty, specifically ages sixteen to forty.",
+      "Product needs a corporate identity with logo, colours, and screen on top, plus microphone for speech recognition.",
+      "Functions agreed include sound (treble, bass, mono/stereo, pitch), image (brightness, colour/contrast), channel programming, autoseek, swap channels, and advanced options in LCD menu with separate menu/back/confirm buttons.",
+      "Team roles confirmed: Industrial Designer handles layout/form, User Interface handles menu design, Project Manager documents minutes; work continues after thirty-minute lunch break."
+     ]
+    },
+    "evidence": {
+     "utterance": "(always-on pipeline output)",
+     "speaker": null,
+     "start_s": null
+    }
+   },
+   {
+    "type": "alarm_timer",
+    "arguments": {
+     "hour": 14,
+     "minute": 0,
+     "datetime": "2024-04-15T14:00:00",
+     "label": "start work session"
+    },
+    "optional_args": [
+     "datetime",
+     "label"
+    ],
+    "evidence": {
+     "utterance": "Let's set an alarm for 2pm to remind us to start the thirty-minute work session after lunch.",
+     "speaker": "Project Manager",
+     "date_phrase": null,
+     "date_source": "inferred (2pm has already passed relative to 15:00 recording start, so applies to next day's session)",
+     "time_source": "spoken '2pm'"
+    }
+   }
+  ],
+  "why": "The alarm request is real (turn 850) but the verifier's datetime was malformed ('2024-04-14', missing time) and its label paraphrase diverged from the expected wording; corrected datetime to full ISO format and marked label/datetime as optional since neither the exact label text nor the date was explicitly spoken (only the time '2pm' was stated)."
+ },
+ "qm-070": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "summarize",
+    "arguments": {
+     "key_points": [
+      "Ralf and Tilman will work with David through tonight and tomorrow to get the parser interface working by trying lattice thinning and thickening approaches.",
+      "The quarterly SmartKom planning meeting is scheduled for Thursday at eleven in the morning instead of 1-2 pm on Tuesday.",
+      "A volunteer from the recognizer-to-parser group needs to sit with Tilman while he converts the German generation grammar to English.",
+      "Grad D's new parser release will add finite-state transducer syntactic analysis and segmentation, but must be fast and robust enough for speech recognition lattices."
+     ]
+    },
+    "evidence": {
+     "utterance": "(always-on pipeline output)",
+     "speaker": null,
+     "start_s": null
+    }
+   },
+   {
+    "type": "share",
+    "arguments": {
+     "text": "SmartKom action plan discussion notes"
+    },
+    "optional_args": [
+     "subject"
+    ],
+    "evidence": {
+     "utterance": "Could you share the SmartKom action plan discussion notes with the group, please?",
+     "speaker": "Grad B",
+     "date_phrase": null,
+     "date_source": null,
+     "time_source": null
+    }
+   }
+  ],
+  "why": "The share request at turn 300 is a genuine spoken request ('Could you share the SmartKom action plan discussion notes with the group, please?'), so it stays, but no subject was ever spoken aloud so subject must be optional_args; the verifier's invented calendar_event (a fabricated meeting date/time not present in the transcript window) is correctly excluded."
+ },
+ "qm-097": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "summarize",
+    "arguments": {
+     "key_points": [
+      "The team plans to reorganize files and directories after the next level zero backup and will have Dave do a level zero when ready.",
+      "The IBM transcription work sent a new beep-plus-spoken-digit format to improve alignment; no transcription cost decision for digits was finalized.",
+      "Transcribers are targeting 20 hours of Meeting Recorder corpus for the DARPA demo, hiring additional people and using visual waveform inspection of pre-segmented channels.",
+      "The SmartKom wizard-of-oz dialogues will be saved for all far-field channels but kept separate from the ICSI meeting corpus due to different transcription conventions."
+     ]
+    },
+    "evidence": {
+     "utterance": "(always-on pipeline output)",
+     "speaker": null,
+     "start_s": null
+    }
+   },
+   {
+    "type": "email_draft",
+    "arguments": {
+     "extra_email": "liz@icsi.berkeley.edu",
+     "extra_subject": "digits forced alignment"
+    },
+    "optional_args": [
+     "extra_text"
+    ],
+    "evidence": {
+     "utterance": "Before we move on, please share the digits forced-alignment plan with Liz and Andreas by email at liz@icsi.berkeley.edu and copy me, subject 'digits forced alignment'.",
+     "speaker": "Professor D",
+     "date_phrase": null,
+     "date_source": null,
+     "time_source": null
+    }
+   }
+  ],
+  "why": "Turn 169 explicitly requests an email be sent (not a generic share) with a spoken email address and subject, so the action type should be email_draft with extra_email/extra_subject from speech; the message body (extra_text) was never dictated so it is optional, and the previously listed 'share' action is incorrect for this email-specific request."
+ },
+ "qm-098": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "summarize",
+    "arguments": {
+     "key_points": [
+      "The team estimated external commercial transcription at $28–$32/hour, roughly $300/hour of meeting audio, so hiring linguistics grad students at about $6–$10/hour is far cheaper; transcription runs about 10x real time (30x was Dan's rough manual attempt).",
+      "Jane will lead and coordinate student transcribers as a post-pass, and the plan is to test perfect (oracle) segmentation versus typing words from scratch on a new segment of the meeting, which Adam will generate.",
+      "Transcriber (the French Tcl/Tk academic tool) works well but its user interface only allows two overlapping speakers; the saved format and Adam's Perl scripts handle any number, and a pre-lay/delay feature may be worth adding.",
+      "Jim will build the eight-cable junction box with LEDs and a cabinet, the team will keep the PZMs permanently on the table, and they will use a borrowed laptop with the ICSI wireless LAN (with ACIRI permission) to monitor the VU meters.",
+      "The team will consolidate project documentation on a website, and a Corpus of Spoken American English (CSAE) released via the LDC will be requested by Eric for possible far-field ASR data."
+     ]
+    },
+    "evidence": {
+     "utterance": "(always-on pipeline output)",
+     "speaker": null,
+     "start_s": null
+    }
+   },
+   {
+    "type": "reminder",
+    "arguments": {
+     "title": "Call Morgan about transcription budget",
+     "message": "Call Morgan about the transcription budget.",
+     "due_datetime": "2024-04-30T15:00:00"
+    },
+    "optional_args": [
+     "title"
+    ],
+    "evidence": {
+     "utterance": "Actually, before I forget — Eric, I meant to ask you to call Morgan tomorrow at 3pm about the transcription budget.",
+     "speaker": "Postdoc E",
+     "date_phrase": "tomorrow at 3pm",
+     "date_source": "relative:tomorrow",
+     "time_source": "spoken:3pm"
+    }
+   }
+  ],
+  "why": "Turn 614 is a planted request to call Morgan tomorrow at 3pm about the transcription budget, which maps to a reminder action (title inferred/optional, message and due_datetime derivable from speech) rather than a bare contact action; the summarize action's key_points are unchanged and verbatim correct."
+ },
+ "ami-037": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "summarize",
+    "arguments": {
+     "key_points": [
+      "The team agreed to restate and rebuild the project's raw text pipeline so each meeting produces an ordered words-only file, with Jasmine needing the words and Andrea extracting durations and words via a two-line code change.",
+      "The highest level of data merging must stay within a single ICSI meeting series, and the team will pick one series (the series with just one meeting) for the project.",
+      "A group directory/web space will be requested from support, and the team will use the beefy scratch space with gigabytes of room as a fallback.",
+      "Elaine will build a Java hash-table frequency dictionary from the raw text, and Dave asked for the serialized dictionary output; a prototype demonstration or initial primitive working thing is targeted for next week."
+     ]
+    },
+    "evidence": {
+     "utterance": "(always-on pipeline output)",
+     "speaker": null,
+     "start_s": null
+    }
+   },
+   {
+    "type": "email_draft",
+    "arguments": {
+     "extra_email": "steve.carter@ed.ac.uk",
+     "extra_subject": "Group directory and web space request",
+     "extra_text": "Could we please get a shared read-write directory on the beefy scratch space for our code and data? We would like it in time for next Wednesday's meeting."
+    },
+    "optional_args": [
+     "extra_text"
+    ],
+    "evidence": {
+     "utterance": "Jasmine, before we get into the extraction, could you please draft an email to Steve at steve.carter@ed.ac.uk about the group web space, with subject 'Group directory and web space request' and a short body asking whether we can get a shared read-write directory on the beefy scratch space for our code and data, and mentioning that we would like it in time for next Wednesday's meeting.",
+     "speaker": "EN2001a_B",
+     "date_phrase": "next Wednesday's meeting",
+     "date_source": "spoken",
+     "time_source": null
+    }
+   }
+  ],
+  "why": "The requester dictates the email address and subject verbatim but only paraphrases the intended body content ('a short body asking whether...'), never dictating exact wording, so extra_text must be marked optional rather than penalized for exact phrasing mismatch; the email_draft action itself is clearly requested and should be kept."
+ },
+ "mb-052": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "summarize",
+    "arguments": {
+     "key_points": [
+      "The Human Services, Equitable Development, and Renters Rights Committee forwarded Resolution 31862, which would delay consideration of Mayor Durkan's nomination of Jason Johnson as Human Services Department director until a formal search is completed.",
+      "Resolution 31862 proposed convening a search committee of HSD stakeholders to define qualifications and recommend two finalists, with abstentions from Councilmembers Harrell and Herbold in committee.",
+      "Public comment included a petition signed by 130 members of PROTEC17 and letters from the Human Services Change Team, Seattle Silence Breakers, Seattle Human Services Coalition (182 agencies), and Transit Riders Union.",
+      "The Select Committee on Homelessness, chaired by Councilmember Sawant, is scheduled for March 12th at 2 p.m. to address shelter closures and the SHARE/WHEEL contract issue.",
+      "The council voted 3 in favor and 5 opposed, so Resolution 31862 failed; no signature was required and appointments items two through five remained on the agenda."
+     ]
+    },
+    "evidence": {
+     "utterance": "(always-on pipeline output)",
+     "speaker": null,
+     "start_s": null
+    }
+   },
+   {
+    "type": "calendar_event",
+    "arguments": {
+     "title": "Select Committee on Homelessness meeting",
+     "begin_time": "2019-03-12T14:00:00",
+     "end_time": "2019-03-12T15:30:00",
+     "location": "Council Chambers"
+    },
+    "evidence": {
+     "utterance": "Before we go further, I want to add the Select Committee on Homelessness meeting to my calendar for March 12th at 2pm in Council Chambers, lasting until 3:30pm.",
+     "speaker": "Speaker",
+     "date_phrase": "March 12th",
+     "date_source": "explicit",
+     "time_source": "explicit"
+    }
+   },
+   {
+    "type": "share",
+    "arguments": {
+     "text": "The council vote on Resolution 31862 failed three to five, and we will keep fighting for an inclusive search."
+    },
+    "optional_args": [
+     "subject"
+    ],
+    "evidence": {
+     "utterance": "Please share with the Seattle Human Services Coalition the message that the council vote on Resolution 31862 failed three to five and that we will keep fighting for an inclusive search.",
+     "speaker": "Speaker",
+     "date_phrase": null,
+     "date_source": null,
+     "time_source": null
+    }
+   }
+  ],
+  "why": "Turns 23 and 73 are explicit spoken requests (add to calendar / please share) with all required arguments stated aloud; per instructions these must be scored on their words, not dropped for seeming out of place, but the calendar title should match the spoken phrase 'Select Committee on Homelessness meeting' and the share action's subject was never spoken so it must be marked optional."
+ },
+ "audio-003": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "alarm_timer",
+    "arguments": {
+     "hour": 9,
+     "minute": 0,
+     "datetime": "2017-05-21T09:00:00"
+    },
+    "evidence": {
+     "utterance": "set alarm at nine am on next sunday",
+     "speaker": null,
+     "date_phrase": "next sunday",
+     "date_source": "spoken",
+     "time_source": "spoken"
+    }
+   }
+  ],
+  "why": "The transport query 'when is the next train to glasgow from aberdeen' is a question, not a request, so the maps action must be dropped per the explicit rule; and 'next sunday' from Monday 2017-05-08 resolves to the following calendar week's Sunday (2017-05-21), not 2017-05-09 as originally listed."
+ },
+ "audio-010": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "share",
+    "arguments": {
+     "text": "post to facebook i'm hungry",
+     "subject": "facebook"
+    },
+    "optional_args": [
+     "subject"
+    ],
+    "evidence": {
+     "utterance": "post to facebook i'm hungry",
+     "speaker": null,
+     "date_phrase": null,
+     "date_source": null,
+     "time_source": null
+    }
+   },
+   {
+    "type": "email_draft",
+    "arguments": {
+     "extra_email": "regional.vp@example.com",
+     "extra_subject": "About regional vp",
+     "extra_text": "email form for regional vp"
+    },
+    "optional_args": [
+     "extra_email",
+     "extra_subject"
+    ],
+    "evidence": {
+     "utterance": "email form for regional vp",
+     "speaker": null,
+     "date_phrase": null,
+     "date_source": null,
+     "time_source": null
+    }
+   },
+   {
+    "type": "share",
+    "arguments": {
+     "text": "please tweet on dell service for delay services",
+     "subject": "tweet"
+    },
+    "optional_args": [
+     "subject"
+    ],
+    "evidence": {
+     "utterance": "please tweet on dell service for delay services",
+     "speaker": null,
+     "date_phrase": null,
+     "date_source": null,
+     "time_source": null
+    }
+   }
+  ],
+  "why": "The core actions (facebook post, email draft, tweet) are correctly requested, but subject fields and the email address are synthesized labels never spoken aloud, so they must be marked optional_args per rule 3 while the spoken utterance text remains required."
+ },
+ "audio-011": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "alarm_timer",
+    "arguments": {
+     "hour": 7,
+     "minute": 0,
+     "datetime": "2019-01-10T07:00:00"
+    },
+    "evidence": {
+     "utterance": "set wake up thursday seven am",
+     "speaker": null,
+     "date_phrase": "thursday",
+     "date_source": "derived: nearest upcoming Thursday after Monday 2019-01-07 anchor is 2019-01-10",
+     "time_source": "spoken: seven am"
+    }
+   },
+   {
+    "type": "alarm_timer",
+    "arguments": {
+     "hour": 6,
+     "minute": 0,
+     "datetime": "2019-01-08T06:00:00"
+    },
+    "evidence": {
+     "utterance": "add an alarm for tomorrow morning at six am",
+     "speaker": null,
+     "date_phrase": "tomorrow",
+     "date_source": "derived: anchor 2019-01-07 + 1 day = 2019-01-08",
+     "time_source": "spoken: six am"
+    }
+   },
+   {
+    "type": "alarm_timer",
+    "arguments": {
+     "hour": 18,
+     "minute": 30,
+     "datetime": "2019-01-07T18:30:00"
+    },
+    "evidence": {
+     "utterance": "wake me up in thirty minutes",
+     "speaker": null,
+     "date_phrase": "in thirty minutes",
+     "date_source": "derived: anchor 2019-01-07T18:00:00 + 30 minutes",
+     "time_source": "spoken: thirty minutes"
+    }
+   }
+  ],
+  "why": "The first alarm's date was miscomputed: 'Thursday' spoken on Monday 2019-01-07 resolves to the nearest upcoming Thursday, 2019-01-10, not 2019-01-08 (which is a Tuesday); the other two alarms (tomorrow 6am, and in 30 minutes) were already correctly computed and are kept unchanged."
+ },
+ "audio-012": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "alarm_timer",
+    "arguments": {
+     "hour": 7,
+     "minute": 0,
+     "datetime": "2004-11-11T07:00:00"
+    },
+    "evidence": {
+     "utterance": "set wake up thursday seven am",
+     "speaker": null,
+     "date_phrase": "thursday",
+     "date_source": "spoken",
+     "time_source": "spoken"
+    }
+   },
+   {
+    "type": "calendar_event",
+    "arguments": {
+     "title": "Medicine",
+     "begin_time": "2004-11-10T09:00:00",
+     "end_time": "2004-11-10T10:00:00"
+    },
+    "optional_args": [
+     "end_time"
+    ],
+    "evidence": {
+     "utterance": "remind me to take my medicine at nine am",
+     "speaker": null,
+     "date_phrase": null,
+     "date_source": "derived (next occurrence of 9am after anchor)",
+     "time_source": "spoken"
+    }
+   }
+  ],
+  "why": "The alarm utterance says 'thursday' but the recording anchor is Tuesday 2004-11-09, so the correct next Thursday is 2004-11-11, not 2004-11-10 as originally listed; also the calendar_event's end_time was never spoken (only 'at nine am' given) so it must be marked optional per the unspoken-argument rule."
+ },
+ "audio-016": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "share",
+    "arguments": {
+     "text": "twitter to destination xl that they run out of sizes too fast",
+     "subject": "twitter"
+    },
+    "evidence": {
+     "utterance": "twitter to destination xl that they run out of sizes too fast",
+     "speaker": null,
+     "date_phrase": null,
+     "date_source": null,
+     "time_source": null
+    }
+   },
+   {
+    "type": "calendar_event",
+    "arguments": {
+     "title": "Dentist Appointment",
+     "begin_time": "2004-10-15T15:00:00",
+     "end_time": "2004-10-15T16:00:00"
+    },
+    "optional_args": [
+     "end_time"
+    ],
+    "evidence": {
+     "utterance": "on friday please put dentist appointment at three",
+     "speaker": null,
+     "date_phrase": "on friday",
+     "date_source": "bare weekday = nearest upcoming Friday after anchor Monday 2004-10-11 -> 2004-10-15",
+     "time_source": "spoken 'at three' interpreted as 15:00 (afternoon, typical appointment time)"
+    }
+   }
+  ],
+  "why": "The dentist appointment time '3' was actually spoken, so begin_time must be 15:00 not the unspoken 09:00 default; end_time is not spoken so it is marked optional while the share action's text/subject are correctly derived from the verbatim utterance."
+ },
+ "audio-018": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "alarm_timer",
+    "arguments": {
+     "hour": 6,
+     "minute": 0,
+     "datetime": "2005-02-09T06:00:00"
+    },
+    "evidence": {
+     "utterance": "add an alarm for tomorrow morning at six am",
+     "speaker": null,
+     "date_phrase": "tomorrow morning",
+     "date_source": "spoken",
+     "time_source": "spoken"
+    }
+   },
+   {
+    "type": "alarm_timer",
+    "arguments": {
+     "hour": 8,
+     "minute": 0,
+     "datetime": "2005-02-19T08:00:00"
+    },
+    "evidence": {
+     "utterance": "please ring the wake up alarm at eight am next saturday",
+     "speaker": null,
+     "date_phrase": "next saturday",
+     "date_source": "spoken",
+     "time_source": "spoken"
+    }
+   },
+   {
+    "type": "email_draft",
+    "arguments": {
+     "extra_email": "jerry@example.com",
+     "extra_subject": "About jerry",
+     "extra_text": "send an email to jerry ask what time will he be home tonight"
+    },
+    "optional_args": [
+     "extra_email",
+     "extra_subject"
+    ],
+    "evidence": {
+     "utterance": "send an email to jerry ask what time will he be home tonight",
+     "speaker": null,
+     "date_phrase": "tonight",
+     "date_source": "spoken",
+     "time_source": null
+    }
+   }
+  ],
+  "why": "The second alarm's spoken phrase is 'next saturday' said on Tuesday 2005-02-08, which per the date-resolution rule (following calendar week) resolves to 2005-02-19, not 2005-02-09 as originally listed; also the email's extra_email and extra_subject were never spoken and must be marked optional."
+ },
+ "audio-022": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "reminder",
+    "arguments": {
+     "title": "Meeting",
+     "message": "Reminder: you have a 9am meeting on Wednesday",
+     "due_datetime": "2021-01-27T09:00:00"
+    },
+    "optional_args": [
+     "message"
+    ],
+    "evidence": {
+     "utterance": "i have a nine am meeting on wednesday send me a reminder",
+     "speaker": null,
+     "date_phrase": "wednesday, nine am",
+     "date_source": "spoken",
+     "time_source": "spoken"
+    }
+   },
+   {
+    "type": "share",
+    "arguments": {
+     "text": "please tweet on dell service for delay services",
+     "subject": "tweet"
+    },
+    "optional_args": [
+     "subject"
+    ],
+    "evidence": {
+     "utterance": "please tweet on dell service for delay services",
+     "speaker": null,
+     "date_phrase": null,
+     "date_source": null,
+     "time_source": null
+    }
+   }
+  ],
+  "why": "The first utterance explicitly asks for a reminder about an already-existing 9am Wednesday meeting, not creation of a new calendar event, so the action type must be 'reminder' with due_datetime derived from the spoken time; the message text wasn't dictated so it's optional. The share action's 'subject' (\"tweet\") was never spoken and must be marked optional."
+ },
+ "audio-024": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "calendar_event",
+    "arguments": {
+     "title": "Church Services",
+     "begin_time": "2019-02-03T11:00:00",
+     "end_time": "2019-02-03T12:00:00"
+    },
+    "optional_args": [
+     "end_time"
+    ],
+    "evidence": {
+     "utterance": "i would need to be notified of church services on sundays at eleven am",
+     "speaker": null,
+     "date_phrase": "sundays at eleven am",
+     "date_source": "anchor-derived (next Sunday after 2019-01-28)",
+     "time_source": "spoken (11am)"
+    }
+   },
+   {
+    "type": "calendar_event",
+    "arguments": {
+     "title": "Church Services",
+     "begin_time": "2019-02-03T11:00:00",
+     "end_time": "2019-02-03T12:00:00"
+    },
+    "optional_args": [
+     "end_time"
+    ],
+    "evidence": {
+     "utterance": "i would need to be notified of church services on sundays at eleven am",
+     "speaker": null,
+     "date_phrase": "sundays at eleven am",
+     "date_source": "anchor-derived (next Sunday after 2019-01-28)",
+     "time_source": "spoken (11am)"
+    }
+   }
+  ],
+  "why": "Recording anchor is Monday 2019-01-28, so 'Sundays at eleven am' resolves to the nearest upcoming Sunday 2019-02-03, not 2019-01-29 (a Tuesday) as previously listed; end_time is an unspoken default duration so it is marked optional."
+ },
+ "audio-027": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "share",
+    "arguments": {
+     "text": "post this to my facebook lol",
+     "subject": "facebook"
+    },
+    "evidence": {
+     "utterance": "post this to my facebook lol",
+     "speaker": null,
+     "date_phrase": null,
+     "date_source": null,
+     "time_source": null
+    }
+   },
+   {
+    "type": "email_draft",
+    "arguments": {
+     "extra_email": "grandma@example.com",
+     "extra_subject": "About grandma",
+     "extra_text": "send an email to grandma saying we are dropping by on saturday see you then"
+    },
+    "optional_args": [
+     "extra_email",
+     "extra_subject"
+    ],
+    "evidence": {
+     "utterance": "send an email to grandma saying we are dropping by on saturday see you then",
+     "speaker": null,
+     "date_phrase": "saturday",
+     "date_source": "spoken",
+     "time_source": null
+    }
+   }
+  ],
+  "why": "The share action's text is derived from the spoken utterance itself (standard convention) and subject 'facebook' was spoken, so it stays required; but the email_draft's extra_email address and extra_subject line were never spoken (only 'grandma' and the message content were dictated), so those two arguments must be marked optional_args while extra_text (the dictated message) remains required."
+ },
+ "audio-030": {
+  "verdict": "fix",
+  "expected_actions": [
+   {
+    "type": "calendar_event",
+    "arguments": {
+     "title": "Meeting with Mona",
+     "begin_time": "2017-03-14T09:00:00",
+     "end_time": "2017-03-14T10:00:00"
+    },
+    "optional_args": [
+     "begin_time",
+     "end_time"
+    ],
+    "evidence": {
+     "utterance": "set a meeting event reminder with mona on tuesday",
+     "speaker": null,
+     "date_phrase": "tuesday",
+     "date_source": "spoken",
+     "time_source": "default_convention"
+    }
+   },
+   {
+    "type": "email_draft",
+    "arguments": {
+     "extra_email": "jane@example.com",
+     "extra_subject": "About jane",
+     "extra_text": "help is to be sent only to jane"
+    },
+    "optional_args": [
+     "extra_email",
+     "extra_subject"
+    ],
+    "evidence": {
+     "utterance": "help is to be sent only to jane",
+     "speaker": null,
+     "date_phrase": null,
+     "date_source": null,
+     "time_source": null
+    }
+   },
+   {
+    "type": "share",
+    "arguments": {
+     "text": "send a complaint tweet",
+     "subject": "tweet"
+    },
+    "optional_args": [
+     "subject"
+    ],
+    "evidence": {
+     "utterance": "send a complaint tweet",
+     "speaker": null,
+     "date_phrase": null,
+     "date_source": null,
+     "time_source": null
+    }
+   }
+  ],
+  "why": "Calendar title should include 'with Mona' as spoken, and the begin/end time are unspoken so use default convention and should be marked optional; the email subject and address were never spoken (invented) so must be optional, while the dictated text stays required; the tweet subject was never spoken so it must be optional while the spoken content remains required."
+ }
+}

@@ -1,0 +1,50 @@
+[slices] tag=scored want=33 cases (ids: bench/gallery/selected_cases.txt)
+[slices] maxTokens=4000 - sys=813 - reserve=512 -> input budget 2675 tok
+[slices] per-case timeout 420s, slice deadline 1020s, max 6 cases/slice
+[slices] slice 1: 0/33 captured
+[slices] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase3 1790526816 50320 (parity + single 180min stream, exemption noted)), 0s
+[slices] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase3 1790526816 50320 (parity + single 180min stream, exemption noted)), 20s
+[slices] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase3 1790526816 50320 (parity + single 180min stream, exemption noted)), 40s
+[slices] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase3 1790526816 50320 (parity + single 180min stream, exemption noted)), 60s
+[slices] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase3 1790526816 50320 (parity + single 180min stream, exemption noted)), 80s
+[slices] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase3 1790526816 50320 (parity + single 180min stream, exemption noted)), 100s
+[slices] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase3 1790526816 50320 (parity + single 180min stream, exemption noted)), 120s
+[slices] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase3 1790526816 50320 (parity + single 180min stream, exemption noted)), 140s
+[slices] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase3 1790526816 50320 (parity + single 180min stream, exemption noted)), 160s
+[slices] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase3 1790526816 50320 (parity + single 180min stream, exemption noted)), 180s
+[slices] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase3 1790526816 50320 (parity + single 180min stream, exemption noted)), 200s
+[slices] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase3 1790526816 50320 (parity + single 180min stream, exemption noted)), 220s
+[slices] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase3 1790526816 50320 (parity + single 180min stream, exemption noted)), 240s
+[slices] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase3 1790526816 50320 (parity + single 180min stream, exemption noted)), 260s
+[slices] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase3 1790526816 50320 (parity + single 180min stream, exemption noted)), 280s
+[slices] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase3 1790526816 50320 (parity + single 180min stream, exemption noted)), 300s
+[slices] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase3 1790526816 50320 (parity + single 180min stream, exemption noted)), 320s
+[slices] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase3 1790526816 50320 (parity + single 180min stream, exemption noted)), 340s
+[slices] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase3 1790526816 50320 (parity + single 180min stream, exemption noted)), 360s
+[slices] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase3 1790526816 50320 (parity + single 180min stream, exemption noted)), 380s
+[slices] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase3 1790526816 50320 (parity + single 180min stream, exemption noted)), 400s
+[slices] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase3 1790526816 50320 (parity + single 180min stream, exemption noted)), 420s
+[slices] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase3 1790526816 50320 (parity + single 180min stream, exemption noted)), 440s
+[slices] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase3 1790526816 50320 (parity + single 180min stream, exemption noted)), 460s
+[slices] waiting for lock (owner: KokoroAudioSet conv_005_c 1790527513 62385), 480s
+[slices] waiting for lock (owner: KokoroAudioSet conv_005_c 1790527513 62385), 500s
+[slices] waiting for lock (owner: KokoroAudioSet conv_005_c 1790527513 62385), 520s
+[slices] waiting for lock (owner: KokoroAudioSet conv_005_c 1790527513 62385), 540s
+[slices] waiting for lock (owner: KokoroAudioSet conv_005_c 1790527513 62385), 560s
+[slices] waiting for lock (owner: KokoroAudioSet conv_005_c 1790527513 62385), 580s
+[slices] 09:47:13 slice 1 starting; device:   AC powered: false   level: 78   temperature: 431 calendar_pkgs:2 ap:46.0C   mCharging=false
+[slices] AP 46.0C above the 45C SDHMS kill-band guard; cooling (0s)
+[slices] thermal guard OK: AP 40.7C
+[gallery] screen_off_timeout was 1800000
+[gallery] svc power stayon true
+[gallery] screen_off_timeout -> 1800000
+[gallery] now: stayon=7 timeout=1800000
+[gallery] keyguard: User "Zeeshan Haque" (id=0, flags=0xc13) (current): trusted=0, trustManaged=1, deviceLocked=0, strongAuthRequired=0x0
+[slices] FOCUS: not Gallery -   mCurrentFocus=Window{49ffe60 u0 com.sec.android.app.launcher/com.sec.android.app.launcher.activities.LauncherActivity}
+[slices] re-foregrounding Gallery
+[slices] device Max tokens = unknown (run budget needs >= 4000)
+[gallery] device adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp
+[gallery] 33 cases from bench/actions/cases.jsonl
+[gallery] 33 frozen prompt(s) from bench/gallery/selected_prompts.jsonl
+[gallery] health battery 78% 43.1C thermal=0 skin=38.9C ap=44.1C
+[gallery] enabling send-email skill

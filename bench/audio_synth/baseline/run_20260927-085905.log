@@ -1,0 +1,69 @@
+device adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp battery=436 tenths-C thermal_status=0 (advisory only: accuracy run)
+staged conv_005_a (present, 11021230 bytes)
+staged conv_005_b (present, 12974474 bytes)
+staged conv_005_c (present, 11420780 bytes)
+=== conv_005_a ===
+staged conv_005_a (present, 11021230 bytes)
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+attempt 1: force_stopped wall 60s battery=440 soc=55.9 thermal=0 cpus=-
+retrying conv_005_a after a killed attempt
+staged conv_005_a (present, 11021230 bytes)
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+attempt 2: force_stopped wall 65s battery=441 soc=57.7 thermal=0 cpus=-
+conv_005_a FAILED (see /Users/zeeshanhaque/Projects/ai-tools/personal-assistant/bench/audio_synth/baseline/runs/20260927-090026/status.tsv)
+=== conv_005_b ===
+staged conv_005_b (present, 12974474 bytes)
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+attempt 1: ok wall 116s battery=440 soc=53.2 thermal=0 cpus=0-7
+=== conv_005_c ===
+staged conv_005_c (present, 11420780 bytes)
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+attempt 1: force_stopped wall 39s battery=440 soc=45.9 thermal=0 cpus=-
+retrying conv_005_c after a killed attempt
+staged conv_005_c (present, 11420780 bytes)
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe

@@ -1,0 +1,9 @@
+model=/data/user/0/app.amarnote/files/models/llm/MiniCPM5-2B_int4.litertlm exists=true bytes=1553670064
+backend=cpu maxNumTokens=null maxOutputToken=256
+initMs=6902 backend=CPU tools=false
+running 1 of 10 snippets
+snippet cal-1 start (1/1)
+snippet cal-1 done in 53600ms: calls=1 decode=7.145749399988087 tok/s
+prefill target=1000 actual=2163 tok 24.35327927023525 tok/s ttft=88959ms
+prefill target=4000 FAILED: com.google.ai.edge.litertlm.LiteRtLmJniException: Failed to call nativeSendMessage: INVALID_ARGUMENT: Input token ids are too long. Exceeding the maximum number of tokens allowed: 5601 >= 4096
+PEAK_RSS_KB=2717476

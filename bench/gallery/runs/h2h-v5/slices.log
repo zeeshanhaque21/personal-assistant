@@ -1,0 +1,21 @@
+[slices] 11:21:25 slice 1 starting; device:   AC powered: false   level: 78   temperature: 431 calendar_pkgs:2 ap:30.0C   mCharging=false
+[slices] thermal guard OK: AP 30.0C
+[gallery] screen_off_timeout was 1800000
+[gallery] svc power stayon true
+[gallery] screen_off_timeout -> 1800000
+[gallery] now: stayon=7 timeout=1800000
+[gallery] keyguard: User "Zeeshan Haque" (id=0, flags=0xc13) (current): trusted=0, trustManaged=1, deviceLocked=0, strongAuthRequired=0x0
+== device adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp 2026-09-27 {'battery_pct': 78, 'battery_temp_c': 43.1, 'thermal_status': 0, 'skin_c': 27.8, 'ap_c': 30.0, 'ac_powered': False}
+== tapping settings @ 606,113 ('Model settings''')
+[gallery] device adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp
+[gallery] 32 cases from bench/actions/cases.jsonl
+[gallery] 32 frozen prompt(s) from bench/gallery/selected_prompts.jsonl
+[gallery] health battery 78% 43.1C thermal=0 skin=29.6C ap=37.9C
+[gallery] enabling send-email skill
+[gallery] skills sheet not open after tap attempt 1; retrying
+[gallery] skills sheet not open after tap attempt 2; retrying
+[gallery] FAILED: no node with contentDescription 'Toggle send-email' after 10 scroll(s); Toggle nodes seen: ['Toggle calculate-hash', 'Toggle create-calendar-event', 'Toggle interactive-map', 'Toggle kitchen-adventure']
+[gallery] WARNING: send-email could NOT be enabled - email_draft cases are not head-to-head
+[gallery] [1/32] ami-002 battery 78% 43.1C thermal=0 skin=28.9C ap=32.7C
+[gallery]     -> 1 intent(s), 381.5s, stalled, trunc=False
+[gallery] [2/32] ami-003 battery 78% 43.1C thermal=0 skin=27.4C ap=29.6C

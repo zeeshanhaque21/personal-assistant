@@ -1,0 +1,6 @@
+{
+ "n_cases": 33,
+ "gallery_version": "1.0.19",
+ "model": "Gemma-4-E4B-it",
+ "context_budget_tokens": 2675
+}

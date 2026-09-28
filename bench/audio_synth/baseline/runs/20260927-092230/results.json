@@ -1,0 +1,43 @@
+{
+ "runs": [
+  {
+   "id": "conv_005_a",
+   "hyp": "/Users/zeeshanhaque/Projects/ai-tools/personal-assistant/bench/audio_synth/baseline/runs/20260927-092230/conv_005_a.transcript.json",
+   "duration_s": 344.412,
+   "num_speakers": 2,
+   "ref_words": 1037,
+   "hyp_words": 936,
+   "wer": 0.2392,
+   "sub": 39,
+   "del": 155,
+   "ins": 54,
+   "cpwer": {
+    "cpwer": 0.2469,
+    "errors": 256,
+    "ref_words": 1037,
+    "mapping": {
+     "0": "0",
+     "1": "1"
+    },
+    "ref_speakers": 2,
+    "hyp_speakers": 2
+   },
+   "der": {
+    "hyp_speakers": 2,
+    "ref_speakers": 2,
+    "collar_0.0": {
+     "der": 0.1337,
+     "miss": 0.0473,
+     "false_alarm": 0.0858,
+     "confusion": 0.0006
+    },
+    "collar_0.25": {
+     "der": 0.0798,
+     "miss": 0.0396,
+     "false_alarm": 0.0402,
+     "confusion": 0.0001
+    }
+   }
+  }
+ ]
+}

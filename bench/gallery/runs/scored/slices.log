@@ -1,0 +1,16 @@
+[slices] 09:47:13 slice 1 starting; device:   AC powered: false   level: 78   temperature: 431 calendar_pkgs:2 ap:46.0C   mCharging=false
+[slices] AP 46.0C above the 45C SDHMS kill-band guard; cooling (0s)
+[slices] thermal guard OK: AP 40.7C
+[gallery] screen_off_timeout was 1800000
+[gallery] svc power stayon true
+[gallery] screen_off_timeout -> 1800000
+[gallery] now: stayon=7 timeout=1800000
+[gallery] keyguard: User "Zeeshan Haque" (id=0, flags=0xc13) (current): trusted=0, trustManaged=1, deviceLocked=0, strongAuthRequired=0x0
+[slices] re-foregrounding Gallery
+== device adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp 2026-09-27 {'battery_pct': 78, 'battery_temp_c': 43.1, 'thermal_status': 0, 'skin_c': 38.3, 'ap_c': 40.6, 'ac_powered': False}
+!! no settings entry found on the chat screen
+[gallery] device adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp
+[gallery] 33 cases from bench/actions/cases.jsonl
+[gallery] 33 frozen prompt(s) from bench/gallery/selected_prompts.jsonl
+[gallery] health battery 78% 43.1C thermal=0 skin=38.9C ap=44.1C
+[gallery] enabling send-email skill

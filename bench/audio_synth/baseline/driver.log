@@ -1,0 +1,103 @@
+lock free at 07:07:29, taking it
+=== starting baseline at 07:07:29 ===
+device adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp battery=417 tenths-C thermal_status=0 (advisory only: accuracy run)
+/Users/zeeshanhaque/Projects/ai-tools/personal-assistant/bench/audio_synth/data/conv_005_a.wav: 1 file pushed, 0 skipped. 4.4 MB/s (11021230 bytes in 2.416s)
+staged conv_005_a ( 11M)
+/Users/zeeshanhaque/Projects/ai-tools/personal-assistant/bench/audio_synth/data/conv_005_b.wav: 1 file pushed, 0 skipped. 3.1 MB/s (12974474 bytes in 4.036s)
+staged conv_005_b ( 12M)
+/Users/zeeshanhaque/Projects/ai-tools/personal-assistant/bench/audio_synth/data/conv_005_c.wav: 1 file pushed, 0 skipped. 6.1 MB/s (11420780 bytes in 1.795s)
+staged conv_005_c ( 11M)
+=== conv_005_a ===
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe

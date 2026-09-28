@@ -1,0 +1,546 @@
+{
+ "file": "data/conv_005_c.wav",
+ "sample_rate": 16000,
+ "duration_s": 292.137,
+ "num_speakers": 4,
+ "source_mix": {
+  "ami": 38,
+  "llm": 24
+ },
+ "speakers": [
+  {
+   "id": 0,
+   "label": "Speaker 1",
+   "voice": "am_echo",
+   "f0_hz": 109.1,
+   "gender": "m",
+   "accent": "us"
+  },
+  {
+   "id": 1,
+   "label": "Speaker 2",
+   "voice": "am_fenrir",
+   "f0_hz": 133.3,
+   "gender": "m",
+   "accent": "us"
+  },
+  {
+   "id": 2,
+   "label": "Speaker 3",
+   "voice": "af_nicole",
+   "f0_hz": 165.5,
+   "gender": "f",
+   "accent": "us"
+  },
+  {
+   "id": 3,
+   "label": "Speaker 4",
+   "voice": "bf_alice",
+   "f0_hz": 216.2,
+   "gender": "f",
+   "accent": "gb"
+  }
+ ],
+ "segments": [
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 250,
+   "endMs": 3397,
+   "text": "I mean if you're ever, you know, late 'cause of that, it's not",
+   "src": "ami:EN2009c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 3802,
+   "endMs": 4858,
+   "text": "we'll find a way",
+   "src": "ami:EN2009c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 5394,
+   "endMs": 11286,
+   "text": "around it. And I've put you guys on Mondays at this time for my convenience, but it's not like it's important that",
+   "src": "ami:EN2009c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 11740,
+   "endMs": 23328,
+   "text": "Yeah. Well uh I was expecting to get, yeah, though and I did did make it in time. But it just just 'cause all the leaves and things. Um the the trains weren't stopping at the stations. So they decided",
+   "src": "ami:EN2009c:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 23655,
+   "endMs": 24909,
+   "text": "to put speed restrictions",
+   "src": "ami:EN2009c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 25209,
+   "endMs": 26604,
+   "text": "was so what'd they",
+   "src": "ami:EN2009c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 27065,
+   "endMs": 28633,
+   "text": "have to do, back up?",
+   "src": "ami:EN2009c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 29042,
+   "endMs": 38127,
+   "text": "uh I'm not sure. Um the and they're bussing people into station have particular problems on it 'cause it's on a 'cause it's on a hill or something. Um",
+   "src": "ami:EN2009c:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 38623,
+   "endMs": 39754,
+   "text": "so I had so I had",
+   "src": "ami:EN2009c:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 40260,
+   "endMs": 42599,
+   "text": "to bus people in from like stations either side",
+   "src": "ami:EN2009c:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 42985,
+   "endMs": 50528,
+   "text": ". Yes, yes. But yeah, at at least it was speed restrictions instead of like trains flying past into barriers and things. So",
+   "src": "ami:EN2009c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 50924,
+   "endMs": 52881,
+   "text": ", yeah. Go we're glad they'll look",
+   "src": "ami:EN2009c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 53336,
+   "endMs": 56606,
+   "text": "Uh I don't know. Do we wanna look at anything? It's not up yet",
+   "src": "ami:EN2009c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 57108,
+   "endMs": 59369,
+   "text": "fifty six percent completed",
+   "src": "ami:EN2009c:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 59726,
+   "endMs": 64992,
+   "text": ". Skip it. 'Cause I'm just doing a yeah, disk check or something.",
+   "src": "ami:EN2009c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 65533,
+   "endMs": 67185,
+   "text": "Oh I don't know what it's doing.",
+   "src": "ami:EN2009c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 67573,
+   "endMs": 69921,
+   "text": "Oops, that fell off. Doesn't like silk.",
+   "src": "ami:EN2009c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 70307,
+   "endMs": 73953,
+   "text": "And now we're gonna discover we've got no reason to meet, right",
+   "src": "ami:EN2009c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 74533,
+   "endMs": 76784,
+   "text": ". 'Cause everything's going swimmingly.",
+   "src": "ami:EN2009c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 77353,
+   "endMs": 79125,
+   "text": "Is everything going smooth?",
+   "src": "ami:EN2009c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 79522,
+   "endMs": 81195,
+   "text": "Well, you know, apart from apart all",
+   "src": "ami:EN2009c:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 81629,
+   "endMs": 84548,
+   "text": "apart from waiting for the get get Camtasia sorted out.",
+   "src": "ami:EN2009c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 84910,
+   "endMs": 89420,
+   "text": "'Cause uh I haven't been I haven't read the Wikis in my email since I left. So um",
+   "src": "ami:EN2009c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 89764,
+   "endMs": 104250,
+   "text": "Yeah, I haven't I haven't added anything to the Wiki recently. So uh 'Cause I've we've been been working on trying to get the stuff working. So some the basically they only had to how the DOM works, um so I can do the next so I can generate files",
+   "src": "ami:EN2009c:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 104571,
+   "endMs": 115238,
+   "text": "so so yeah, so just just been reading through documentation, that's what I was doing the end of last week um just so I know how it all works and figuring out the best way to do things",
+   "src": "ami:EN2009c:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 115766,
+   "endMs": 132134,
+   "text": "but I'm at the moment I've I've been playing with the DOM stuff in Mozilla. Uh 'cause I 'cause uh just so at least I can see how it works with the pages so I can generate um the so I can generate stuff and see how it all works there. Just 'cause to just see how things work in that um and",
+   "src": "ami:EN2009c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 132728,
+   "endMs": 141692,
+   "text": "Um the oh, well um I don't know the Mozilla stuff. So if it turns out that it's idiosyncratic in some way that teaches you funny habits, then it won't have been a good idea",
+   "src": "ami:EN2009c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 142157,
+   "endMs": 144567,
+   "text": "Let's lock the date for the conference talk.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 144924,
+   "endMs": 147866,
+   "text": "I propose August 12 at 2 pm for the main session.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 148310,
+   "endMs": 151890,
+   "text": "That works for me, but I need to confirm the room.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 3,
+   "label": "Speaker 4",
+   "startMs": 152467,
+   "endMs": 155707,
+   "text": "I'll email the venue now at someone@example.com.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 156074,
+   "endMs": 160053,
+   "text": "Remember, the abstract is due by July 10.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 160442,
+   "endMs": 163563,
+   "text": "I'll finish the abstract and send it by July 8.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 163991,
+   "endMs": 167258,
+   "text": "Should we book flights before or after the schedule is confirmed?",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 3,
+   "label": "Speaker 4",
+   "startMs": 167570,
+   "endMs": 170442,
+   "text": "Book after August 1 to avoid change fees.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 170819,
+   "endMs": 174348,
+   "text": "I'll set a reminder for August 1 at 9 am to book.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 174916,
+   "endMs": 178829,
+   "text": "We also need to reserve a hotel near the venue.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 179324,
+   "endMs": 184370,
+   "text": "I can call the hotel at 555-0123 tomorrow.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 3,
+   "label": "Speaker 4",
+   "startMs": 184678,
+   "endMs": 186526,
+   "text": "Do we have a budget for travel?",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 186958,
+   "endMs": 191432,
+   "text": "Yes, $2,500 total. That covers flights and lodging.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 191872,
+   "endMs": 196343,
+   "text": "I'll book my flight first and then share the itinerary.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 196730,
+   "endMs": 199139,
+   "text": "What about ground transportation from the airport?",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 3,
+   "label": "Speaker 4",
+   "startMs": 199615,
+   "endMs": 203323,
+   "text": "I'll look into shuttle options and report back by July 20.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 203648,
+   "endMs": 206870,
+   "text": "Let's aim to arrive by 10 am on August 12.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 207230,
+   "endMs": 211238,
+   "text": "That means an early flight. I'll check options.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 211710,
+   "endMs": 215538,
+   "text": "I'll draft the slides and send them for review by July 25.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 3,
+   "label": "Speaker 4",
+   "startMs": 215920,
+   "endMs": 219267,
+   "text": "Great. I'll book the room and confirm by July 15.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 219854,
+   "endMs": 221328,
+   "text": "Any other deadlines?",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 221832,
+   "endMs": 225044,
+   "text": "The final paper is due August 30. I'll handle that.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 225349,
+   "endMs": 228906,
+   "text": "I'll set up a shared folder for all documents.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 3,
+   "label": "Speaker 4",
+   "startMs": 229315,
+   "endMs": 232267,
+   "text": "I'll send the calendar invites once dates are final.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 232571,
+   "endMs": 237802,
+   "text": ", thing is that the the well the is standardized by the three. So the is is standard between",
+   "src": "ami:EN2009c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 238312,
+   "endMs": 240879,
+   "text": ". Uh well there are certain companies um that",
+   "src": "ami:EN2009c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 241312,
+   "endMs": 246389,
+   "text": "I don't wanna name who don't always get it right. I but yeah, Mozilla. Yeah, it'll be alright",
+   "src": "ami:EN2009c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 246774,
+   "endMs": 248091,
+   "text": ". It is. It it just has",
+   "src": "ami:EN2009c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 248501,
+   "endMs": 250374,
+   "text": "you now, it's a good strategy.",
+   "src": "ami:EN2009c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 250864,
+   "endMs": 259579,
+   "text": "yeah, yeah. Um well yeah but if they will but it does look like it does does that this is and things like that. So I was doing the is anyway. Um",
+   "src": "ami:EN2009c:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 259972,
+   "endMs": 274546,
+   "text": "it's just that that's that's quite a quick way to just to get into how how works. Because I can just quickly generate quickly generate a web page and then just add and take yeah, add things to and take things away and don't see exactly what's going on at the time. So",
+   "src": "ami:EN2009c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 275101,
+   "endMs": 277604,
+   "text": "Uh why does it help that it's instead of just?",
+   "src": "ami:EN2009c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 277973,
+   "endMs": 283765,
+   "text": "Oh well just 'cause has a nice you know, you got browsers there, so you can actually see you can actually see",
+   "src": "ami:EN2009c:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 284280,
+   "endMs": 285295,
+   "text": "what's what's going on",
+   "src": "ami:EN2009c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 285787,
+   "endMs": 291818,
+   "text": "browsers, when when you uh put an file up in it, it'll just apply some default style sheet to it anyway that shows you",
+   "src": "ami:EN2009c:B"
+  }
+ ],
+ "text": "I mean if you're ever, you know, late 'cause of that, it's not we'll find a way around it. And I've put you guys on Mondays at this time for my convenience, but it's not like it's important that Yeah. Well uh I was expecting to get, yeah, though and I did did make it in time. But it just just 'cause all the leaves and things. Um the the trains weren't stopping at the stations. So they decided to put speed restrictions was so what'd they have to do, back up? uh I'm not sure. Um the and they're bussing people into station have particular problems on it 'cause it's on a 'cause it's on a hill or something. Um so I had so I had to bus people in from like stations either side . Yes, yes. But yeah, at at least it was speed restrictions instead of like trains flying past into barriers and things. So , yeah. Go we're glad they'll look Uh I don't know. Do we wanna look at anything? It's not up yet fifty six percent completed . Skip it. 'Cause I'm just doing a yeah, disk check or something. Oh I don't know what it's doing. Oops, that fell off. Doesn't like silk. And now we're gonna discover we've got no reason to meet, right . 'Cause everything's going swimmingly. Is everything going smooth? Well, you know, apart from apart all apart from waiting for the get get Camtasia sorted out. 'Cause uh I haven't been I haven't read the Wikis in my email since I left. So um Yeah, I haven't I haven't added anything to the Wiki recently. So uh 'Cause I've we've been been working on trying to get the stuff working. So some the basically they only had to how the DOM works, um so I can do the next so I can generate files so so yeah, so just just been reading through documentation, that's what I was doing the end of last week um just so I know how it all works and figuring out the best way to do things but I'm at the moment I've I've been playing with the DOM stuff in Mozilla. Uh 'cause I 'cause uh just so at least I can see how it works with the pages so I can generate um the so I can generate stuff and see how it all works there. Just 'cause to just see how things work in that um and Um the oh, well um I don't know the Mozilla stuff. So if it turns out that it's idiosyncratic in some way that teaches you funny habits, then it won't have been a good idea Let's lock the date for the conference talk. I propose August 12 at 2 pm for the main session. That works for me, but I need to confirm the room. I'll email the venue now at someone@example.com. Remember, the abstract is due by July 10. I'll finish the abstract and send it by July 8. Should we book flights before or after the schedule is confirmed? Book after August 1 to avoid change fees. I'll set a reminder for August 1 at 9 am to book. We also need to reserve a hotel near the venue. I can call the hotel at 555-0123 tomorrow. Do we have a budget for travel? Yes, $2,500 total. That covers flights and lodging. I'll book my flight first and then share the itinerary. What about ground transportation from the airport? I'll look into shuttle options and report back by July 20. Let's aim to arrive by 10 am on August 12. That means an early flight. I'll check options. I'll draft the slides and send them for review by July 25. Great. I'll book the room and confirm by July 15. Any other deadlines? The final paper is due August 30. I'll handle that. I'll set up a shared folder for all documents. I'll send the calendar invites once dates are final. , thing is that the the well the is standardized by the three. So the is is standard between . Uh well there are certain companies um that I don't wanna name who don't always get it right. I but yeah, Mozilla. Yeah, it'll be alright . It is. It it just has you now, it's a good strategy. yeah, yeah. Um well yeah but if they will but it does look like it does does that this is and things like that. So I was doing the is anyway. Um it's just that that's that's quite a quick way to just to get into how how works. Because I can just quickly generate quickly generate a web page and then just add and take yeah, add things to and take things away and don't see exactly what's going on at the time. So Uh why does it help that it's instead of just? Oh well just 'cause has a nice you know, you got browsers there, so you can actually see you can actually see what's what's going on browsers, when when you uh put an file up in it, it'll just apply some default style sheet to it anyway that shows you",
+ "words": 875,
+ "turns": 62,
+ "speech_s": 265.113
+}

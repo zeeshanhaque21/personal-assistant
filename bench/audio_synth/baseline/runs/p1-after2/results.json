@@ -1,0 +1,43 @@
+{
+ "runs": [
+  {
+   "id": "conv_005_a",
+   "hyp": "bench/audio_synth/baseline/runs/p1-after2/conv_005_a.transcript.json",
+   "duration_s": 291.325,
+   "num_speakers": 2,
+   "ref_words": 902,
+   "hyp_words": 885,
+   "wer": 0.0798,
+   "sub": 17,
+   "del": 36,
+   "ins": 19,
+   "cpwer": {
+    "cpwer": 0.0876,
+    "errors": 79,
+    "ref_words": 902,
+    "mapping": {
+     "0": "0",
+     "1": "1"
+    },
+    "ref_speakers": 2,
+    "hyp_speakers": 2
+   },
+   "der": {
+    "hyp_speakers": 2,
+    "ref_speakers": 2,
+    "collar_0.0": {
+     "der": 0.1054,
+     "miss": 0.0198,
+     "false_alarm": 0.0854,
+     "confusion": 0.0003
+    },
+    "collar_0.25": {
+     "der": 0.0524,
+     "miss": 0.0131,
+     "false_alarm": 0.0393,
+     "confusion": 0.0
+    }
+   }
+  }
+ ]
+}

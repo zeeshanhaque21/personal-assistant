@@ -1,0 +1,177 @@
+[sas] 12:43:35 waiting for the slice boundary (lock free or runner gone)
+[sas] 12:43:54 waiting for the slice boundary (lock free or runner gone)
+[sas] 12:45:18 waiting for the slice boundary (lock free or runner gone)
+[sas] 13:04:13 boundary reached; stopping the runner
+[sas] lock now: HELD (owner: user 501 EmptyChunkFix2 before/conv_005_a 13:04:13 pid 88044)
+[sas] 13:04:22 capture settled: 21 case(s) in raw.jsonl
+[gallery] wrote /Users/zeeshanhaque/Projects/ai-tools/personal-assistant/bench/gallery/runs/v6/predictions.jsonl (21 rows; 1 timed out; 3 row(s) changed by re-parsing the stored dump text)
+===== h2h =====
+=== bench/actions score report ===
+cases                 32 (text 32, audio 0)
+expected / predicted  68 / 33 calls
+tool-call validity    0.151
+action type P/R/F1    0.333 / 0.162 / 0.218
+argument accuracy     0.182 (of matched pairs)
+date accuracy         0.000 (6 datetime args)
+false-action rate     0.667
+distractor hits       13
+missed calls          57
+top violations:
+      9  maps: missing required argument 'query'
+      9  calendar_event: missing required argument 'title'
+      5  reminder: missing required argument 'title'
+      2  email_draft: missing required argument 'extra_email'
+      1  calendar_event: argument 'begin_time' is not ISO-8601 (got '2026-09-7T15:000')
+      1  reminder: missing required argument 'due_datetime'
+      1  calendar_event: argument 'begin_time' is not ISO-8601 (got '2026-9-103:000:000')
+per action type (expected / predicted / matched / args ok):
+  calendar_event      9 /   11 /    3 /    0
+  email_draft        11 /    2 /    2 /    0
+  maps                7 /   13 /    3 /    0
+  reminder            9 /    7 /    3 /    2
+  summarize          32 /    0 /    0 /    0
+
+per-case detail -> bench/gallery/runs/v6/score_report_h2h.json
+
+===== h2h_excl_summarize =====
+=== bench/actions score report ===
+cases                 32 (text 32, audio 0)
+expected / predicted  36 / 33 calls
+tool-call validity    0.151
+action type P/R/F1    0.333 / 0.306 / 0.319
+argument accuracy     0.182 (of matched pairs)
+date accuracy         0.000 (6 datetime args)
+false-action rate     0.667
+distractor hits       13
+missed calls          25
+top violations:
+      9  maps: missing required argument 'query'
+      9  calendar_event: missing required argument 'title'
+      5  reminder: missing required argument 'title'
+      2  email_draft: missing required argument 'extra_email'
+      1  calendar_event: argument 'begin_time' is not ISO-8601 (got '2026-09-7T15:000')
+      1  reminder: missing required argument 'due_datetime'
+      1  calendar_event: argument 'begin_time' is not ISO-8601 (got '2026-9-103:000:000')
+per action type (expected / predicted / matched / args ok):
+  calendar_event      9 /   11 /    3 /    0
+  email_draft        11 /    2 /    2 /    0
+  maps                7 /   13 /    3 /    0
+  reminder            9 /    7 /    3 /    2
+
+per-case detail -> bench/gallery/runs/v6/score_report_h2h_excl_summarize.json
+
+===== full9 =====
+=== bench/actions score report ===
+cases                 68 (text 68, audio 0)
+expected / predicted  84 / 33 calls
+tool-call validity    0.151
+action type P/R/F1    0.333 / 0.131 / 0.188
+argument accuracy     0.182 (of matched pairs)
+date accuracy         0.000 (6 datetime args)
+false-action rate     0.667
+distractor hits       13
+missed calls          73
+top violations:
+      9  maps: missing required argument 'query'
+      9  calendar_event: missing required argument 'title'
+      5  reminder: missing required argument 'title'
+      2  email_draft: missing required argument 'extra_email'
+      1  calendar_event: argument 'begin_time' is not ISO-8601 (got '2026-09-7T15:000')
+      1  reminder: missing required argument 'due_datetime'
+      1  calendar_event: argument 'begin_time' is not ISO-8601 (got '2026-9-103:000:000')
+per action type (expected / predicted / matched / args ok):
+  alarm_timer        11 /    0 /    0 /    0
+  calendar_event     12 /   11 /    3 /    0
+  contact             6 /    0 /    0 /    0
+  email_draft        11 /    2 /    2 /    0
+  maps               11 /   13 /    3 /    0
+  reminder           14 /    7 /    3 /    2
+  share               9 /    0 /    0 /    0
+  sms_draft          10 /    0 /    0 /    0
+
+per-case detail -> bench/gallery/runs/v6/score_report_full9.json
+
+[gallery] wrote bench/gallery/runs/v6/report.md
+### Run `v6`
+
+- cases captured **21** / 21 in the tag; gallery 1.0.19, model `Gemma-4-E4B-it`
+- Gallery `maxTokens` **4000** (total sequence budget: input + output share it); harness input budget **1700 tokens**; send-email skill **enabled**; schedule-notification (reminder): **enabled**
+- per-case wall: median **102.8 s**, min 65.4 s, max 448.0 s (cold start every case)
+- battery temp across cases: 43.1-43.1 °C
+- timeouts **1** (recorded as failed predictions, not dropped): ami-041
+- errors **0**: none
+- rejected for input length (fast-fail, not timeout) **0**: none
+- engine errors (fast-fail, not timeout) **0**: none
+- never reached the chat screen **0**: none
+- stalled with no generation and no error (fast-fail, not timeout) **0**: none
+- **device thermal kills (SDHMS, NOT a model failure)** **0**: none - these cases are retried and left out of the score entirely, so they cannot inflate the timeout column; AP guard 45.0 °C
+- prompt re-cut to the 1700-token budget (frozen prompts are replayed verbatim, so this is normally 0) **0**: none
+
+#### `h2h`
+
+| action type | expected | predicted | matched | args ok |
+|---|---:|---:|---:|---:|
+| `calendar_event` | 9 | 11 | 3 | 0 |
+| `email_draft` | 11 | 2 | 2 | 0 |
+| `maps` | 7 | 13 | 3 | 0 |
+| `reminder` | 9 | 7 | 3 | 2 |
+| `summarize` | 32 | 0 | 0 | 0 |
+
+| metric | value |
+|---|---:|
+| cases | 32 |
+| expected / predicted calls | 68 / 33 |
+| tool-call validity | 0.151 |
+| action type P / R / F1 | 0.333 / 0.162 / 0.218 |
+| argument accuracy (of matched) | 0.182 |
+| date accuracy | 0.000 (6 datetime args) |
+| **false-action rate** | **0.667** |
+| missed calls | 57 |
+
+#### `h2h_excl_summarize`
+
+| action type | expected | predicted | matched | args ok |
+|---|---:|---:|---:|---:|
+| `calendar_event` | 9 | 11 | 3 | 0 |
+| `email_draft` | 11 | 2 | 2 | 0 |
+| `maps` | 7 | 13 | 3 | 0 |
+| `reminder` | 9 | 7 | 3 | 2 |
+
+| metric | value |
+|---|---:|
+| cases | 32 |
+| expected / predicted calls | 36 / 33 |
+| tool-call validity | 0.151 |
+| action type P / R / F1 | 0.333 / 0.306 / 0.319 |
+| argument accuracy (of matched) | 0.182 |
+| date accuracy | 0.000 (6 datetime args) |
+| **false-action rate** | **0.667** |
+| missed calls | 25 |
+
+#### `full9`
+
+| action type | expected | predicted | matched | args ok |
+|---|---:|---:|---:|---:|
+| `alarm_timer` | 11 | 0 | 0 | 0 |
+| `calendar_event` | 12 | 11 | 3 | 0 |
+| `contact` | 6 | 0 | 0 | 0 |
+| `email_draft` | 11 | 2 | 2 | 0 |
+| `maps` | 11 | 13 | 3 | 0 |
+| `reminder` | 14 | 7 | 3 | 2 |
+| `share` | 9 | 0 | 0 | 0 |
+| `sms_draft` | 10 | 0 | 0 | 0 |
+
+| metric | value |
+|---|---:|
+| cases | 68 |
+| expected / predicted calls | 84 / 33 |
+| tool-call validity | 0.151 |
+| action type P / R / F1 | 0.333 / 0.131 / 0.188 |
+| argument accuracy (of matched) | 0.182 |
+| date accuracy | 0.000 (6 datetime args) |
+| **false-action rate** | **0.667** |
+| missed calls | 73 |
+
+[splice] wrote bench/gallery/RESULTS.md: section 18 for tag v6 (32 cases, type F1 0.218, false-action rate 0.667)
+header rewritten for n=21
+[sas] page: Gallery h2h: type P/R/F1 0.333/0.162/0.218, args 0.182, dates 0.000 (6 pairs), false-action 0.667, missed 57. 21 cases captured; expected/predicted 68/33.

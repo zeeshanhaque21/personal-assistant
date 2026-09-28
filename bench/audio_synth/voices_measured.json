@@ -1,0 +1,82 @@
+[
+ {
+  "name": "am_onyx",
+  "f0": 87.3,
+  "frames": 258
+ },
+ {
+  "name": "bm_lewis",
+  "f0": 105.3,
+  "frames": 247
+ },
+ {
+  "name": "am_echo",
+  "f0": 109.1,
+  "frames": 264
+ },
+ {
+  "name": "am_puck",
+  "f0": 111.1,
+  "frames": 300
+ },
+ {
+  "name": "am_michael",
+  "f0": 118.5,
+  "frames": 304
+ },
+ {
+  "name": "am_adam",
+  "f0": 120.6,
+  "frames": 277
+ },
+ {
+  "name": "bm_daniel",
+  "f0": 126.3,
+  "frames": 310
+ },
+ {
+  "name": "am_fenrir",
+  "f0": 133.3,
+  "frames": 322
+ },
+ {
+  "name": "bm_george",
+  "f0": 142.0,
+  "frames": 372
+ },
+ {
+  "name": "af_nicole",
+  "f0": 165.5,
+  "frames": 251
+ },
+ {
+  "name": "bf_emma",
+  "f0": 183.2,
+  "frames": 286
+ },
+ {
+  "name": "af_sarah",
+  "f0": 195.1,
+  "frames": 295
+ },
+ {
+  "name": "af_heart",
+  "f0": 200.0,
+  "frames": 276
+ },
+ {
+  "name": "bf_isabella",
+  "f0": 203.4,
+  "frames": 287
+ },
+ {
+  "name": "af_jessica",
+  "f0": 208.7,
+  "frames": 317
+ },
+ {
+  "name": "bf_alice",
+  "f0": 216.2,
+  "frames": 314
+ }
+]

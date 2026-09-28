@@ -1,0 +1,199 @@
+{
+  "tag": "desktop-minicpm-text",
+  "model": "minicpm",
+  "modelPath": "/tmp/litertlm-desktop/models/MiniCPM5-2B_int4.litertlm",
+  "runtime": "LiteRT-LM 0.17.1 macOS arm64 (CLiteRTLM_mac.xcframework)",
+  "backend": "cpu",
+  "numThreads": 8,
+  "initS": 4.0,
+  "nowMillis": 1790530230000,
+  "now": "2026-09-27T10:30:30-07:00",
+  "timezone": "America/Los_Angeles",
+  "systemPrompt": "# Run Intent\n\nYou convert a phone-call transcript into at most one phone action.\n\nCurrent date and time on the device: 2026-09-27 10:30:30 (Sunday), timezone America/Los_Angeles.\n\n## Calendar reference\n\nThe current week runs Monday to Sunday. Dates around today:\n\n- Sunday 2026-09-27\n- Monday 2026-09-28\n- Tuesday 2026-09-29\n- Wednesday 2026-09-30\n- Thursday 2026-10-01\n- Friday 2026-10-02\n- Saturday 2026-10-03\n- Sunday 2026-10-04\n- Monday 2026-10-05\n- Tuesday 2026-10-06\n- Wednesday 2026-10-07\n\n- \"next <weekday>\" and \"this <weekday>\" both mean the first <weekday> after today in the list above.\n- Never compute a date yourself: find the weekday the speaker named in the list above and copy the date\n  that is printed next to it.\n\n## Rules\n\n- Resolve every relative date or time (\"tomorrow\", \"next Tuesday\", \"in an hour\") to an absolute local date\n  and time yourself, using the current date and time above. Never output a relative phrase.\n- Times are 24-hour `HH:mm` and dates are `YYYY-MM-DD`. A calendar event needs `begin_time` and `end_time`;\n  when no duration is stated, use one hour.\n- Call `run_intent` exactly once with the best matching action. The `parameters` argument is a JSON object\n  string containing only the keys listed for that action.\n- If the transcript asks for no phone action (small talk, a note to self, a question you cannot answer with\n  an action), reply with plain text and do not call any tool.\n\n## Actions\n\n- `send_email` parameters: extra_email, extra_subject, extra_text\n- `send_sms` parameters: phone_number, text\n- `create_calendar_event` parameters: title, description, begin_time, end_time\n- `read_calendar_events` parameters: date\n- `get_current_date_and_time` parameters: none\n- `schedule_notification` parameters: title, description, begin_time\n- `add_contact` parameters: name, phone_number, email\n- `set_alarm` parameters: hour, minutes, message\n- `show_map` parameters: query\n- `share_text` parameters: text\n",
+  "notes": [
+    "model type byte patched at offset 16635 in a clone (/tmp/litertlm-desktop/models/MiniCPM5-2B_int4.litertlm)",
+    "prompt template repaired (tojson(ensure_ascii=...)) -> tojson"
+  ],
+  "snippets": [
+    {
+      "id": "cal-1",
+      "prompt": "Remind me to call the dentist tomorrow at nine in the morning.",
+      "text": "The user wants to schedule a reminder to call the dentist tomorrow at nine. I need to convert this into a calendar event. \n\nFirst, I need to determine \"tomorrow\" based on the current date (2026-09-27, Sunday). The current week runs Monday to Sunday, so tomorrow would be Monday 2026-09-28. The time is \"nine in the morning\" which I'll interpret as 09:00.\n\nSince no duration is stated, I'll use one hour (09:00 to 10:00).\n\nThe action would be `create_calendar_event` with title \"Call dentist\", description maybe \"Reminder to call dentist\", begin_time \"2026-09-28 09:00\", end_time \"2026-09-28 10:00\".\n\nBut wait - the user said \"Remind me to call the dentist tomorrow at nine in the morning.\" This is a reminder to call the dentist, not necessarily a calendar event for a call itself. However, the most appropriate action here is to schedule a calendar event for them to remember to call. Let me use `create_calendar_event`.\n\nLet me call run_intent with the appropriate action.\n",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "create_calendar_event",
+            "parameters": "{\"title\": \"Call dentist\", \"description\": \"Reminder to call dentist\", \"begin_time\": \"2026-09-28 09:00\", \"end_time\": \"2026-09-28 10:00\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 21823,
+      "ttftMs": 8620,
+      "prefillTokens": 822,
+      "decodeTokens": 325,
+      "prefillTokPerSec": 95.81184093025604,
+      "decodeTokPerSec": 24.542079563912722
+    },
+    {
+      "id": "cal-2",
+      "prompt": "Set up a lunch with Priya next Tuesday at twelve thirty.",
+      "text": "The user wants to schedule a lunch with Priya next Tuesday at 12:30. Next Tuesday from the calendar reference is 2026-09-29. I'll use the `create_calendar_event` action to set a lunch event.\n",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "create_calendar_event",
+            "parameters": "{\"title\": \"Lunch with Priya\", \"begin_time\": \"12:30\", \"end_time\": \"13:00\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 9551,
+      "ttftMs": 5203,
+      "prefillTokens": 821,
+      "decodeTokens": 104,
+      "prefillTokPerSec": 159.0682835342469,
+      "decodeTokPerSec": 23.69568069996618
+    },
+    {
+      "id": "cal-3",
+      "prompt": "Block out two hours this Friday at three in the afternoon for the design review.",
+      "text": "I don't see any phone action needed here - this sounds like a meeting block time request, but I can't directly block out time on a calendar. Could you clarify what you'd like me to do? For example, if you want me to schedule a calendar event or block time on a calendar, please provide more details.",
+      "thinking": "",
+      "toolCalls": [],
+      "systemForm": "text",
+      "wallMs": 8326,
+      "ttftMs": 5383,
+      "prefillTokens": 824,
+      "decodeTokens": 67,
+      "prefillTokPerSec": 154.33493757851807,
+      "decodeTokPerSec": 22.441491658324047
+    },
+    {
+      "id": "email-1",
+      "prompt": "Email the landlord that the kitchen sink is still leaking and ask him to send a plumber this week.",
+      "text": "",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "send_email",
+            "parameters": "{\"extra_email\": \"landlord@example.com\", \"extra_text\": \"The kitchen sink is still leaking. Could you please send a plumber this week?\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 11023,
+      "ttftMs": 8541,
+      "prefillTokens": 829,
+      "decodeTokens": 57,
+      "prefillTokPerSec": 97.56125547154691,
+      "decodeTokPerSec": 22.576239735825485
+    },
+    {
+      "id": "email-2",
+      "prompt": "Send Rachel an email about the invoice, tell her I'll transfer the money by Friday.",
+      "text": "",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "send_email",
+            "parameters": "{\"extra_email\": \"Rachel\", \"extra_subject\": \"Invoice Update\", \"extra_text\": \"I'll transfer the money by Friday.\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 8176,
+      "ttftMs": 5781,
+      "prefillTokens": 826,
+      "decodeTokens": 55,
+      "prefillTokPerSec": 143.97835479754107,
+      "decodeTokPerSec": 22.55332323217826
+    },
+    {
+      "id": "sms-1",
+      "prompt": "Text mom that I'm running twenty minutes late.",
+      "text": "I can't help with that - I don't have access to your phone or the ability to send text messages. If you'd like to text someone, you'll need to use your phone's messaging app directly.",
+      "thinking": "",
+      "toolCalls": [],
+      "systemForm": "text",
+      "wallMs": 7683,
+      "ttftMs": 5704,
+      "prefillTokens": 818,
+      "decodeTokens": 44,
+      "prefillTokPerSec": 144.57322184979486,
+      "decodeTokPerSec": 21.736383853670663
+    },
+    {
+      "id": "sms-2",
+      "prompt": "Let Sam know I'll pick him up from the airport at six tomorrow evening.",
+      "text": "I'll check the calendar to see if there's a relevant event to help with this request. However, based on the instructions, this appears to be a social message rather than a phone action request, so I should reply with plain text without calling any tools. \n\nCould you clarify what phone action you'd like me to take, or if this is meant to be a calendar-related action?",
+      "thinking": "",
+      "toolCalls": [],
+      "systemForm": "text",
+      "wallMs": 11481,
+      "ttftMs": 8257,
+      "prefillTokens": 824,
+      "decodeTokens": 80,
+      "prefillTokPerSec": 100.28836657684947,
+      "decodeTokPerSec": 24.50862942209304
+    },
+    {
+      "id": "alarm-1",
+      "prompt": "Wake me up at a quarter to seven tomorrow morning.",
+      "text": "The user wants to set an alarm for \"a quarter to seven tomorrow morning.\" \n\nCurrent date: 2026-09-27 (Sunday). Tomorrow is Monday 2026-09-28.\n\nQuarter to seven means 1:00 PM (since a quarter to seven is 1:00 PM). \n\nSo the action is to set an alarm for hour=13, minutes=00, message=\"Wake me up at a quarter to seven tomorrow morning.\"\n\nI should call set_alarm with these parameters.\n\nBut wait, let me double-check: \"a quarter to seven\" - a quarter to seven is 1:00 PM. Yes, that's correct.\n\nLet me call run_intent with the set_alarm action.\n\nActually, the instructions say to call run_intent exactly once with the best matching action. The action is set_alarm.\n\nParameters: hour=13, minutes=0, message=\"Wake me up at a quarter to seven tomorrow morning.\"\n\nLet me format this properly.\n\nWait, the tool is run_intent, not a direct call to set_alarm. Let me re-read the instructions.\n\n\"You convert a phone-call transcript into at most one phone action.\"\n\nAnd the actions listed include set_alarm. But the tool available is run_intent. So I should use run_intent with the intent being set_alarm.\n\nLet me call run_intent with intent=\"set_alarm\" and parameters as JSON.\n\nParameters for set_alarm: title, description, begin_time - wait no, that's create_calendar_event.\n\nLet me re-read the actions:\n\n- `set_alarm` parameters: hour, minutes, message\n\nSo the parameters should be: {\"hour\": \"13\", \"minutes\": \"0\", \"message\": \"Wake me up at a quarter to seven tomorrow morning.\"}\n\nBut the tool is run_intent. So I should call run_intent with intent=\"set_alarm\" and parameters as the JSON string.\n\nLet me do that.\n\nActually, I need to be careful about the format. The parameters argument should be a JSON string containing only the keys listed for that action.\n\nSo: {\"intent\": \"set_alarm\", \"parameters\": \"{\\\"hour\\\": \\\"13\\\", \\\"minutes\\\": \\\"0\\\", \\\"message\\\": \\\"Wake me up at a quarter to seven tomorrow morning.\\\"}\"}\n\nWait, but",
+      "thinking": "",
+      "toolCalls": [],
+      "systemForm": "text",
+      "wallMs": 30050,
+      "ttftMs": 5423,
+      "prefillTokens": 819,
+      "decodeTokens": 512,
+      "prefillTokPerSec": 152.36269259945425,
+      "decodeTokPerSec": 20.751151421803762
+    },
+    {
+      "id": "alarm-2",
+      "prompt": "Set an alarm for seven thirty tonight, I want to catch the game.",
+      "text": "",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "set_alarm",
+            "parameters": "{\"hour\": 19, \"minutes\": 30}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 8066,
+      "ttftMs": 6575,
+      "prefillTokens": 823,
+      "decodeTokens": 38,
+      "prefillTokPerSec": 125.9281647463285,
+      "decodeTokPerSec": 24.84243237812274
+    },
+    {
+      "id": "none-1",
+      "prompt": "The weather looks nice today, doesn't it? I was thinking about repainting the garage this summer, but I haven't decided on a colour yet.",
+      "text": "This sounds like a pleasant thought! Since you haven't decided on a colour yet, you might want to take some time to explore different paint colours before making a decision. Happy to help if you ever want to discuss options!",
+      "thinking": "",
+      "toolCalls": [],
+      "systemForm": "text",
+      "wallMs": 7260,
+      "ttftMs": 5466,
+      "prefillTokens": 839,
+      "decodeTokens": 46,
+      "prefillTokPerSec": 154.61275832014823,
+      "decodeTokPerSec": 25.099941076524196
+    }
+  ]
+}

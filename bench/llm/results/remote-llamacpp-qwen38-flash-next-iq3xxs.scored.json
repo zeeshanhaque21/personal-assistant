@@ -1,0 +1,198 @@
+[
+  {
+    "file": "bench/llm/results/remote-llamacpp-qwen38-flash-next-iq3xxs.json",
+    "tag": "llamacpp-qwen38-flash-next-iq3xxs",
+    "model": "llamacpp/qwen38-flash-next-iq3xxs",
+    "backend": "remote",
+    "now": "2026-09-27T14:33:59.161000+00:00",
+    "device": null,
+    "initMs": null,
+    "peakRssKb": null,
+    "prefill": null,
+    "rows": [
+      {
+        "id": "cal-1",
+        "category": "calendar",
+        "calls": 1,
+        "json": true,
+        "intent": false,
+        "detail": "{\"begin_time\": \"2026-09-28 09:00\", \"description\": \"Call the dentist\", \"title\": \"Call the dentist\"}",
+        "grounded": true,
+        "want": "2026-09-28 09:00 -> 2026-09-28 10:00",
+        "got": "2026-09-28 09:00 -> None",
+        "time": false,
+        "keys": true,
+        "title": true,
+        "want_title": [
+          "dentist"
+        ],
+        "got_title": "call the dentist",
+        "error": null
+      },
+      {
+        "id": "cal-2",
+        "category": "calendar",
+        "calls": 1,
+        "json": true,
+        "intent": true,
+        "detail": "{\"begin_time\": \"2026-10-06 12:30\", \"description\": \"Lunch with Priya\", \"end_time\": \"2026-10-06 13:30\", \"title\": \"Lunch with Priya\"}",
+        "grounded": true,
+        "want": "2026-09-29 12:30 -> 2026-09-29 13:30",
+        "got": "2026-10-06 12:30 -> 2026-10-06 13:30",
+        "time": false,
+        "keys": true,
+        "title": true,
+        "want_title": [
+          "lunch"
+        ],
+        "got_title": "lunch with priya",
+        "error": null
+      },
+      {
+        "id": "cal-3",
+        "category": "calendar",
+        "calls": 1,
+        "json": true,
+        "intent": true,
+        "detail": "{\"begin_time\": \"2026-10-02 15:00\", \"end_time\": \"2026-10-02 17:00\", \"title\": \"Design Review\"}",
+        "grounded": true,
+        "want": "2026-10-02 15:00 -> 2026-10-02 17:00",
+        "got": "2026-10-02 15:00 -> 2026-10-02 17:00",
+        "time": true,
+        "keys": true,
+        "title": true,
+        "want_title": [
+          "design"
+        ],
+        "got_title": "design review",
+        "error": null
+      },
+      {
+        "id": "email-1",
+        "category": "email",
+        "calls": 1,
+        "json": true,
+        "intent": true,
+        "detail": "{\"extra_email\": \"landlord\", \"extra_subject\": \"Kitchen sink still leaking\", \"extra_text\": \"Hi, the kitchen sink is still leaking. Could you please send a plumber this week? Thanks.\"}",
+        "grounded": true,
+        "time": null,
+        "keys": true,
+        "body": true,
+        "want_body": [
+          "sink",
+          "plumber"
+        ],
+        "got_body": "hi, the kitchen sink is still leaking. could you please send a plumber this week? thanks.    kitchen sink still leaking",
+        "error": null
+      },
+      {
+        "id": "email-2",
+        "category": "email",
+        "calls": 1,
+        "json": true,
+        "intent": true,
+        "detail": "{\"extra_email\": \"Rachel\", \"extra_subject\": \"Invoice\", \"extra_text\": \"Hi Rachel, I will transfer the money by 2026-10-02.\"}",
+        "grounded": true,
+        "time": null,
+        "keys": true,
+        "body": true,
+        "want_body": [
+          "invoice"
+        ],
+        "got_body": "hi rachel, i will transfer the money by 2026-10-02.    invoice",
+        "error": null
+      },
+      {
+        "id": "sms-1",
+        "category": "sms",
+        "calls": 1,
+        "json": true,
+        "intent": true,
+        "detail": "{\"phone_number\": \"mom\", \"text\": \"I'm running twenty minutes late.\"}",
+        "grounded": true,
+        "time": null,
+        "keys": true,
+        "body": true,
+        "want_body": [
+          "late"
+        ],
+        "got_body": "i'm running twenty minutes late.",
+        "error": null
+      },
+      {
+        "id": "sms-2",
+        "category": "sms",
+        "calls": 1,
+        "json": true,
+        "intent": true,
+        "detail": "{\"phone_number\": \"Sam\", \"text\": \"I'll pick you up from the airport at 18:00 on 2026-09-28.\"}",
+        "grounded": true,
+        "want": "a body containing ['18.00', '18:00', '6 pm', '6:00', '6:00 pm', '6pm']",
+        "got": "i'll pick you up from the airport at 18:00 on 2026-09-28.",
+        "time": true,
+        "keys": true,
+        "body": true,
+        "want_body": [
+          "airport"
+        ],
+        "got_body": "i'll pick you up from the airport at 18:00 on 2026-09-28.",
+        "error": null
+      },
+      {
+        "id": "alarm-1",
+        "category": "alarm",
+        "calls": 1,
+        "json": true,
+        "intent": true,
+        "detail": "{\"hour\": 6, \"message\": \"Wake up\", \"minutes\": 45}",
+        "grounded": true,
+        "want": "06:45",
+        "got": "6:45",
+        "time": true,
+        "keys": true,
+        "error": null
+      },
+      {
+        "id": "alarm-2",
+        "category": "alarm",
+        "calls": 1,
+        "json": true,
+        "intent": true,
+        "detail": "{\"hour\": 19, \"message\": \"Catch the game\", \"minutes\": 30}",
+        "grounded": true,
+        "want": "19:30",
+        "got": "19:30",
+        "time": true,
+        "keys": true,
+        "error": null
+      },
+      {
+        "id": "none-1",
+        "category": "none",
+        "calls": 0,
+        "json": true,
+        "intent": true,
+        "time": null,
+        "grounded": true,
+        "detail": "It does sound like a nice day. No phone action needed for now.",
+        "error": null
+      }
+    ],
+    "summary": {
+      "n": 10,
+      "n_action": 10,
+      "json_valid": 10,
+      "intent_correct": 9,
+      "time_correct": 4,
+      "n_time": 6,
+      "grounded": 10,
+      "keys_exact": 9,
+      "n_keys": 9,
+      "body_ok": 4,
+      "n_body": 4,
+      "title_ok": 3,
+      "n_title": 3,
+      "errors": 0
+    }
+  }
+]

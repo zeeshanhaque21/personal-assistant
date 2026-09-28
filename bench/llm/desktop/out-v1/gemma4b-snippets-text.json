@@ -1,0 +1,232 @@
+{
+  "tag": "desktop-gemma4b-text",
+  "model": "gemma4b",
+  "modelPath": "/Users/zeeshanhaque/Projects/ai-tools/personal-assistant/models/llm/gemma-4-E4B-it.litertlm",
+  "runtime": "LiteRT-LM 0.17.1 macOS arm64 (CLiteRTLM_mac.xcframework)",
+  "backend": "cpu",
+  "numThreads": 8,
+  "initS": 0.6,
+  "nowMillis": 1790530230000,
+  "now": "2026-09-27T10:30:30-07:00",
+  "timezone": "America/Los_Angeles",
+  "systemPrompt": "# Run Intent\n\nYou convert a phone-call transcript into the phone actions it asks for.\n\nCurrent date and time on the device: 2026-09-27 10:30:30 (Sunday), timezone America/Los_Angeles.\n\n## Calendar reference\n\nThe current week runs Monday to Sunday. Dates around today:\n\n- Sunday 2026-09-27\n- Monday 2026-09-28\n- Tuesday 2026-09-29\n- Wednesday 2026-09-30\n- Thursday 2026-10-01\n- Friday 2026-10-02\n- Saturday 2026-10-03\n- Sunday 2026-10-04\n- Monday 2026-10-05\n- Tuesday 2026-10-06\n- Wednesday 2026-10-07\n\n- \"next <weekday>\" and \"this <weekday>\" both mean the first line below whose weekday name matches.\n  Copy the date printed on that line character for character. Do not add or subtract days: the line already\n  holds the answer.\n\n## Rules\n\n- Resolve every relative date or time (\"tomorrow\", \"next Tuesday\", \"in an hour\") to an absolute local date\n  and time yourself, using the current date and time above. Never output a relative phrase.\n- Times are 24-hour `HH:mm` and dates are `YYYY-MM-DD`. A calendar event needs `begin_time` and `end_time`;\n  when no duration is stated, use one hour.\n- A calendar event must also carry `location` whenever the speaker names one (\"in the small meeting room\",\n  \"at Appleton Tower\"): copy the room or building they said. Never leave it empty because it was not\n  mentioned, and never invent one.\n- Call `run_intent` once for **each** distinct action the transcript asks for, in the order they are\n  mentioned. A transcript that asks for a meeting and an email needs two calls. If it asks for nothing,\n  call no tool. The `parameters` argument is a JSON object string containing only the keys listed for that\n  action.\n- If the transcript asks for no phone action (small talk, a note to self, a question you cannot answer with\n  an action), reply with plain text and do not call any tool.\n\n## Actions\n\n- `send_email` parameters: extra_email, extra_subject, extra_text\n- `send_sms` parameters: phone_number, text\n- `create_calendar_event` parameters: title, description, begin_time, end_time, location\n- `read_calendar_events` parameters: date\n- `get_current_date_and_time` parameters: none\n- `schedule_notification` parameters: title, description, begin_time\n- `add_contact` parameters: name, phone_number, email\n- `set_alarm` parameters: hour, minutes, message\n- `show_map` parameters: query\n- `share_text` parameters: text\n\n## Example\n\nTranscript: \"Let's meet next Tuesday at 3pm in the small meeting room. And can you email Sam the budget draft\nbefore then?\"\n\nThat asks for two actions, so `run_intent` is called twice, in that order:\n1. `intent` = `create_calendar_event` with `begin_time` = the date printed next to `Tuesday` in the list\n   above, at `15:00:00`, `end_time` one hour later, `title` naming the subject, and `location` =\n   `small meeting room`.\n2. `intent` = `send_email` with `extra_subject` = `Budget draft` and `extra_text` = a short draft.\n",
+  "skillPath": "/Users/zeeshanhaque/Projects/ai-tools/personal-assistant/bench/llm/desktop/skill_pinned.md",
+  "skillSha256": "06ada14778ae8cba63232b2195b42d28d5f4c014a53958e88ddd98366dbf16b9",
+  "notes": [
+    "prompt template used as shipped (no repair needed)"
+  ],
+  "snippets": [
+    {
+      "id": "cal-1",
+      "prompt": "Remind me to call the dentist tomorrow at nine in the morning.",
+      "text": "",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "schedule_notification",
+            "parameters": "{\"title\": \"Call the dentist\", \"description\": \"\", \"begin_time\": \"2026-09-28 09:00\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 7338,
+      "ttftMs": 4202,
+      "prefillTokens": 997,
+      "decodeTokens": 57,
+      "prefillTokPerSec": 240.45345373129584,
+      "decodeTokPerSec": 17.87399679300234
+    },
+    {
+      "id": "cal-2",
+      "prompt": "Set up a lunch with Priya next Tuesday at twelve thirty.",
+      "text": "",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "create_calendar_event",
+            "parameters": "{\"title\": \"Lunch with Priya\", \"begin_time\": \"2026-09-29T12:30:00\", \"end_time\": \"2026-09-29T13:30:00\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 6558,
+      "ttftMs": 3091,
+      "prefillTokens": 995,
+      "decodeTokens": 84,
+      "prefillTokPerSec": 326.20998907442424,
+      "decodeTokPerSec": 23.954666648890782
+    },
+    {
+      "id": "cal-3",
+      "prompt": "Block out two hours this Friday at three in the afternoon for the design review.",
+      "text": "",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "create_calendar_event",
+            "parameters": "{\"title\": \"design review\", \"begin_time\": \"2026-10-02T15:00:00\", \"end_time\": \"2026-10-02T17:00:00\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 6513,
+      "ttftMs": 3013,
+      "prefillTokens": 999,
+      "decodeTokens": 83,
+      "prefillTokPerSec": 336.30978807096335,
+      "decodeTokPerSec": 23.43896852285975
+    },
+    {
+      "id": "email-1",
+      "prompt": "Email the landlord that the kitchen sink is still leaking and ask him to send a plumber this week.",
+      "text": "",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "send_email",
+            "parameters": "{\"extra_subject\": \"Leaking Kitchen Sink\", \"extra_text\": \"The kitchen sink is still leaking. Could you please send a plumber this week to fix it?\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 5635,
+      "ttftMs": 3116,
+      "prefillTokens": 1003,
+      "decodeTokens": 59,
+      "prefillTokPerSec": 326.33395882107015,
+      "decodeTokPerSec": 23.047062563477127
+    },
+    {
+      "id": "email-2",
+      "prompt": "Send Rachel an email about the invoice, tell her I'll transfer the money by Friday.",
+      "text": "",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "send_email",
+            "parameters": "{\"extra_email\": \"Rachel\", \"extra_subject\": \"Invoice\", \"extra_text\": \"I'll transfer the money by Friday.\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 5387,
+      "ttftMs": 3154,
+      "prefillTokens": 1002,
+      "decodeTokens": 54,
+      "prefillTokPerSec": 321.9295683640541,
+      "decodeTokPerSec": 23.755087685417532
+    },
+    {
+      "id": "sms-1",
+      "prompt": "Text mom that I'm running twenty minutes late.",
+      "text": "",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "send_sms",
+            "parameters": "{\"phone_number\": \"mom\", \"text\": \"I'm running twenty minutes late.\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 4985,
+      "ttftMs": 3124,
+      "prefillTokens": 994,
+      "decodeTokens": 43,
+      "prefillTokPerSec": 322.73317989708335,
+      "decodeTokPerSec": 22.592089366353118
+    },
+    {
+      "id": "sms-2",
+      "prompt": "Let Sam know I'll pick him up from the airport at six tomorrow evening.",
+      "text": "",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "send_sms",
+            "parameters": "{\"phone_number\": \"Sam\", \"text\": \"I'll pick you up from the airport at six tomorrow evening.\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 5015,
+      "ttftMs": 3040,
+      "prefillTokens": 1000,
+      "decodeTokens": 49,
+      "prefillTokPerSec": 333.4216113728469,
+      "decodeTokPerSec": 24.32619492015721
+    },
+    {
+      "id": "alarm-1",
+      "prompt": "Wake me up at a quarter to seven tomorrow morning.",
+      "text": "",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "set_alarm",
+            "parameters": "{\"hour\": 6, \"minutes\": 45, \"message\": \"Wake up\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 4809,
+      "ttftMs": 3061,
+      "prefillTokens": 994,
+      "decodeTokens": 42,
+      "prefillTokPerSec": 329.22145081352664,
+      "decodeTokPerSec": 23.487477511837763
+    },
+    {
+      "id": "alarm-2",
+      "prompt": "Set an alarm for seven thirty tonight, I want to catch the game.",
+      "text": "",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "set_alarm",
+            "parameters": "{\"hour\": 19, \"minutes\": 30, \"message\": \"catch the game\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 4837,
+      "ttftMs": 3062,
+      "prefillTokens": 998,
+      "decodeTokens": 44,
+      "prefillTokPerSec": 330.2938767428804,
+      "decodeTokPerSec": 24.253608403075386
+    },
+    {
+      "id": "none-1",
+      "prompt": "The weather looks nice today, doesn't it? I was thinking about repainting the garage this summer, but I haven't decided on a colour yet.",
+      "text": "That sounds like a fun project! I can't help you decide on a color, but I can help you with scheduling or sending messages if you need anything else.",
+      "thinking": "",
+      "toolCalls": [],
+      "systemForm": "text",
+      "wallMs": 4524,
+      "ttftMs": 3092,
+      "prefillTokens": 1017,
+      "decodeTokens": 35,
+      "prefillTokPerSec": 333.3691269721698,
+      "decodeTokPerSec": 23.783666498535172
+    }
+  ]
+}

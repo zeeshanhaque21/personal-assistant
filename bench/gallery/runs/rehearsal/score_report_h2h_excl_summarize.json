@@ -1,0 +1,516 @@
+{
+  "summary": {
+    "cases": 33,
+    "text_cases": 33,
+    "audio_cases": 0,
+    "expected_calls": 36,
+    "predicted_calls": 36,
+    "validity": 1.0,
+    "type_precision": 1.0,
+    "type_recall": 1.0,
+    "type_f1": 1.0,
+    "arg_accuracy": 1.0,
+    "date_accuracy": 0.0,
+    "date_pairs": 18,
+    "false_action_rate": 0.0,
+    "distractor_hits": 0,
+    "missed_calls": 0,
+    "top_violations": [],
+    "by_type": {
+      "calendar_event": {
+        "expected": 8,
+        "predicted": 8,
+        "matched": 8,
+        "arg_ok": 8
+      },
+      "email_draft": {
+        "expected": 11,
+        "predicted": 11,
+        "matched": 11,
+        "arg_ok": 11
+      },
+      "maps": {
+        "expected": 7,
+        "predicted": 7,
+        "matched": 7,
+        "arg_ok": 7
+      },
+      "reminder": {
+        "expected": 10,
+        "predicted": 10,
+        "matched": 10,
+        "arg_ok": 10
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "ami-002",
+      "modality": "text",
+      "expected": [
+        "email_draft"
+      ],
+      "predicted": [
+        "email_draft"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "ami-003",
+      "modality": "text",
+      "expected": [
+        "maps"
+      ],
+      "predicted": [
+        "maps"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "ami-007",
+      "modality": "text",
+      "expected": [
+        "reminder"
+      ],
+      "predicted": [
+        "reminder"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "ami-008",
+      "modality": "text",
+      "expected": [
+        "email_draft",
+        "reminder"
+      ],
+      "predicted": [
+        "email_draft",
+        "reminder"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 2,
+      "args_total": 2
+    },
+    {
+      "id": "ami-011",
+      "modality": "text",
+      "expected": [
+        "calendar_event"
+      ],
+      "predicted": [
+        "calendar_event"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "ami-013",
+      "modality": "text",
+      "expected": [
+        "maps"
+      ],
+      "predicted": [
+        "maps"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "ami-037",
+      "modality": "text",
+      "expected": [
+        "email_draft"
+      ],
+      "predicted": [
+        "email_draft"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "ami-038",
+      "modality": "text",
+      "expected": [
+        "calendar_event"
+      ],
+      "predicted": [
+        "calendar_event"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "ami-039",
+      "modality": "text",
+      "expected": [
+        "maps"
+      ],
+      "predicted": [
+        "maps"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "ami-041",
+      "modality": "text",
+      "expected": [
+        "calendar_event"
+      ],
+      "predicted": [
+        "calendar_event"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "ami-043",
+      "modality": "text",
+      "expected": [
+        "maps"
+      ],
+      "predicted": [
+        "maps"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "ami-071",
+      "modality": "text",
+      "expected": [
+        "reminder"
+      ],
+      "predicted": [
+        "reminder"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "ami-073",
+      "modality": "text",
+      "expected": [
+        "reminder"
+      ],
+      "predicted": [
+        "reminder"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "ami-074",
+      "modality": "text",
+      "expected": [
+        "calendar_event"
+      ],
+      "predicted": [
+        "calendar_event"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "mb-016",
+      "modality": "text",
+      "expected": [
+        "reminder",
+        "email_draft"
+      ],
+      "predicted": [
+        "reminder",
+        "email_draft"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 2,
+      "args_total": 2
+    },
+    {
+      "id": "mb-017",
+      "modality": "text",
+      "expected": [
+        "calendar_event"
+      ],
+      "predicted": [
+        "calendar_event"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "mb-018",
+      "modality": "text",
+      "expected": [
+        "maps"
+      ],
+      "predicted": [
+        "maps"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "mb-021",
+      "modality": "text",
+      "expected": [
+        "reminder"
+      ],
+      "predicted": [
+        "reminder"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "mb-024",
+      "modality": "text",
+      "expected": [
+        "maps",
+        "email_draft"
+      ],
+      "predicted": [
+        "maps",
+        "email_draft"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 2,
+      "args_total": 2
+    },
+    {
+      "id": "mb-026",
+      "modality": "text",
+      "expected": [
+        "calendar_event"
+      ],
+      "predicted": [
+        "calendar_event"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "mb-050",
+      "modality": "text",
+      "expected": [
+        "email_draft"
+      ],
+      "predicted": [
+        "email_draft"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "mb-053",
+      "modality": "text",
+      "expected": [
+        "maps"
+      ],
+      "predicted": [
+        "maps"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "mb-057",
+      "modality": "text",
+      "expected": [
+        "reminder"
+      ],
+      "predicted": [
+        "reminder"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "mb-058",
+      "modality": "text",
+      "expected": [
+        "email_draft"
+      ],
+      "predicted": [
+        "email_draft"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "mb-059",
+      "modality": "text",
+      "expected": [
+        "email_draft"
+      ],
+      "predicted": [
+        "email_draft"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "mb-075",
+      "modality": "text",
+      "expected": [
+        "email_draft"
+      ],
+      "predicted": [
+        "email_draft"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "mb-079",
+      "modality": "text",
+      "expected": [
+        "email_draft"
+      ],
+      "predicted": [
+        "email_draft"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "mb-119",
+      "modality": "text",
+      "expected": [
+        "reminder"
+      ],
+      "predicted": [
+        "reminder"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "qm-027",
+      "modality": "text",
+      "expected": [
+        "email_draft"
+      ],
+      "predicted": [
+        "email_draft"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "qm-031",
+      "modality": "text",
+      "expected": [
+        "reminder"
+      ],
+      "predicted": [
+        "reminder"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "qm-034",
+      "modality": "text",
+      "expected": [
+        "reminder"
+      ],
+      "predicted": [
+        "reminder"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "qm-066",
+      "modality": "text",
+      "expected": [
+        "calendar_event"
+      ],
+      "predicted": [
+        "calendar_event"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "qm-090",
+      "modality": "text",
+      "expected": [
+        "calendar_event"
+      ],
+      "predicted": [
+        "calendar_event"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    }
+  ]
+}

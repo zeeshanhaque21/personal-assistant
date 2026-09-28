@@ -1,0 +1,7 @@
+stamp 20260927-094513
+serial adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp
+package app.amarnote
+    versionName=0.1.0
+    lastUpdateTime=2026-09-27 09:35:04
+files conv_005_c
+SM-N975U1

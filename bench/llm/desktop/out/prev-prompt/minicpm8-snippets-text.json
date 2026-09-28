@@ -1,0 +1,207 @@
+{
+  "tag": "desktop-minicpm8-text",
+  "model": "minicpm8",
+  "modelPath": "/tmp/litertlm-desktop/models/MiniCPM5-2B-Mobile-INT8-16k.litertlm",
+  "runtime": "LiteRT-LM 0.17.1 macOS arm64 (CLiteRTLM_mac.xcframework)",
+  "backend": "cpu",
+  "numThreads": 8,
+  "initS": 4.7,
+  "nowMillis": 1790530230000,
+  "now": "2026-09-27T10:30:30-07:00",
+  "timezone": "America/Los_Angeles",
+  "systemPrompt": "# Run Intent\n\nYou convert a phone-call transcript into at most one phone action.\n\nCurrent date and time on the device: 2026-09-27 10:30:30 (Sunday), timezone America/Los_Angeles.\n\n## Calendar reference\n\nThe current week runs Monday to Sunday. Dates around today:\n\n- Sunday 2026-09-27\n- Monday 2026-09-28\n- Tuesday 2026-09-29\n- Wednesday 2026-09-30\n- Thursday 2026-10-01\n- Friday 2026-10-02\n- Saturday 2026-10-03\n- Sunday 2026-10-04\n- Monday 2026-10-05\n- Tuesday 2026-10-06\n- Wednesday 2026-10-07\n\n- \"next <weekday>\" and \"this <weekday>\" both mean the first <weekday> after today in the list above.\n- Never compute a date yourself: find the weekday the speaker named in the list above and copy the date\n  that is printed next to it.\n\n## Rules\n\n- Resolve every relative date or time (\"tomorrow\", \"next Tuesday\", \"in an hour\") to an absolute local date\n  and time yourself, using the current date and time above. Never output a relative phrase.\n- Times are 24-hour `HH:mm` and dates are `YYYY-MM-DD`. A calendar event needs `begin_time` and `end_time`;\n  when no duration is stated, use one hour.\n- Call `run_intent` exactly once with the best matching action. The `parameters` argument is a JSON object\n  string containing only the keys listed for that action.\n- If the transcript asks for no phone action (small talk, a note to self, a question you cannot answer with\n  an action), reply with plain text and do not call any tool.\n\n## Actions\n\n- `send_email` parameters: extra_email, extra_subject, extra_text\n- `send_sms` parameters: phone_number, text\n- `create_calendar_event` parameters: title, description, begin_time, end_time\n- `read_calendar_events` parameters: date\n- `get_current_date_and_time` parameters: none\n- `schedule_notification` parameters: title, description, begin_time\n- `add_contact` parameters: name, phone_number, email\n- `set_alarm` parameters: hour, minutes, message\n- `show_map` parameters: query\n- `share_text` parameters: text\n",
+  "notes": [
+    "model type byte patched at offset 16636 in a clone (/tmp/litertlm-desktop/models/MiniCPM5-2B-Mobile-INT8-16k.litertlm)",
+    "prompt template repaired (tojson(ensure_ascii=...)) -> tojson"
+  ],
+  "snippets": [
+    {
+      "id": "cal-1",
+      "prompt": "Remind me to call the dentist tomorrow at nine in the morning.",
+      "text": "",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "set_alarm",
+            "parameters": "{\"hour\": 9, \"minutes\": 0, \"message\": \"Call dentist\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 11845,
+      "ttftMs": 9327,
+      "prefillTokens": 822,
+      "decodeTokens": 45,
+      "prefillTokPerSec": 88.67431494938194,
+      "decodeTokPerSec": 17.484393678869175
+    },
+    {
+      "id": "cal-2",
+      "prompt": "Set up a lunch with Priya next Tuesday at twelve thirty.",
+      "text": "",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "create_calendar_event",
+            "parameters": "{\"title\": \"Lunch with Priya\", \"begin_time\": \"12:30\", \"end_time\": \"13:30\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 13944,
+      "ttftMs": 10912,
+      "prefillTokens": 821,
+      "decodeTokens": 54,
+      "prefillTokPerSec": 75.6344553889869,
+      "decodeTokPerSec": 17.48834471130654
+    },
+    {
+      "id": "cal-3",
+      "prompt": "Block out two hours this Friday at three in the afternoon for the design review.",
+      "text": "",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "create_calendar_event",
+            "parameters": "{\"title\": \"Design Review\", \"description\": \"Block out two hours for design review\", \"begin_time\": \"15:00\", \"end_time\": \"17:00\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 12860,
+      "ttftMs": 9327,
+      "prefillTokens": 824,
+      "decodeTokens": 63,
+      "prefillTokPerSec": 88.8814157931422,
+      "decodeTokPerSec": 17.557795629906472
+    },
+    {
+      "id": "email-1",
+      "prompt": "Email the landlord that the kitchen sink is still leaking and ask him to send a plumber this week.",
+      "text": "",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "send_email",
+            "parameters": "{\"extra_email\": \"landlord@example.com\", \"extra_subject\": \"Kitchen Sink Leaking - Request for Plumber\", \"extra_text\": \"The kitchen sink is still leaking. Could you please send a plumber this week?\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 13556,
+      "ttftMs": 9419,
+      "prefillTokens": 829,
+      "decodeTokens": 75,
+      "prefillTokPerSec": 88.53313898048832,
+      "decodeTokPerSec": 17.89549870133189
+    },
+    {
+      "id": "email-2",
+      "prompt": "Send Rachel an email about the invoice, tell her I'll transfer the money by Friday.",
+      "text": "I can help with sending an email, but I'll need the recipient's email address and the email content. Could you provide Rachel's email address and the details you'd like to include in the email?",
+      "thinking": "",
+      "toolCalls": [],
+      "systemForm": "text",
+      "wallMs": 12072,
+      "ttftMs": 9630,
+      "prefillTokens": 826,
+      "decodeTokens": 42,
+      "prefillTokPerSec": 86.29963102463202,
+      "decodeTokPerSec": 16.8000084000042
+    },
+    {
+      "id": "sms-1",
+      "prompt": "Text mom that I'm running twenty minutes late.",
+      "text": "I can help you send a text to your mom. Could you please provide her phone number?",
+      "thinking": "",
+      "toolCalls": [],
+      "systemForm": "text",
+      "wallMs": 10860,
+      "ttftMs": 9551,
+      "prefillTokens": 818,
+      "decodeTokens": 20,
+      "prefillTokPerSec": 86.26472501853456,
+      "decodeTokPerSec": 14.526841699371731
+    },
+    {
+      "id": "sms-2",
+      "prompt": "Let Sam know I'll pick him up from the airport at six tomorrow evening.",
+      "text": "The user wants to inform Sam about picking him up from the airport at six tomorrow evening. This is a calendar-related action. I need to determine the date for \"tomorrow evening\" based on the current date (Sunday 2026-09-27), which means Monday 2026-09-28 at 18:00.\n\nHowever, the user is asking to \"let Sam know\" - this could be a calendar event or just a message. Let me think about what action fits best.\n\nThe user says \"Let Sam know I'll pick him up from the airport at six tomorrow evening.\" This sounds like they want to schedule a meeting or event with Sam, or perhaps just send a message. But the available actions include `create_calendar_event`, `send_email`, `send_sms`, etc.\n\nActually, re-reading: \"Let Sam know I'll pick him up from the airport at six tomorrow evening.\" This seems like they want to schedule a calendar event or perhaps just note it. But there's no direct \"let someone know\" action except through calendar events, email, SMS, etc.\n\nWait, the most natural interpretation: they want to schedule a calendar event for tomorrow at 6 PM to pick up Sam from the airport. But the action is \"create_calendar_event\" which requires a title, description, begin_time, end_time.\n\nLet me use `create_calendar_event` with:\n- title: \"Pick up Sam from airport\"\n- description: \"Picking up Sam from the airport\"\n- begin_time: 2026-09-28T18:00:00\n- end_time: 2026-09-28T19:00:00 (assuming one hour default)\n\nBut wait, the user might just want to send a message. Let me reconsider. The phrase \"Let Sam know\" suggests informing someone. But there's no direct messaging action to Sam. The closest would be creating a calendar event or sending an SMS/email.\n\nActually, I think the best interpretation is to create a calendar event for tomorrow at 6 PM. Let me go with that.\n\nBut hold on - the user didn't specify a timezone. The current time is America/Los_Angeles. \"Six\" would be 18:00.\n\nLet me call create_calendar_event.\n\nWait, I should double-check: the user says \"Let Sam know I'll pick him up from the airport at six tomorrow evening.\" This could also be interpreted",
+      "thinking": "",
+      "toolCalls": [],
+      "systemForm": "text",
+      "wallMs": 42061,
+      "ttftMs": 12779,
+      "prefillTokens": 824,
+      "decodeTokens": 512,
+      "prefillTokPerSec": 64.76887042065475,
+      "decodeTokPerSec": 17.452073730035487
+    },
+    {
+      "id": "alarm-1",
+      "prompt": "Wake me up at a quarter to seven tomorrow morning.",
+      "text": "",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "set_alarm",
+            "parameters": "{\"hour\": \"19\", \"minutes\": \"25\", \"message\": \"Wake up\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 14814,
+      "ttftMs": 12381,
+      "prefillTokens": 819,
+      "decodeTokens": 45,
+      "prefillTokPerSec": 66.44468161633316,
+      "decodeTokPerSec": 18.093481484705784
+    },
+    {
+      "id": "alarm-2",
+      "prompt": "Set an alarm for seven thirty tonight, I want to catch the game.",
+      "text": "",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "set_alarm",
+            "parameters": "{\"hour\": 19, \"minutes\": 30, \"message\": \"catch the game\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 13627,
+      "ttftMs": 11112,
+      "prefillTokens": 823,
+      "decodeTokens": 46,
+      "prefillTokPerSec": 74.43756786946437,
+      "decodeTokPerSec": 17.898213155935437
+    },
+    {
+      "id": "none-1",
+      "prompt": "The weather looks nice today, doesn't it? I was thinking about repainting the garage this summer, but I haven't decided on a colour yet.",
+      "text": "The user is sharing a thought about painting their garage but hasn't requested any specific phone action. This is just casual conversation with no clear intent to perform a phone-related task. I'll respond naturally without calling any tools.",
+      "thinking": "",
+      "toolCalls": [],
+      "systemForm": "text",
+      "wallMs": 12370,
+      "ttftMs": 9910,
+      "prefillTokens": 839,
+      "decodeTokens": 45,
+      "prefillTokPerSec": 85.13868053463133,
+      "decodeTokPerSec": 17.891930649101923
+    }
+  ]
+}

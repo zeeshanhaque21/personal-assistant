@@ -1,0 +1,11 @@
+[await 08:49:33] device is UNLOCKED (waited 0s) - serial adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp
+[await 08:49:33] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase1 1790523155 83609), 0s
+[await 08:49:53] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase1 1790523155 83609), 20s
+[await 08:50:13] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase1 1790523155 83609), 40s
+[await 08:50:33] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase1 1790523155 83609), 60s
+[await 08:50:53] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase1 1790523155 83609), 80s
+[await 08:51:13] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase1 1790523155 83609), 100s
+[await 08:51:33] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase1 1790523155 83609), 120s
+[await 08:51:53] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase1 1790523155 83609), 140s
+[await 08:52:13] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase1 1790523155 83609), 160s
+[await 08:52:33] waiting for lock (owner: DiarStreamMeasure p0-diar-measure phase1 1790523155 83609), 180s

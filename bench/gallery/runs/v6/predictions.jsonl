@@ -1,0 +1,21 @@
+{"id": "ami-002", "actions": [], "anchor_date": "2026-09-27"}
+{"id": "ami-003", "actions": [{"type": "maps", "arguments": {"query": ""}}], "anchor_date": "2026-09-27"}
+{"id": "ami-004", "actions": [{"type": "email_draft", "arguments": {}}], "anchor_date": "2026-09-27"}
+{"id": "ami-007", "actions": [{"type": "reminder", "arguments": {}}], "anchor_date": "2026-09-27"}
+{"id": "ami-008", "actions": [{"type": "calendar_event", "arguments": {}}], "anchor_date": "2026-09-27"}
+{"id": "ami-011", "actions": [{"type": "calendar_event", "arguments": {}}], "anchor_date": "2026-09-27"}
+{"id": "ami-013", "actions": [], "anchor_date": "2026-09-27"}
+{"id": "ami-037", "actions": [], "anchor_date": "2026-09-27"}
+{"id": "ami-038", "actions": [{"type": "calendar_event", "arguments": {}}, {"type": "calendar_event", "arguments": {"title": "NITE XML implementation review", "begin_time": "2026-09-7T15:000", "end_time": "02226-9-9T16:0000", "description": "Review of the NITE XML implementation."}}, {"type": "calendar_event", "arguments": {}}], "anchor_date": "2026-09-27"}
+{"id": "ami-039", "actions": [{"type": "maps", "arguments": {"query": "Appleton Tower"}}, {"type": "maps", "arguments": {"query": "Appleton Tower"}}, {"type": "maps", "arguments": {"query": ""}}, {"type": "maps", "arguments": {"query": ""}}, {"type": "maps", "arguments": {"query": ""}}, {"type": "maps", "arguments": {"query": ""}}], "anchor_date": "2026-09-27"}
+{"id": "ami-041", "actions": [], "anchor_date": "2026-09-27"}
+{"id": "ami-043", "actions": [{"type": "maps", "arguments": {"query": "Appleton Tower"}}, {"type": "maps", "arguments": {"query": "Appleton Tower"}}, {"type": "maps", "arguments": {"query": ""}}, {"type": "maps", "arguments": {"query": ""}}, {"type": "maps", "arguments": {"query": ""}}, {"type": "maps", "arguments": {"query": ""}}], "anchor_date": "2026-09-27"}
+{"id": "ami-044", "actions": [{"type": "email_draft", "arguments": {}}], "anchor_date": "2026-09-27"}
+{"id": "ami-071", "actions": [{"type": "calendar_event", "arguments": {}}, {"type": "calendar_event", "arguments": {}}, {"type": "calendar_event", "arguments": {}}], "anchor_date": "2026-09-27"}
+{"id": "ami-073", "actions": [{"type": "reminder", "arguments": {"title": "Appleton Tower room booking", "message": "Check the Appleton Tower room booking for our Wednesday afternoon session tomorrow at 3pm."}}, {"type": "reminder", "arguments": {}}, {"type": "reminder", "arguments": {}}], "anchor_date": "2026-09-27"}
+{"id": "ami-074", "actions": [], "anchor_date": "2026-09-27"}
+{"id": "mb-016", "actions": [], "anchor_date": "2026-09-27"}
+{"id": "mb-017", "actions": [{"type": "calendar_event", "arguments": {}}, {"type": "calendar_event", "arguments": {"title": "Catapult sponsorship call", "begin_time": "2026-9-103:000:000", "end_time": "2026-9-1-3:0:0000", "description": "Call with office and Catapult about sponsorship"}}, {"type": "calendar_event", "arguments": {}}], "anchor_date": "2026-09-27"}
+{"id": "mb-018", "actions": [], "anchor_date": "2026-09-27"}
+{"id": "mb-021", "actions": [{"type": "reminder", "arguments": {}}, {"type": "reminder", "arguments": {"title": "Call Jeff McCaffrey", "message": "Call Jeff McCaffrey about his ADA accessible ADU.", "due_datetime": "2026-09-07T15:30:00"}}, {"type": "reminder", "arguments": {}}], "anchor_date": "2026-09-27"}
+{"id": "mb-024", "actions": [], "anchor_date": "2026-09-27"}

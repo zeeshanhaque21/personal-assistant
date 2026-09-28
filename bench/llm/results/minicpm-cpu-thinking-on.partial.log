@@ -1,0 +1,10 @@
+model=/data/user/0/app.amarnote/files/models/llm/MiniCPM5-2B_int4.litertlm exists=true bytes=1553670064
+backend=cpu maxNumTokens=null maxOutputToken=256
+initMs=6915 backend=CPU tools=false
+running 10 of 10 snippets
+snippet cal-1 start (1/10)
+snippet cal-1 done in 120689ms: calls=0 decode=2.92026000423339 tok/s
+snippet cal-2 start (2/10)
+snippet cal-2 done in 204543ms: calls=0 decode=3.1253055426045497 tok/s
+snippet cal-3 start (3/10)
+snippet cal-3 done in 213234ms: calls=0 decode=2.9695837029650245 tok/s

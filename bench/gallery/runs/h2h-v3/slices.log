@@ -1,0 +1,19 @@
+[slices] 10:33:47 slice 1 starting; device:   AC powered: false   level: 78   temperature: 431 calendar_pkgs:2 ap:44.7C   mCharging=false
+[slices] thermal guard OK: AP 44.7C
+[gallery] screen_off_timeout was 1800000
+[gallery] svc power stayon true
+[gallery] screen_off_timeout -> 1800000
+[gallery] now: stayon=7 timeout=1800000
+[gallery] keyguard: User "Zeeshan Haque" (id=0, flags=0xc13) (current): trusted=0, trustManaged=1, deviceLocked=0, strongAuthRequired=0x0
+== device adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp 2026-09-27 {'battery_pct': 78, 'battery_temp_c': 43.1, 'thermal_status': 0, 'skin_c': 32.3, 'ap_c': 44.7, 'ac_powered': False}
+== tapping settings @ 606,113 ('Model settings''')
+[gallery] device adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp
+[gallery] 33 cases from bench/actions/cases.jsonl
+[gallery] 33 frozen prompt(s) from bench/gallery/selected_prompts.jsonl
+[gallery] health battery 78% 43.1C thermal=0 skin=32.5C ap=43.2C
+[gallery] enabling send-email skill
+[gallery] FAILED: no node with contentDescription 'Toggle send-email' after 6 scroll(s)
+[gallery] WARNING: send-email could NOT be enabled - email_draft cases are not head-to-head
+[gallery] [1/33] ami-002 battery 78% 43.1C thermal=0 skin=30.7C ap=36.1C
+[gallery]     -> 0 intent(s), 435.3s, timeout, trunc=False
+[gallery] [2/33] ami-003 battery 78% 43.1C thermal=0 skin=26.1C ap=28.4C

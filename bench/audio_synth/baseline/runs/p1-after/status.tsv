@@ -1,0 +1,5 @@
+file	status	attempt	wall_s	battery_tenths_c	soc_c	thermal	cpus
+conv_005_a	ok	1	71	431	38.6	0	0-7
+conv_005_b	ok	1	87	431	40.5	0	0-7
+conv_005_c	died	1	65	431	41.4	0	0-7
+conv_005_c	ok	2	65	431	42.3	0	0-7

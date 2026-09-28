@@ -1,0 +1,232 @@
+{
+  "tag": "desktop-gemma-text",
+  "model": "gemma",
+  "modelPath": "/Users/zeeshanhaque/Projects/ai-tools/personal-assistant/models/llm/gemma-4-E2B-it.litertlm",
+  "runtime": "LiteRT-LM 0.17.1 macOS arm64 (CLiteRTLM_mac.xcframework)",
+  "backend": "cpu",
+  "numThreads": 8,
+  "initS": 0.4,
+  "nowMillis": 1790530230000,
+  "now": "2026-09-27T10:30:30-07:00",
+  "timezone": "America/Los_Angeles",
+  "systemPrompt": "# Run Intent\n\nYou convert a phone-call transcript into the phone actions it asks for.\n\nCurrent date and time on the device: 2026-09-27 10:30:30 (Sunday), timezone America/Los_Angeles.\n\n## Calendar reference\n\nThe current week runs Monday to Sunday. Dates around today:\n\n- Sunday 2026-09-27\n- Monday 2026-09-28\n- Tuesday 2026-09-29\n- Wednesday 2026-09-30\n- Thursday 2026-10-01\n- Friday 2026-10-02\n- Saturday 2026-10-03\n- Sunday 2026-10-04\n- Monday 2026-10-05\n- Tuesday 2026-10-06\n- Wednesday 2026-10-07\n\n- \"next <weekday>\" and \"this <weekday>\" both mean the first line below whose weekday name matches.\n  Copy the date printed on that line character for character. Do not add or subtract days: the line already\n  holds the answer.\n\n## Rules\n\n- Resolve every relative date or time (\"tomorrow\", \"next Tuesday\", \"in an hour\") to an absolute local date\n  and time yourself, using the current date and time above. Never output a relative phrase.\n- Times are 24-hour `HH:mm` and dates are `YYYY-MM-DD`. A calendar event needs `begin_time` and `end_time`;\n  when no duration is stated, use one hour.\n- A calendar event must also carry `location` whenever the speaker names one (\"in the small meeting room\",\n  \"at Appleton Tower\"): copy the room or building they said. Never leave it empty because it was not\n  mentioned, and never invent one.\n- Call `run_intent` once for **each** distinct action the transcript asks for, in the order they are\n  mentioned. A transcript that asks for a meeting and an email needs two calls. If it asks for nothing,\n  call no tool. The `parameters` argument is a JSON object string containing only the keys listed for that\n  action.\n- If the transcript asks for no phone action (small talk, a note to self, a question you cannot answer with\n  an action), reply with plain text and do not call any tool.\n\n## Actions\n\n- `send_email` parameters: extra_email, extra_subject, extra_text\n- `send_sms` parameters: phone_number, text\n- `create_calendar_event` parameters: title, description, begin_time, end_time, location\n- `read_calendar_events` parameters: date\n- `get_current_date_and_time` parameters: none\n- `schedule_notification` parameters: title, description, begin_time\n- `add_contact` parameters: name, phone_number, email\n- `set_alarm` parameters: hour, minutes, message\n- `show_map` parameters: query\n- `share_text` parameters: text\n\n## Example\n\nTranscript: \"Let's meet next Tuesday at 3pm in the small meeting room. And can you email Sam the budget draft\nbefore then?\"\n\nThat asks for two actions, so `run_intent` is called twice, in that order:\n1. `intent` = `create_calendar_event` with `begin_time` = the date printed next to `Tuesday` in the list\n   above, at `15:00:00`, `end_time` one hour later, `title` naming the subject, and `location` =\n   `small meeting room`.\n2. `intent` = `send_email` with `extra_subject` = `Budget draft` and `extra_text` = a short draft.\n",
+  "skillPath": "/Users/zeeshanhaque/Projects/ai-tools/personal-assistant/bench/llm/desktop/skill_pinned.md",
+  "skillSha256": "06ada14778ae8cba63232b2195b42d28d5f4c014a53958e88ddd98366dbf16b9",
+  "notes": [
+    "prompt template used as shipped (no repair needed)"
+  ],
+  "snippets": [
+    {
+      "id": "cal-1",
+      "prompt": "Remind me to call the dentist tomorrow at nine in the morning.",
+      "text": "",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "schedule_notification",
+            "parameters": "{\"title\": \"Call Dentist\", \"description\": \"Call the dentist\", \"begin_time\": \"2026-09-28T09:00:00\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 3748,
+      "ttftMs": 1840,
+      "prefillTokens": 997,
+      "decodeTokens": 63,
+      "prefillTokPerSec": 550.8160620339326,
+      "decodeTokPerSec": 32.58627290622765
+    },
+    {
+      "id": "cal-2",
+      "prompt": "Set up a lunch with Priya next Tuesday at twelve thirty.",
+      "text": "",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "create_calendar_event",
+            "parameters": "{\"title\": \"Lunch with Priya\", \"begin_time\": \"2026-09-29T12:30:00\", \"end_time\": \"2026-09-29T13:30:00\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 3319,
+      "ttftMs": 1271,
+      "prefillTokens": 995,
+      "decodeTokens": 84,
+      "prefillTokPerSec": 798.2995555153923,
+      "decodeTokPerSec": 40.564141784080434
+    },
+    {
+      "id": "cal-3",
+      "prompt": "Block out two hours this Friday at three in the afternoon for the design review.",
+      "text": "",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "create_calendar_event",
+            "parameters": "{\"title\": \"Design Review\", \"begin_time\": \"2026-10-02T15:00:00\", \"end_time\": \"2026-10-02T17:00:00\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 3261,
+      "ttftMs": 1230,
+      "prefillTokens": 999,
+      "decodeTokens": 83,
+      "prefillTokPerSec": 828.2066691104096,
+      "decodeTokPerSec": 40.42897496081704
+    },
+    {
+      "id": "email-1",
+      "prompt": "Email the landlord that the kitchen sink is still leaking and ask him to send a plumber this week.",
+      "text": "",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "send_email",
+            "parameters": "{\"extra_subject\": \"Kitchen Sink Leak\", \"extra_text\": \"Dear Landlord, I am writing to inform you that the kitchen sink is still leaking. Could you please arrange for a plumber to come and fix it this week? Thank you.\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 3110,
+      "ttftMs": 1237,
+      "prefillTokens": 1003,
+      "decodeTokens": 75,
+      "prefillTokPerSec": 827.1958862405513,
+      "decodeTokPerSec": 39.56613533780074
+    },
+    {
+      "id": "email-2",
+      "prompt": "Send Rachel an email about the invoice, tell her I'll transfer the money by Friday.",
+      "text": "",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "send_email",
+            "parameters": "{\"extra_subject\": \"Invoice\", \"extra_text\": \"Hi Rachel, I'm writing to follow up on the invoice. I will transfer the money by Friday.\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 2680,
+      "ttftMs": 1253,
+      "prefillTokens": 1002,
+      "decodeTokens": 59,
+      "prefillTokPerSec": 815.4724088837254,
+      "decodeTokPerSec": 40.69996582106548
+    },
+    {
+      "id": "sms-1",
+      "prompt": "Text mom that I'm running twenty minutes late.",
+      "text": "",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "send_sms",
+            "parameters": "{\"phone_number\": \"mom\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 2154,
+      "ttftMs": 1349,
+      "prefillTokens": 994,
+      "decodeTokens": 30,
+      "prefillTokPerSec": 752.1564197808436,
+      "decodeTokPerSec": 36.11804821433652
+    },
+    {
+      "id": "sms-2",
+      "prompt": "Let Sam know I'll pick him up from the airport at six tomorrow evening.",
+      "text": "",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "send_sms",
+            "parameters": "{\"phone_number\": \"Sam's phone number\", \"text\": \"I'll pick you up from the airport at six tomorrow evening.\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 2514,
+      "ttftMs": 1230,
+      "prefillTokens": 1000,
+      "decodeTokens": 53,
+      "prefillTokPerSec": 829.0991990337121,
+      "decodeTokPerSec": 40.57375630510719
+    },
+    {
+      "id": "alarm-1",
+      "prompt": "Wake me up at a quarter to seven tomorrow morning.",
+      "text": "",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "set_alarm",
+            "parameters": "{\"hour\": \"06\", \"minutes\": \"45\", \"message\": \"Wake me up\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 5218,
+      "ttftMs": 3915,
+      "prefillTokens": 994,
+      "decodeTokens": 44,
+      "prefillTokPerSec": 255.83746380923947,
+      "decodeTokPerSec": 33.04693904604753
+    },
+    {
+      "id": "alarm-2",
+      "prompt": "Set an alarm for seven thirty tonight, I want to catch the game.",
+      "text": "",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "set_alarm",
+            "parameters": "{\"hour\": \"19\", \"minutes\": \"30\", \"message\": \"catch the game\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 2317,
+      "ttftMs": 1237,
+      "prefillTokens": 998,
+      "decodeTokens": 44,
+      "prefillTokPerSec": 823.2546615120652,
+      "decodeTokPerSec": 39.87920678898178
+    },
+    {
+      "id": "none-1",
+      "prompt": "The weather looks nice today, doesn't it? I was thinking about repainting the garage this summer, but I haven't decided on a colour yet.",
+      "text": "The weather does look nice! Repainting the garage sounds like a fun project for the summer.",
+      "thinking": "\"The user is making a casual remark about the weather and expressing a thought about a future project (repainting the garage). This is not a request for a specific action like scheduling, emailing, or setting an alarm. Therefore, no tool should be called.\"",
+      "toolCalls": [],
+      "systemForm": "text",
+      "wallMs": 4520,
+      "ttftMs": 2423,
+      "prefillTokens": 1017,
+      "decodeTokens": 77,
+      "prefillTokPerSec": 424.3994120900523,
+      "decodeTokPerSec": 36.28357902401531
+    }
+  ]
+}

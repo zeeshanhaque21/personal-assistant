@@ -1,0 +1,1112 @@
+{
+  "summary": {
+    "cases": 72,
+    "text_cases": 72,
+    "audio_cases": 0,
+    "expected_calls": 88,
+    "predicted_calls": 36,
+    "validity": 1.0,
+    "type_precision": 1.0,
+    "type_recall": 0.4091,
+    "type_f1": 0.5807,
+    "arg_accuracy": 1.0,
+    "date_accuracy": 0.0,
+    "date_pairs": 18,
+    "false_action_rate": 0.0,
+    "distractor_hits": 0,
+    "missed_calls": 52,
+    "top_violations": [],
+    "by_type": {
+      "alarm_timer": {
+        "expected": 11,
+        "predicted": 0,
+        "matched": 0,
+        "arg_ok": 0
+      },
+      "calendar_event": {
+        "expected": 13,
+        "predicted": 8,
+        "matched": 8,
+        "arg_ok": 8
+      },
+      "contact": {
+        "expected": 9,
+        "predicted": 0,
+        "matched": 0,
+        "arg_ok": 0
+      },
+      "email_draft": {
+        "expected": 12,
+        "predicted": 11,
+        "matched": 11,
+        "arg_ok": 11
+      },
+      "maps": {
+        "expected": 11,
+        "predicted": 7,
+        "matched": 7,
+        "arg_ok": 7
+      },
+      "reminder": {
+        "expected": 13,
+        "predicted": 10,
+        "matched": 10,
+        "arg_ok": 10
+      },
+      "share": {
+        "expected": 9,
+        "predicted": 0,
+        "matched": 0,
+        "arg_ok": 0
+      },
+      "sms_draft": {
+        "expected": 10,
+        "predicted": 0,
+        "matched": 0,
+        "arg_ok": 0
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "ami-001",
+      "modality": "text",
+      "expected": [
+        "alarm_timer"
+      ],
+      "predicted": [],
+      "missed": [
+        "alarm_timer"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "ami-002",
+      "modality": "text",
+      "expected": [
+        "email_draft"
+      ],
+      "predicted": [
+        "email_draft"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "ami-003",
+      "modality": "text",
+      "expected": [
+        "maps"
+      ],
+      "predicted": [
+        "maps"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "ami-004",
+      "modality": "text",
+      "expected": [
+        "contact",
+        "calendar_event"
+      ],
+      "predicted": [],
+      "missed": [
+        "contact",
+        "calendar_event"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "ami-005",
+      "modality": "text",
+      "expected": [
+        "sms_draft"
+      ],
+      "predicted": [],
+      "missed": [
+        "sms_draft"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "ami-006",
+      "modality": "text",
+      "expected": [
+        "share"
+      ],
+      "predicted": [],
+      "missed": [
+        "share"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "ami-007",
+      "modality": "text",
+      "expected": [
+        "reminder"
+      ],
+      "predicted": [
+        "reminder"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "ami-008",
+      "modality": "text",
+      "expected": [
+        "email_draft",
+        "reminder"
+      ],
+      "predicted": [
+        "email_draft",
+        "reminder"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 2,
+      "args_total": 2
+    },
+    {
+      "id": "ami-009",
+      "modality": "text",
+      "expected": [
+        "contact"
+      ],
+      "predicted": [],
+      "missed": [
+        "contact"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "ami-010",
+      "modality": "text",
+      "expected": [
+        "share"
+      ],
+      "predicted": [],
+      "missed": [
+        "share"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "ami-011",
+      "modality": "text",
+      "expected": [
+        "calendar_event"
+      ],
+      "predicted": [
+        "calendar_event"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "ami-012",
+      "modality": "text",
+      "expected": [
+        "alarm_timer",
+        "sms_draft"
+      ],
+      "predicted": [],
+      "missed": [
+        "alarm_timer",
+        "sms_draft"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "ami-013",
+      "modality": "text",
+      "expected": [
+        "maps"
+      ],
+      "predicted": [
+        "maps"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "ami-014",
+      "modality": "text",
+      "expected": [
+        "alarm_timer"
+      ],
+      "predicted": [],
+      "missed": [
+        "alarm_timer"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "ami-037",
+      "modality": "text",
+      "expected": [
+        "email_draft"
+      ],
+      "predicted": [
+        "email_draft"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "ami-038",
+      "modality": "text",
+      "expected": [
+        "calendar_event"
+      ],
+      "predicted": [
+        "calendar_event"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "ami-039",
+      "modality": "text",
+      "expected": [
+        "maps"
+      ],
+      "predicted": [
+        "maps"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "ami-040",
+      "modality": "text",
+      "expected": [
+        "reminder",
+        "sms_draft"
+      ],
+      "predicted": [],
+      "missed": [
+        "reminder",
+        "sms_draft"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "ami-041",
+      "modality": "text",
+      "expected": [
+        "calendar_event"
+      ],
+      "predicted": [
+        "calendar_event"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "ami-042",
+      "modality": "text",
+      "expected": [
+        "alarm_timer"
+      ],
+      "predicted": [],
+      "missed": [
+        "alarm_timer"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "ami-043",
+      "modality": "text",
+      "expected": [
+        "maps"
+      ],
+      "predicted": [
+        "maps"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "ami-044",
+      "modality": "text",
+      "expected": [
+        "contact",
+        "email_draft"
+      ],
+      "predicted": [],
+      "missed": [
+        "contact",
+        "email_draft"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "ami-045",
+      "modality": "text",
+      "expected": [
+        "share"
+      ],
+      "predicted": [],
+      "missed": [
+        "share"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "ami-046",
+      "modality": "text",
+      "expected": [
+        "sms_draft"
+      ],
+      "predicted": [],
+      "missed": [
+        "sms_draft"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "ami-071",
+      "modality": "text",
+      "expected": [
+        "reminder"
+      ],
+      "predicted": [
+        "reminder"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "ami-072",
+      "modality": "text",
+      "expected": [
+        "maps",
+        "alarm_timer"
+      ],
+      "predicted": [],
+      "missed": [
+        "maps",
+        "alarm_timer"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "ami-073",
+      "modality": "text",
+      "expected": [
+        "reminder"
+      ],
+      "predicted": [
+        "reminder"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "ami-074",
+      "modality": "text",
+      "expected": [
+        "calendar_event"
+      ],
+      "predicted": [
+        "calendar_event"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "mb-015",
+      "modality": "text",
+      "expected": [
+        "contact"
+      ],
+      "predicted": [],
+      "missed": [
+        "contact"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "mb-016",
+      "modality": "text",
+      "expected": [
+        "reminder",
+        "email_draft"
+      ],
+      "predicted": [
+        "reminder",
+        "email_draft"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 2,
+      "args_total": 2
+    },
+    {
+      "id": "mb-017",
+      "modality": "text",
+      "expected": [
+        "calendar_event"
+      ],
+      "predicted": [
+        "calendar_event"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "mb-018",
+      "modality": "text",
+      "expected": [
+        "maps"
+      ],
+      "predicted": [
+        "maps"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "mb-019",
+      "modality": "text",
+      "expected": [
+        "sms_draft"
+      ],
+      "predicted": [],
+      "missed": [
+        "sms_draft"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "mb-020",
+      "modality": "text",
+      "expected": [
+        "share",
+        "sms_draft"
+      ],
+      "predicted": [],
+      "missed": [
+        "share",
+        "sms_draft"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "mb-021",
+      "modality": "text",
+      "expected": [
+        "reminder"
+      ],
+      "predicted": [
+        "reminder"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "mb-022",
+      "modality": "text",
+      "expected": [
+        "alarm_timer"
+      ],
+      "predicted": [],
+      "missed": [
+        "alarm_timer"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "mb-023",
+      "modality": "text",
+      "expected": [
+        "share"
+      ],
+      "predicted": [],
+      "missed": [
+        "share"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "mb-024",
+      "modality": "text",
+      "expected": [
+        "maps",
+        "email_draft"
+      ],
+      "predicted": [
+        "maps",
+        "email_draft"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 2,
+      "args_total": 2
+    },
+    {
+      "id": "mb-025",
+      "modality": "text",
+      "expected": [
+        "contact"
+      ],
+      "predicted": [],
+      "missed": [
+        "contact"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "mb-026",
+      "modality": "text",
+      "expected": [
+        "calendar_event"
+      ],
+      "predicted": [
+        "calendar_event"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "mb-047",
+      "modality": "text",
+      "expected": [
+        "alarm_timer"
+      ],
+      "predicted": [],
+      "missed": [
+        "alarm_timer"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "mb-048",
+      "modality": "text",
+      "expected": [
+        "reminder",
+        "maps"
+      ],
+      "predicted": [],
+      "missed": [
+        "reminder",
+        "maps"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "mb-049",
+      "modality": "text",
+      "expected": [
+        "contact"
+      ],
+      "predicted": [],
+      "missed": [
+        "contact"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "mb-050",
+      "modality": "text",
+      "expected": [
+        "email_draft"
+      ],
+      "predicted": [
+        "email_draft"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "mb-051",
+      "modality": "text",
+      "expected": [
+        "share"
+      ],
+      "predicted": [],
+      "missed": [
+        "share"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "mb-052",
+      "modality": "text",
+      "expected": [
+        "calendar_event",
+        "share"
+      ],
+      "predicted": [],
+      "missed": [
+        "calendar_event",
+        "share"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "mb-053",
+      "modality": "text",
+      "expected": [
+        "maps"
+      ],
+      "predicted": [
+        "maps"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "mb-054",
+      "modality": "text",
+      "expected": [
+        "contact"
+      ],
+      "predicted": [],
+      "missed": [
+        "contact"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "mb-055",
+      "modality": "text",
+      "expected": [
+        "sms_draft"
+      ],
+      "predicted": [],
+      "missed": [
+        "sms_draft"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "mb-056",
+      "modality": "text",
+      "expected": [
+        "calendar_event",
+        "alarm_timer"
+      ],
+      "predicted": [],
+      "missed": [
+        "calendar_event",
+        "alarm_timer"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "mb-057",
+      "modality": "text",
+      "expected": [
+        "reminder"
+      ],
+      "predicted": [
+        "reminder"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "mb-058",
+      "modality": "text",
+      "expected": [
+        "email_draft"
+      ],
+      "predicted": [
+        "email_draft"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "mb-059",
+      "modality": "text",
+      "expected": [
+        "email_draft"
+      ],
+      "predicted": [
+        "email_draft"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "mb-060",
+      "modality": "text",
+      "expected": [
+        "reminder",
+        "sms_draft"
+      ],
+      "predicted": [],
+      "missed": [
+        "reminder",
+        "sms_draft"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "mb-075",
+      "modality": "text",
+      "expected": [
+        "email_draft"
+      ],
+      "predicted": [
+        "email_draft"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "mb-076",
+      "modality": "text",
+      "expected": [
+        "contact",
+        "share"
+      ],
+      "predicted": [],
+      "missed": [
+        "contact",
+        "share"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "mb-077",
+      "modality": "text",
+      "expected": [
+        "sms_draft"
+      ],
+      "predicted": [],
+      "missed": [
+        "sms_draft"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "mb-078",
+      "modality": "text",
+      "expected": [
+        "alarm_timer"
+      ],
+      "predicted": [],
+      "missed": [
+        "alarm_timer"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "mb-079",
+      "modality": "text",
+      "expected": [
+        "email_draft"
+      ],
+      "predicted": [
+        "email_draft"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "mb-080",
+      "modality": "text",
+      "expected": [
+        "calendar_event",
+        "maps"
+      ],
+      "predicted": [],
+      "missed": [
+        "calendar_event",
+        "maps"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "mb-082",
+      "modality": "text",
+      "expected": [
+        "sms_draft"
+      ],
+      "predicted": [],
+      "missed": [
+        "sms_draft"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "mb-119",
+      "modality": "text",
+      "expected": [
+        "reminder"
+      ],
+      "predicted": [
+        "reminder"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "qm-027",
+      "modality": "text",
+      "expected": [
+        "email_draft"
+      ],
+      "predicted": [
+        "email_draft"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "qm-031",
+      "modality": "text",
+      "expected": [
+        "reminder"
+      ],
+      "predicted": [
+        "reminder"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "qm-032",
+      "modality": "text",
+      "expected": [
+        "calendar_event",
+        "maps"
+      ],
+      "predicted": [],
+      "missed": [
+        "calendar_event",
+        "maps"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "qm-033",
+      "modality": "text",
+      "expected": [
+        "alarm_timer"
+      ],
+      "predicted": [],
+      "missed": [
+        "alarm_timer"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "qm-034",
+      "modality": "text",
+      "expected": [
+        "reminder"
+      ],
+      "predicted": [
+        "reminder"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "qm-066",
+      "modality": "text",
+      "expected": [
+        "calendar_event"
+      ],
+      "predicted": [
+        "calendar_event"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "qm-069",
+      "modality": "text",
+      "expected": [
+        "alarm_timer"
+      ],
+      "predicted": [],
+      "missed": [
+        "alarm_timer"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "qm-090",
+      "modality": "text",
+      "expected": [
+        "calendar_event"
+      ],
+      "predicted": [
+        "calendar_event"
+      ],
+      "missed": [],
+      "false": [],
+      "args_ok": 1,
+      "args_total": 1
+    },
+    {
+      "id": "qm-094",
+      "modality": "text",
+      "expected": [
+        "contact"
+      ],
+      "predicted": [],
+      "missed": [
+        "contact"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    },
+    {
+      "id": "qm-097",
+      "modality": "text",
+      "expected": [
+        "share"
+      ],
+      "predicted": [],
+      "missed": [
+        "share"
+      ],
+      "false": [],
+      "args_ok": 0,
+      "args_total": 0
+    }
+  ]
+}

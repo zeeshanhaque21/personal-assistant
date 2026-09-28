@@ -1,0 +1,3578 @@
+{
+ "file": "data/conv_030_a.wav",
+ "sample_rate": 16000,
+ "duration_s": 1968.14,
+ "num_speakers": 2,
+ "source_mix": {
+  "ami": 358,
+  "llm": 85
+ },
+ "speakers": [
+  {
+   "id": 0,
+   "label": "Speaker 1",
+   "voice": "am_puck",
+   "f0_hz": 111.1,
+   "gender": "m",
+   "accent": "us"
+  },
+  {
+   "id": 1,
+   "label": "Speaker 2",
+   "voice": "bf_alice",
+   "f0_hz": 216.2,
+   "gender": "f",
+   "accent": "gb"
+  }
+ ],
+ "segments": [
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 250,
+   "endMs": 1157,
+   "text": "Does it? I have",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1582,
+   "endMs": 9741,
+   "text": "which data you use as well because um if you use the data where they're all really high, it does prefer ones from the beginning because it just",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 10151,
+   "endMs": 11506,
+   "text": "picks the first ones it finds.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 11897,
+   "endMs": 12964,
+   "text": "I'll check it out anyway.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 13363,
+   "endMs": 14681,
+   "text": "Yeah. I've got time now. Like",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 15028,
+   "endMs": 16573,
+   "text": "the next couple of days I'll do some",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 16989,
+   "endMs": 18896,
+   "text": ", 'cause I was just too busy last week.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 19403,
+   "endMs": 21428,
+   "text": "What's that that's creeping over the other screen?",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 21952,
+   "endMs": 24565,
+   "text": "That's really weird 'cause it's just started creeping over.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 25109,
+   "endMs": 44570,
+   "text": "Yeah, uh so let's perhaps uh in the meantime talk about the um um numbers we assign to the dialogue acts because um yeah, I didn't know that you left out those who don't have words. So I just extracted the actual dialogue numbers, and the problem is um it's perhaps more um dangerous to get mistaken with all those numbers and not knowing why things happen if we just devote numbers and n make new uh",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 45048,
+   "endMs": 45904,
+   "text": "Um well as long",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 46279,
+   "endMs": 47551,
+   "text": "correspond then it's fine.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 48139,
+   "endMs": 63105,
+   "text": "Yeah sure, but I mean for all those measures that are based on words um I can automatically just throw those where it's nothing. But um those dialogues acts um like thirty three in in the first meeting, um they have a duration, even though they don't have a word. Um so for my earl",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 63675,
+   "endMs": 67370,
+   "text": "I get them and I don't I mean I would have to look for every single write a",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 67730,
+   "endMs": 69529,
+   "text": "programme that looks for everything",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 70039,
+   "endMs": 71408,
+   "text": "and does the mapping",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 71751,
+   "endMs": 75911,
+   "text": "if there's a reference file with the actual real I_D_ and the corresponding",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 76270,
+   "endMs": 77223,
+   "text": "is there some already?",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 77668,
+   "endMs": 79609,
+   "text": "So would that solve the problem basically?",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 79911,
+   "endMs": 84204,
+   "text": "Yeah, I just wanted to uh um why do you think it's necessary at all to do that?",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 84557,
+   "endMs": 87708,
+   "text": "Because the whole programme works on them being numbered at the moment.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 88241,
+   "endMs": 90408,
+   "text": "Yeah, and it's a problem if there's no",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 90835,
+   "endMs": 94134,
+   "text": "Um it'd be a lot of word for really no extra p feature gain at all",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 94596,
+   "endMs": 96541,
+   "text": "But actually I think there is something",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 96985,
+   "endMs": 105407,
+   "text": "in the audio, shouldn't there? If there's um even though there's not a word, I think in the audio there will be something at that point because it has a duration.",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 105958,
+   "endMs": 107756,
+   "text": "Or do you think it could appear in the summary?",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 108116,
+   "endMs": 112096,
+   "text": "Well if it's something in the audio that's just like a noise, then we don't want it.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 112532,
+   "endMs": 113771,
+   "text": "So d you cut",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 114336,
+   "endMs": 119488,
+   "text": "I don't I don't know. You 'cause the thing is it depends if we want to have it display the whole thing at once.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 120025,
+   "endMs": 123342,
+   "text": "left them in hopefully it wouldn't affect the way the programme works.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 123787,
+   "endMs": 126579,
+   "text": "Yeah, I mean but why do you have a special for those",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 127138,
+   "endMs": 130062,
+   "text": "in the programme, it's just they're not in the raw text files.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 130471,
+   "endMs": 131794,
+   "text": "Yeah, uh I mean it's",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 132184,
+   "endMs": 133590,
+   "text": "I wanted to raise.",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 134099,
+   "endMs": 142575,
+   "text": "Either way is fine by me as long as the two wo things um tie up. As far as I'm concerned it doesn't really matter whether those are in or out.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 143116,
+   "endMs": 144269,
+   "text": ", minus one or something",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 144659,
+   "endMs": 147427,
+   "text": "yeah, 'cause the T_F_I_D_F_ wouldn't make any sense",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 148011,
+   "endMs": 149341,
+   "text": "we should just omit them then.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 149760,
+   "endMs": 151941,
+   "text": "Okay, so maybe we should leave them out then.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 152469,
+   "endMs": 157099,
+   "text": "by how did you assign the dialogue act number? Did you take the one you found in the in the",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 157566,
+   "endMs": 160831,
+   "text": "um X_M_L_ file and just, know, put it there? Or did you",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 161188,
+   "endMs": 162395,
+   "text": ", it's the bar is working",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 162840,
+   "endMs": 165398,
+   "text": "Oh, so the summary is probably okay 'cause it does",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 165769,
+   "endMs": 168121,
+   "text": "Oh, I can't remember which one it is at the moment",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 168691,
+   "endMs": 170901,
+   "text": "names are mislead well the T_F_I_D_F_",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 171425,
+   "endMs": 173169,
+   "text": "importance is completely misleading",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 173652,
+   "endMs": 175152,
+   "text": "Yeah, I've seen that before actually",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 175506,
+   "endMs": 177115,
+   "text": "Ah, it's still working like it should do.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 177543,
+   "endMs": 178959,
+   "text": "Who has that going",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 179363,
+   "endMs": 180212,
+   "text": "So it did work",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 180544,
+   "endMs": 181919,
+   "text": "ancient data though. So",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 182477,
+   "endMs": 188255,
+   "text": "Having said that, it's picking out some interesting stuff. Like we're looking at atlas, you'd expect to score quite",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 188588,
+   "endMs": 190160,
+   "text": ", you'd have thought it'd be quite high.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 190642,
+   "endMs": 198272,
+   "text": "it all actually worked, because I've been working it we've been working on like incomplete versions that haven't worked for a long time, and",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 198860,
+   "endMs": 200354,
+   "text": "like to see it all come together.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 200896,
+   "endMs": 204549,
+   "text": "Yeah, I'll do the first thing I'll do is make a load box for selecting a",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 205021,
+   "endMs": 207573,
+   "text": "and a script that sets the class path so it can be run",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 208101,
+   "endMs": 209448,
+   "text": "with just a script. So",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 209938,
+   "endMs": 211504,
+   "text": "p class path is like this long.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 211851,
+   "endMs": 213207,
+   "text": "But we'll have parameter for that",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 213520,
+   "endMs": 216011,
+   "text": ", we need to add some sanity checking in some of the",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 216493,
+   "endMs": 218301,
+   "text": "is exactly in two weeks.",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 218741,
+   "endMs": 224570,
+   "text": "Um uh and re I think we should start to think about evaluation by now. I mean if you want to have some",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 224967,
+   "endMs": 228101,
+   "text": "we don't we don't need it evaluated for the presentation, do we.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 228559,
+   "endMs": 236454,
+   "text": "Let's start the recruitment sync. We're behind on enrollment. Last week we had 12 sign-ups, but we need 30 per week to hit our target.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 236947,
+   "endMs": 242683,
+   "text": "I know. I've been calling clinics, but many are hesitant. The eligibility criteria are too strict.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 242990,
+   "endMs": 248655,
+   "text": "Can we loosen the age range? Currently 18 to 65. Maybe 18 to 75.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 249121,
+   "endMs": 254506,
+   "text": "That could help. I'll draft a revised protocol and send it to the IRB by March 14.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 254847,
+   "endMs": 262151,
+   "text": "Good. Also, we need to follow up with the 5 participants who dropped out. Maybe schedule a call for March 10 at 2 pm.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 262566,
+   "endMs": 268497,
+   "text": "I'll send them reminder emails today. My email is someone@example.com if they need to reschedule.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 268970,
+   "endMs": 275677,
+   "text": "Perfect. And let's increase social media ads. Set a budget of $4,200 for the next two weeks.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 276210,
+   "endMs": 280377,
+   "text": "I'll contact the marketing team. They need the ad copy by March 12.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 280781,
+   "endMs": 289652,
+   "text": "Also, Dr. Lee mentioned a new referral source at the community health center. Can you call her at 555-0134?",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 290068,
+   "endMs": 295747,
+   "text": "Yes, I'll do that tomorrow morning. Should I mention the $50 compensation for participants?",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 296312,
+   "endMs": 302742,
+   "text": "Yes, that's a good incentive. But we need to update the consent form to reflect that. Deadline is March 15.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 303208,
+   "endMs": 307332,
+   "text": "I'll revise the consent form and send it for review by March 13.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 307698,
+   "endMs": 313672,
+   "text": "Great. Also, let's schedule a follow-up meeting for March 17 at 10 am to review progress.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 314244,
+   "endMs": 317475,
+   "text": "Works for me. I'll send the calendar invite. Anything else?",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 317991,
+   "endMs": 323214,
+   "text": "Yes, remind the site coordinators to use the new recruitment scripts. We need consistency.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 323571,
+   "endMs": 326872,
+   "text": "I'll send a reminder email today. That should cover it.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 327356,
+   "endMs": 331305,
+   "text": "Good. Let's aim for 25 sign-ups by next week. Keep me posted.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 331679,
+   "endMs": 335238,
+   "text": "Will do. I'll update the tracker daily and share it every Friday.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 335638,
+   "endMs": 338694,
+   "text": "Yeah, but it's just uh three days between the presentation",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 339052,
+   "endMs": 340209,
+   "text": ", 'cause it was moved back",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 340797,
+   "endMs": 343851,
+   "text": "I can rope people in to to doing it, a few people at least.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 344310,
+   "endMs": 346177,
+   "text": "Yeah, I think we should ha take",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 346754,
+   "endMs": 352956,
+   "text": "as long as we design it before-hand, uh I think we can probably manage to actually do it in the three days after.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 353397,
+   "endMs": 354601,
+   "text": "You're talking about the user",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 355011,
+   "endMs": 356369,
+   "text": "also have to write",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 356706,
+   "endMs": 358348,
+   "text": "the the thing in that time.",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 358858,
+   "endMs": 361364,
+   "text": "I don't know. But it's fifty percent of the mark.",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 361910,
+   "endMs": 366435,
+   "text": "We should probably write some user documentation 'cause I bet that will get us marks.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 366904,
+   "endMs": 369849,
+   "text": ". Just we'll just write, you know, little help files or something",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 370374,
+   "endMs": 371759,
+   "text": "Have you Java doc ed it?",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 372299,
+   "endMs": 373302,
+   "text": "And also where is it?",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 373780,
+   "endMs": 378370,
+   "text": "Okay, 'cause the code version in the group directory is not the right one. Yeah.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 378957,
+   "endMs": 384384,
+   "text": "we should wait till we have it ready for um you guys to use. Then we'll put it back in the group directory.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 384858,
+   "endMs": 391997,
+   "text": "So I'll try and do that today. 'Cause I've got time today. And as long as I don't run into problems I don't see it taking too long.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 392471,
+   "endMs": 396493,
+   "text": "Well in that case it it's probably just I mean that's probably fine. I mean",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 396900,
+   "endMs": 399300,
+   "text": "I'm not sure how much should be done in the programme because uh",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 399846,
+   "endMs": 402650,
+   "text": "I don't know. I think it should probably be done off-line,",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 403211,
+   "endMs": 405321,
+   "text": "the basic uh combining of all the factors",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 405856,
+   "endMs": 409159,
+   "text": "we can take over that right one 'cause we don't need it. That'd",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 409636,
+   "endMs": 417738,
+   "text": "you can just uh just add it to the um panel. Like what I bet that's a pre-made Swing component, that little slider, and all you do is add it to a panel",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 418211,
+   "endMs": 422237,
+   "text": "Can you send me a link to that paper so that I'll implement that in summarizer.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 422776,
+   "endMs": 427447,
+   "text": ". Yeah, like last week I just not done anything. But can't see it taking long again.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 427940,
+   "endMs": 431865,
+   "text": "But to be honest, I did like nothing really on it last week. So And I've",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 432250,
+   "endMs": 434553,
+   "text": "time today, tomorrow and probably Friday",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 435114,
+   "endMs": 440965,
+   "text": "It's just annoying because I need to do that on a DICE machine. So I can't get them to compile under Windows.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 441559,
+   "endMs": 445232,
+   "text": ". And um most the DICE machines don't have working sound cards. So",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 445549,
+   "endMs": 449396,
+   "text": "I'm not sure how it if it if it can do sound or not. I've no idea",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 449868,
+   "endMs": 451049,
+   "text": "like what I can do is um",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 451482,
+   "endMs": 460257,
+   "text": "I I'm pretty confident that it'll just be writing a script and it will just go. And as long as I can test the script like once and it's working fine, I can just",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 460729,
+   "endMs": 463262,
+   "text": "it return dummy stuff so it works on other machines.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 463728,
+   "endMs": 465391,
+   "text": ", I know what I can do. I can then",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 465754,
+   "endMs": 475002,
+   "text": "I can change the script. So if I'm using my one at home, I can just add S_S_H_ stuff in to ev evoke the sound tools on the uh on DICE and then copy",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 475500,
+   "endMs": 477118,
+   "text": "figure out some way to do it anyway",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 477606,
+   "endMs": 483066,
+   "text": "If it comes to it, I'll just um install NetBeans and stuff on my Linux machine and work on that.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 483570,
+   "endMs": 486077,
+   "text": "Well that to be honest there won't be a primitive in between",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 486611,
+   "endMs": 487952,
+   "text": ". In theory at least anyway",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 488346,
+   "endMs": 496119,
+   "text": "I wonder if we should um do something like dropping the bottom third, then re-mapping the lowest remaining one to zero and scaling it like that",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 496439,
+   "endMs": 498926,
+   "text": "'cause you get a much nicer distribution like that.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 499356,
+   "endMs": 500816,
+   "text": "Um I've not used it to do that",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 501304,
+   "endMs": 502904,
+   "text": "There is a way of calculating it um",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 503250,
+   "endMs": 504974,
+   "text": ", that's probably quite a good idea.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 505385,
+   "endMs": 507780,
+   "text": "can't remember it off-hand, but I know there is one.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 508271,
+   "endMs": 511858,
+   "text": "could be it could be fine, I mean running over the data twice probably",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 512438,
+   "endMs": 514033,
+   "text": "Yeah, never closes the process",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 514544,
+   "endMs": 516866,
+   "text": ". They used to not um close the process when you",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 517357,
+   "endMs": 518895,
+   "text": "refuses to r load the clock",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 519425,
+   "endMs": 520374,
+   "text": ". I don't know why.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 520707,
+   "endMs": 524123,
+   "text": "yeah, that makes it really quite difficult for us if we want to",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 524477,
+   "endMs": 527587,
+   "text": "test our stuff the first have to fight for our computers",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 528064,
+   "endMs": 530179,
+   "text": "just care for the written one. Does",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 530609,
+   "endMs": 531812,
+   "text": "you don't get is the clock.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 532228,
+   "endMs": 535701,
+   "text": "I don't think we should bother 'cause we'll run it on a sound card version",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 536032,
+   "endMs": 537100,
+   "text": "Th yes they can",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 537504,
+   "endMs": 541256,
+   "text": "is it refuses to load load the clock. You still get the display in the",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 541649,
+   "endMs": 545705,
+   "text": ", the move uh but you can still click on the segments and that'll still work, won't it?",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 546160,
+   "endMs": 549897,
+   "text": "Um, oh there must be a way of detecting whether the clock's loaded. Like",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 550434,
+   "endMs": 551598,
+   "text": "there there is. You",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 552180,
+   "endMs": 555430,
+   "text": "and set something on the clock and use try and catch, and then if you",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 555965,
+   "endMs": 563028,
+   "text": "Okay, do you want to have a look at the agreement and disagreement data that I worked on last week? Or do we have anything more on this",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 563413,
+   "endMs": 564821,
+   "text": "my list of agreements",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 565414,
+   "endMs": 567680,
+   "text": ". Perhaps my list of agreements somewhere.",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 568209,
+   "endMs": 569156,
+   "text": "We could put those",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 569474,
+   "endMs": 570814,
+   "text": "find them good enough",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 571369,
+   "endMs": 573349,
+   "text": "um that in an extra list saying",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 573828,
+   "endMs": 574912,
+   "text": "Instead of a list, what",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 575348,
+   "endMs": 577444,
+   "text": "you click on a point in time in display and",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 577788,
+   "endMs": 579395,
+   "text": "No, I don't get that on my machine.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 579751,
+   "endMs": 586209,
+   "text": "As long as you can skip more accurately than the time steps, that's fine. 'Cause otherwise you might risk cutting bits off.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 586781,
+   "endMs": 593359,
+   "text": "Like if you want to jump to a point, you need to be able to jump more accurately than half second. By half second you'll miss words.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 593950,
+   "endMs": 594881,
+   "text": "Yeah, I think so",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 595391,
+   "endMs": 596330,
+   "text": "Oh yeah, I can",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 596790,
+   "endMs": 672125,
+   "text": "Yeah, perhaps p because it's wide screen or something. Yeah. But um okay, what you see here um in this part is uh? No mouse, yeah. There it is, yeah. Here is um a list of the uh um most important or, yeah, most probable words that occur in agreement. Um so the number in the first brackets is um so I run it on all the B_E_D_, B_M_R_ and B_R_O_ meetings to learn it. Um so uh the number in the first brackets is how often it occurred in the um utterances that were annotated as agreements by the uh dialogue act agreement. Um and the number in the second brackets is how much it occurred in the rest. And um the first number in every line is um how much more often that is per same um same text length. So um the num uh the words that uh it gives it are look quite good, I think. It's um, yeah, exciting, perfect, true, interesting, exactly, correct, super and so on. Um and then I ran it on the first meeting, getting um the so what's in the in the brackets in this window here is the utterances. Um and the moment it can't make any differences betwe I mean you get the same value for every utterance that is exactly or every utterance that is sure. And um for the longer utterances I just um look how often um one of these words is in there and simply add it up. So that should in principle favour longer utterances. Um and, yeah, and so these numbers here, um one or zero, these here, um that's um",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 672495,
+   "endMs": 690869,
+   "text": "um the dialogue act labels whether it's um um if they're annotated as agreement, they're not zero here. So here um for those who get a v that get a very high score, um they're mostly no not zero, and some of those who are zero are o are still very good. Like I I definitely agree um it's a nice kind of agreement that we probably want to have.",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 691289,
+   "endMs": 698699,
+   "text": "Um and when you get further down, yeah, you see those with very low prob um score also have um no agreements. Here they are. a",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 699008,
+   "endMs": 700135,
+   "text": "what we display, yeah",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 700558,
+   "endMs": 702031,
+   "text": "we'll hide that in the presentation",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 702356,
+   "endMs": 708243,
+   "text": "don't want I don't think we want to have exposed to the user doing things like adding the threshold of which agreements",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 708794,
+   "endMs": 717952,
+   "text": "quite good, I think. Um so that's what I got for agreement. Then for disagreement I did also, but um it's a bit more difficult because there's so little disagreement",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 718424,
+   "endMs": 724260,
+   "text": "Okay, let's debrief the hiring loop for the senior data engineer role. How did the final panel go?",
+   "src": "llm:llm_k2_01"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 724820,
+   "endMs": 729467,
+   "text": "It went well, but we need to move fast. The candidate has another offer pending.",
+   "src": "llm:llm_k2_01"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 729786,
+   "endMs": 731315,
+   "text": "What's the timeline we're working with?",
+   "src": "llm:llm_k2_01"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 731910,
+   "endMs": 734999,
+   "text": "They need a decision by next Wednesday, April 10.",
+   "src": "llm:llm_k2_01"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 735434,
+   "endMs": 740859,
+   "text": "That's tight. Let's sync with the VP today. I'll send a calendar invite for 2:30 pm.",
+   "src": "llm:llm_k2_01"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 741213,
+   "endMs": 746811,
+   "text": "Good. Also, we should gather feedback from the panel. I'll email everyone by 5 pm today.",
+   "src": "llm:llm_k2_01"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 747264,
+   "endMs": 751410,
+   "text": "Perfect. And remind them to submit scores in the portal by tomorrow morning.",
+   "src": "llm:llm_k2_01"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 751875,
+   "endMs": 757372,
+   "text": "Will do. I'll also ping HR about the offer approval process. We need comp approved.",
+   "src": "llm:llm_k2_01"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 757792,
+   "endMs": 762169,
+   "text": "Right. Send the comp details to Sarah at someone@example.com for sign-off.",
+   "src": "llm:llm_k2_01"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 762632,
+   "endMs": 765414,
+   "text": "Already done. She said she'll confirm by Thursday.",
+   "src": "llm:llm_k2_01"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 765976,
+   "endMs": 768476,
+   "text": "Great. What about references? Have we checked those?",
+   "src": "llm:llm_k2_01"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 768817,
+   "endMs": 774018,
+   "text": "Two are done, waiting on the third. I'll follow up with the candidate's former manager today.",
+   "src": "llm:llm_k2_01"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 774486,
+   "endMs": 778177,
+   "text": "Good. Let's also prepare the offer letter template so we can move quickly.",
+   "src": "llm:llm_k2_01"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 778685,
+   "endMs": 781952,
+   "text": "I'll draft it and share with you by Friday, April 5.",
+   "src": "llm:llm_k2_01"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 782339,
+   "endMs": 786593,
+   "text": "Make sure to include the start date option of May 1 and the equity details.",
+   "src": "llm:llm_k2_01"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 786915,
+   "endMs": 792155,
+   "text": "Understood. I'll also schedule a call with the candidate for Monday to discuss any questions.",
+   "src": "llm:llm_k2_01"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 792511,
+   "endMs": 798288,
+   "text": "That's proactive. Let's recap action items: I'll set the VP sync for 2:30 pm today.",
+   "src": "llm:llm_k2_01"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 798862,
+   "endMs": 803500,
+   "text": "I'll collect panel feedback by 5 pm and ping HR for comp sign-off.",
+   "src": "llm:llm_k2_01"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 804079,
+   "endMs": 806957,
+   "text": "And I'll follow up on the third reference check by end of day.",
+   "src": "llm:llm_k2_01"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 807363,
+   "endMs": 811730,
+   "text": "I'll draft the offer letter by Friday and schedule the candidate call for Monday.",
+   "src": "llm:llm_k2_01"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 812181,
+   "endMs": 816236,
+   "text": "Perfect. If we get all that done, we can extend an offer by next Tuesday.",
+   "src": "llm:llm_k2_01"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 816733,
+   "endMs": 820210,
+   "text": "That works. I'll also update the tracker with these deadlines.",
+   "src": "llm:llm_k2_01"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 820658,
+   "endMs": 824160,
+   "text": "Great. Let's meet again Friday at 10 am to review progress.",
+   "src": "llm:llm_k2_01"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 824615,
+   "endMs": 826794,
+   "text": "I'll send the invite. Anything else?",
+   "src": "llm:llm_k2_01"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 827252,
+   "endMs": 829202,
+   "text": "No, that's it. Let's close this out strong.",
+   "src": "llm:llm_k2_01"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 829784,
+   "endMs": 833620,
+   "text": ", so there you s again see the list. But it's much shorter and it's",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 834201,
+   "endMs": 835450,
+   "text": "Um that is um",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 835815,
+   "endMs": 839666,
+   "text": "here at the list of utterances it um gets us for the first meeting.",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 840156,
+   "endMs": 844333,
+   "text": "Yeah, I mean I think perhaps that's why we have but uh rated so high here.",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 844646,
+   "endMs": 846488,
+   "text": "Yeah, yeah. That makes sense. So can you",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 846892,
+   "endMs": 848431,
+   "text": "think. I think. Uh yeah",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 848750,
+   "endMs": 850810,
+   "text": ". Think is also rated higher",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 851145,
+   "endMs": 853512,
+   "text": "the non-agreement than in the agreement. I",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 854016,
+   "endMs": 856496,
+   "text": "and a disagreement score for every dialogue act?",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 857088,
+   "endMs": 858463,
+   "text": "Um yes. Yeah, that's",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 859005,
+   "endMs": 859943,
+   "text": "as the other data",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 860297,
+   "endMs": 861105,
+   "text": "to read it in",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 861653,
+   "endMs": 867981,
+   "text": ", but just I would I would just have to re-scale this factor here. And I mean this is the dialogue act number. So",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 868501,
+   "endMs": 871663,
+   "text": "Oh right, okay. So I could probably I could probably read it from uh",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 871976,
+   "endMs": 873958,
+   "text": "you in the format you want. So it",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 874523,
+   "endMs": 875961,
+   "text": "be dialogue act number, then",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 876462,
+   "endMs": 878505,
+   "text": "And then score, yeah, it this was",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 879070,
+   "endMs": 881948,
+   "text": "can put both the scores in one file if it makes it easier.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 882532,
+   "endMs": 887665,
+   "text": "So I'll read that into um I'll make it part of the get measure thing. So you can just get it with a flag",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 888167,
+   "endMs": 891164,
+   "text": "you know how zero is T_F_I_D_F_. One is um",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 891650,
+   "endMs": 893025,
+   "text": "I've called it word importance",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 893402,
+   "endMs": 894355,
+   "text": ", but that's a really",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 894803,
+   "endMs": 906539,
+   "text": "Um one problem I used to have is with all the yeahs. Because I mean obviously they all write it the same. So um I was thinking perhaps at looking um at the um acoustic measures I have. So for example",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 907077,
+   "endMs": 924948,
+   "text": "my F_ zero um deviation. But um yeah, by now I just had a look at the yeah data um and actually the average F_ zero deviation is only slightly higher for the positive ones than for the negative ones. I mean there is a p difference, but it's probably not significant enough to really make use of it. But I",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 925523,
+   "endMs": 929553,
+   "text": "yeah is occurring not only as an agreement, but really frequently as like",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 930013,
+   "endMs": 934894,
+   "text": "I th my my hypothesis was that if it's really yeah, uh like agreement, it",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 935419,
+   "endMs": 938792,
+   "text": "different than if it than into if it is just a back-channel.",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 939096,
+   "endMs": 941366,
+   "text": "But that has nothing to do with the threshold",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 941686,
+   "endMs": 954574,
+   "text": "you have uh you have um you don't have it only with yeahs. You have it also with words that are much higher ranked. You have the same problem like for example with yep is much higher ranked, because it occurs less often um in the training thing.",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 954965,
+   "endMs": 958191,
+   "text": "No. Um it's only if they're used in different contexts.",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 958549,
+   "endMs": 962514,
+   "text": "Yes, I b yeah, I know that not every yep is an agreement. Because",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 963033,
+   "endMs": 966956,
+   "text": "um this right, yep and okay things are typically also back-channels",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 967322,
+   "endMs": 979141,
+   "text": "the highest um ranked one that that kind of problem occurs with? 'Cause if it's below about 'cause I saw there's ones up in the eighties, wasn't there. If it's below like fifty, it's probably or exactly no they're all",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 979614,
+   "endMs": 981460,
+   "text": "a lot away that are quite good.",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 981960,
+   "endMs": 983388,
+   "text": "we probably take quite high",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 983843,
+   "endMs": 987645,
+   "text": ". So it'd only matter if it occurs on ones that are really highly ranked",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 988075,
+   "endMs": 990736,
+   "text": ". Well otherwise you'd get icons all over the place",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 991307,
+   "endMs": 996699,
+   "text": "So we want probably want to take a threshold at least of fifty or sixty, just as a looking at that.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 997239,
+   "endMs": 1003771,
+   "text": "I think for this meeting um there were um what was it, like ar around si or ninety annotated agreements or yeah",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1004273,
+   "endMs": 1008964,
+   "text": "won't want to display ninety. We'd want to rate them as how important they were, wouldn't we.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1009540,
+   "endMs": 1013350,
+   "text": "I mean the b the best ones are definitely those on the first screen here",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1013763,
+   "endMs": 1014827,
+   "text": ", and see how it turns",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1015170,
+   "endMs": 1028042,
+   "text": "Yeah. Probably have to plot them 'cause some of them are also I mean this is just added by different speakers for example. They are immediately following one another. But it's just two speakers agreeing I think. Same for this one here, for",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1028625,
+   "endMs": 1031018,
+   "text": "probably want to merge ones that were very close",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1031596,
+   "endMs": 1033565,
+   "text": "will be optically merged anyway.",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1034138,
+   "endMs": 1037575,
+   "text": "Yeah, and we should probably make some logic when it displays it that",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1038007,
+   "endMs": 1039648,
+   "text": "ones very close together, it just",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1040225,
+   "endMs": 1041891,
+   "text": "Yeah, okay. That was just",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1042474,
+   "endMs": 1043577,
+   "text": "looking quite good though.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1043968,
+   "endMs": 1056580,
+   "text": "I think it's always really funny that when you look at people's computers who don't use the computer much, their desktop's really tidy, and when you work with people who use it all the time there's stuff everywhere. So mine's like that as well",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1057176,
+   "endMs": 1059113,
+   "text": "I onl only keep uh the stuff",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1059463,
+   "endMs": 1060976,
+   "text": "I actually need on it",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1061499,
+   "endMs": 1063543,
+   "text": "I clean it up every, you know, every",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1063947,
+   "endMs": 1071450,
+   "text": "But actually this all here is N_L_S_S_D_ because it was data A_ that didn't fit on my um quota anymore. Okay.",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1071885,
+   "endMs": 1073875,
+   "text": "uh um with the yoohoos and so on",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1074185,
+   "endMs": 1080690,
+   "text": "we should um download a dictionary and check our utterances before we uh listen to make sure that they're actually real words",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1081189,
+   "endMs": 1082235,
+   "text": ". Do you see what I mean",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1082711,
+   "endMs": 1084563,
+   "text": "That do not include mm",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1084869,
+   "endMs": 1090721,
+   "text": "Yeah, I mean see how it turns out. If they look good, then that's a good way of doing it as any, I suppose.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1091236,
+   "endMs": 1097685,
+   "text": "Actually, what I think you should do is take the highest three or four and then just merge them together into one utterance",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1098163,
+   "endMs": 1103127,
+   "text": "sense, but it'd give you an idea of what they're actually talking about, if you see what I mean.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1103548,
+   "endMs": 1105376,
+   "text": "Which is a shame 'cause it would've been cool.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1105716,
+   "endMs": 1109297,
+   "text": "Um at the moment it doesn't really care how many meetings it's displaying.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1109827,
+   "endMs": 1112010,
+   "text": "draw a big black line on the borders, I think.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1112479,
+   "endMs": 1113987,
+   "text": "Well y you you can if you want to",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1114377,
+   "endMs": 1117982,
+   "text": "it can display from any utterance to any other utterance. It doesn't really",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1118443,
+   "endMs": 1120924,
+   "text": "Do they? Ah. Yeah, I'd prefer them drawn continuously",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1121431,
+   "endMs": 1125471,
+   "text": ", then you you will provide a file with all the mappings from the old ones to the",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1125942,
+   "endMs": 1127126,
+   "text": ". Because that way, all we",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1127497,
+   "endMs": 1131157,
+   "text": "to display ea more than one meeting is have a harder boundary drawn.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1131709,
+   "endMs": 1146834,
+   "text": "thing we will have to do is we want we'd really want a different behaviour if we clicked on a whole meeting than a segment. So if there's more than one meeting displayed, it should um if you click even on one the segments of that meeting, I think it should re-initialize and display that just that meeting.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1147359,
+   "endMs": 1150250,
+   "text": "So I'm not su I'm not sure how easy that would be to do.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1150666,
+   "endMs": 1155943,
+   "text": "It just needs to know whether it's displaying more than one whole meeting, doesn't it. That's the only",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1156291,
+   "endMs": 1157304,
+   "text": "knowledge it would need.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1157851,
+   "endMs": 1159317,
+   "text": ", we can sort that out if we have",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1159789,
+   "endMs": 1161140,
+   "text": "time once we've got everything",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1161606,
+   "endMs": 1166408,
+   "text": "Yeah. That'll get s s sufficient to claim that we had implemented some kind of zoom as well.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1166900,
+   "endMs": 1168657,
+   "text": "Yeah, it's not done the very clever way",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1169032,
+   "endMs": 1170849,
+   "text": "Basically do a code for ease on it.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1171204,
+   "endMs": 1176066,
+   "text": "Um I'll probably tonight just work on getting a frozen version that works consistently",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1176581,
+   "endMs": 1181461,
+   "text": "you could document it for me, that's probably enough for me to add it in. Unless you want to do it",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1181987,
+   "endMs": 1187819,
+   "text": "my code, I've not documented the programme manager class. So though it's a bit hairy at the moment, isn't it.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1188321,
+   "endMs": 1190682,
+   "text": "Okay, so probably what you'd want to do is um",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1191085,
+   "endMs": 1194989,
+   "text": "detect where the mouse is and change the default tool tip for that component.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1195435,
+   "endMs": 1198566,
+   "text": "it automatically displays at the correct position when you hover.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1199151,
+   "endMs": 1203420,
+   "text": ", you might nor really want to be creating a new one every time you move the mouse.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1203861,
+   "endMs": 1208607,
+   "text": "I'll have a look through some of my Java books 'cause it might be the sort of thing they have in there.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1209017,
+   "endMs": 1210936,
+   "text": "Is there all is that g version all in the",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1211475,
+   "endMs": 1216624,
+   "text": "Let's finalize the podcast episode on remote work. We need a guest by March 14.",
+   "src": "llm:llm_k2_02"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1217158,
+   "endMs": 1221683,
+   "text": "I can email someone@example.com today and ask for recommendations.",
+   "src": "llm:llm_k2_02"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1222227,
+   "endMs": 1225453,
+   "text": "Great. Also book the studio for March 20 at 10 am.",
+   "src": "llm:llm_k2_02"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1225999,
+   "endMs": 1236868,
+   "text": "I'll call 555-123-4567 to confirm availability. Should I send a calendar invite?",
+   "src": "llm:llm_k2_02"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1237275,
+   "endMs": 1241233,
+   "text": "Yes, include the recording checklist and remind me to bring the backup mic.",
+   "src": "llm:llm_k2_02"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1241697,
+   "endMs": 1245763,
+   "text": "I'll draft the episode outline by March 10 and share it for feedback.",
+   "src": "llm:llm_k2_02"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1246287,
+   "endMs": 1251134,
+   "text": "Perfect. We also need to edit the intro music. Can you handle that by March 18?",
+   "src": "llm:llm_k2_02"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1251441,
+   "endMs": 1256945,
+   "text": "I'll do it. And I'll upload the raw audio to the shared drive by 5 pm on March 19.",
+   "src": "llm:llm_k2_02"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1257404,
+   "endMs": 1260830,
+   "text": "Remember to send the guest a list of questions by March 16.",
+   "src": "llm:llm_k2_02"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1261410,
+   "endMs": 1266034,
+   "text": "Will do. I'll also schedule a sound check on March 20 at 9:30 am.",
+   "src": "llm:llm_k2_02"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1266491,
+   "endMs": 1270831,
+   "text": "One more thing: we need a transcript. Can you reach out to the transcription service?",
+   "src": "llm:llm_k2_02"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1271387,
+   "endMs": 1277042,
+   "text": "I'll email them at someone@example.com and cc you. They charge $75 per hour.",
+   "src": "llm:llm_k2_02"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1277539,
+   "endMs": 1282425,
+   "text": "That's fine. Let's also promote the episode on social media starting March 21.",
+   "src": "llm:llm_k2_02"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1282884,
+   "endMs": 1287378,
+   "text": "I'll create the posts by March 17. Should we include a call to action?",
+   "src": "llm:llm_k2_02"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1287882,
+   "endMs": 1290418,
+   "text": "Yes, ask listeners to subscribe and leave a review.",
+   "src": "llm:llm_k2_02"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1290773,
+   "endMs": 1295805,
+   "text": "I'll also coordinate with the marketing team for a newsletter mention on March 22.",
+   "src": "llm:llm_k2_02"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1296115,
+   "endMs": 1297465,
+   "text": "Great. Any other deadlines?",
+   "src": "llm:llm_k2_02"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1297992,
+   "endMs": 1302331,
+   "text": "I'll need the final script by March 15 so I can prepare the show notes.",
+   "src": "llm:llm_k2_02"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1302912,
+   "endMs": 1305888,
+   "text": "I'll finish the script by March 14 and send it to you.",
+   "src": "llm:llm_k2_02"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1306236,
+   "endMs": 1309670,
+   "text": "Perfect. I'll set a reminder for March 13 to check in.",
+   "src": "llm:llm_k2_02"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1309972,
+   "endMs": 1314673,
+   "text": "Sounds good. Let's reconvene on March 11 at 2 pm to review progress.",
+   "src": "llm:llm_k2_02"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1315151,
+   "endMs": 1317331,
+   "text": "I'll send the invite. Anything else?",
+   "src": "llm:llm_k2_02"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1317878,
+   "endMs": 1320717,
+   "text": "No, that's everything. Thanks for handling the logistics.",
+   "src": "llm:llm_k2_02"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1321177,
+   "endMs": 1322845,
+   "text": "No problem. Talk soon.",
+   "src": "llm:llm_k2_02"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1323376,
+   "endMs": 1327865,
+   "text": ". Cool. So I'll start working on that in like half an hour or something and it will be the",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1328378,
+   "endMs": 1330321,
+   "text": "Yeah, but not too detailed. So",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1330737,
+   "endMs": 1335558,
+   "text": "need to get in contact with the other group and see if they want to do a joint evaluation.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1336128,
+   "endMs": 1338006,
+   "text": "So you need to get their email addresses.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1338493,
+   "endMs": 1345091,
+   "text": "So you do is sending them an email. 'Cause I was hoping that Steve would mention it Ian 'cause we've mentioned it to him",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1345569,
+   "endMs": 1347465,
+   "text": "many times. But he obviously hasn't.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1347942,
+   "endMs": 1349221,
+   "text": "S there's the frame problem",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1349697,
+   "endMs": 1352955,
+   "text": "No, I think it's coming together not bad at the moment actually.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1353294,
+   "endMs": 1357427,
+   "text": "Um by the way how long um how much time do we have for the presentation?",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1357865,
+   "endMs": 1360742,
+   "text": "Yeah, but more like twenty minutes or more like an hour?",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1361060,
+   "endMs": 1362977,
+   "text": "see it going on for an hour to be honest.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1363329,
+   "endMs": 1371157,
+   "text": ", I mean if you if you if you present the components of what it it's based on, then you will need more than twenty minutes to present it, I guess",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1371567,
+   "endMs": 1373359,
+   "text": "Yeah, I thought it was a demo basically",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1373848,
+   "endMs": 1377227,
+   "text": ". And like ten minutes of that would be probably set up time as well",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1377601,
+   "endMs": 1380605,
+   "text": ". Ten minutes of that will probably be set up time as well",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1381176,
+   "endMs": 1385722,
+   "text": "maybe you should present it on your laptop 'cause we can be really sure it's running before",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1386189,
+   "endMs": 1389053,
+   "text": "get my computer in if I could get someone to give me a lift",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1389397,
+   "endMs": 1390791,
+   "text": "couple of people with cars.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1391096,
+   "endMs": 1392118,
+   "text": "I wouldn't need to",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1392448,
+   "endMs": 1395550,
+   "text": "bring a monitor or anything, I'll just need to bring the box.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1395949,
+   "endMs": 1398101,
+   "text": "I'm pretty sure I could nick a lift off someone.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1398579,
+   "endMs": 1400174,
+   "text": "have Linu Linux. So",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1400750,
+   "endMs": 1404045,
+   "text": "won't even you shouldn't even need either as long as you got Java",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1404357,
+   "endMs": 1405775,
+   "text": "Oh crap, I forgot about that",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1406365,
+   "endMs": 1409542,
+   "text": "In Cygwin. No, but Cygwin should run um the Java as well.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1409843,
+   "endMs": 1411538,
+   "text": "Yep, I'll do that today. And",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1411919,
+   "endMs": 1415455,
+   "text": "I'll yeah, I'll make a script to run it and put that in the group directory.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1415790,
+   "endMs": 1417740,
+   "text": "And I'll send around the email when it's done.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1418263,
+   "endMs": 1422145,
+   "text": "the bit where it creates the clock. Or is there stuff in the display as well?",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1422504,
+   "endMs": 1428554,
+   "text": "really we shouldn't even need a flag. You should be able to do it with exceptions. I mean that's this is kinda not exact",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1429138,
+   "endMs": 1430115,
+   "text": "are made for really.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1430576,
+   "endMs": 1440443,
+   "text": "Oh no, it's gonna have to do something a bit more complicated than that. What it will have to do is de-register everything as time handlers and then update and then re-register them.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1440999,
+   "endMs": 1446524,
+   "text": "Okay. Have you got a component for displaying lists of matches? 'Cause that'd be pretty useful. Cool.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1446838,
+   "endMs": 1461146,
+   "text": "Okay, yeah, I mean it's not it's not too hard to do. All you have to do is de-register everything that's a time handler first before you add the stuff in. But um depends what behaviour we want. Do we want when you click on a search result, we definitely want that one",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1461671,
+   "endMs": 1463799,
+   "text": "Yeah, it sets if you look at set select, that's",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1464366,
+   "endMs": 1468145,
+   "text": "Yeah, but it w it doesn't matter because um if it's jumped to in the end",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1468685,
+   "endMs": 1471783,
+   "text": "text area, then your display would the the line'll jump, won't it.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1472231,
+   "endMs": 1475351,
+   "text": "Uh and also the real time and play time stuff would change",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1475757,
+   "endMs": 1479232,
+   "text": ". So we, yeah, we need to re-initialize the display then, don't we",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1479733,
+   "endMs": 1484895,
+   "text": "But yeah, we need to do something to ensure that the search result is in the summary that's created.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1485400,
+   "endMs": 1492254,
+   "text": "So may we probably want a different summary constructor that takes an an additional argument of an I_D_. And",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1492731,
+   "endMs": 1495325,
+   "text": "that w utterance will always be in the summary.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1495685,
+   "endMs": 1499506,
+   "text": "is that still doesn't guarantee that it'll appear because if you get enough of them",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1500088,
+   "endMs": 1501674,
+   "text": "high scored, it prefers the first",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1502102,
+   "endMs": 1503290,
+   "text": "But you could d you can um",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1503652,
+   "endMs": 1505518,
+   "text": "it would be too complicated",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1506074,
+   "endMs": 1509513,
+   "text": "to cope with the thi uh system if you have to re-adjust it",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1509823,
+   "endMs": 1512683,
+   "text": "uh to a different zoom level to get better results",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1513104,
+   "endMs": 1514348,
+   "text": ". I mean it would",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1514823,
+   "endMs": 1516439,
+   "text": "in the eyes of the user",
+   "src": "ami:EN2001e:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1516980,
+   "endMs": 1518779,
+   "text": "to make a summary that's the same length",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1519193,
+   "endMs": 1520446,
+   "text": "that the search term came up.",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1521030,
+   "endMs": 1522762,
+   "text": ". But we'll have that slider obviously",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1523078,
+   "endMs": 1525673,
+   "text": "I'll start work in say two. Will it be done by then?",
+   "src": "ami:EN2001e:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1526062,
+   "endMs": 1527890,
+   "text": ". You look quite funny at the moment, Tim.",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1528484,
+   "endMs": 1530348,
+   "text": "going behind your ears, the",
+   "src": "ami:EN2001b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1530666,
+   "endMs": 1534285,
+   "text": ". Just maybe talk about um how you would give me your data file",
+   "src": "ami:EN2001b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1534829,
+   "endMs": 1538160,
+   "text": "That's um the interface between having the topic segments and",
+   "src": "ami:EN2001b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1538499,
+   "endMs": 1540964,
+   "text": "the uh information importance of words.",
+   "src": "ami:EN2001b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1541336,
+   "endMs": 1545054,
+   "text": "Yeah. So I I would need separate files for each segment or just",
+   "src": "ami:EN2001b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1545603,
+   "endMs": 1547837,
+   "text": "have delimiters inbetween each",
+   "src": "ami:EN2001b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1548391,
+   "endMs": 1549906,
+   "text": "make files of that.",
+   "src": "ami:EN2001b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1550341,
+   "endMs": 1552723,
+   "text": "need a a title for the file, but doesn't",
+   "src": "ami:EN2001b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1553200,
+   "endMs": 1554610,
+   "text": "matter what it is.",
+   "src": "ami:EN2001b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1555098,
+   "endMs": 1559275,
+   "text": "yeah, but I mean they're all very very similar, all those X_M_L_ files",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1559751,
+   "endMs": 1561663,
+   "text": ". I had um a look at the um for example",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1562065,
+   "endMs": 1569688,
+   "text": "So uh we have then when we are mixing our um values together, is it um a value for each um expression, for each sentence or something?",
+   "src": "ami:EN2001b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1570138,
+   "endMs": 1571393,
+   "text": "Yeah, I think that would be m",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1571979,
+   "endMs": 1577117,
+   "text": "uh for me it's quite difficult to say o on, you know, w um what scope one annotation",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1577464,
+   "endMs": 1579787,
+   "text": "I think it would be certainly more than one word and",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1580265,
+   "endMs": 1581538,
+   "text": "I think it would work best with",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1581902,
+   "endMs": 1587533,
+   "text": "would just end up with uh values for each word, so I wouldn't have um any boundaries for segments at all.",
+   "src": "ami:EN2001b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1588097,
+   "endMs": 1593787,
+   "text": "I just I just would have the words, and then how we um how long each expression would be, I don't know.",
+   "src": "ami:EN2001b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1594158,
+   "endMs": 1596172,
+   "text": "Yeah, but what is an utterance. Uh",
+   "src": "ami:EN2001b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1596587,
+   "endMs": 1597696,
+   "text": "just the segments as",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1598071,
+   "endMs": 1599120,
+   "text": "in the point se point",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1599601,
+   "endMs": 1604887,
+   "text": "we would fit in into the XML files, would it be uh um a value for each utterance? Or what you",
+   "src": "ami:EN2001b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1605421,
+   "endMs": 1611567,
+   "text": "And you would s probably still need um your values for the words, um perhaps for for um the keywords that are displayed",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1612125,
+   "endMs": 1613276,
+   "text": "when you click on something",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1613674,
+   "endMs": 1616123,
+   "text": "we would have to fit in more than just one where",
+   "src": "ami:EN2001b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1616441,
+   "endMs": 1619338,
+   "text": "Yeah, but that's another representation then, I think, f",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1619833,
+   "endMs": 1621168,
+   "text": ", it's not. It's um for",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1621699,
+   "endMs": 1623996,
+   "text": ", there's uh B_D_B_O_O_ one C_ point",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1624405,
+   "endMs": 1625954,
+   "text": "Uh I can't see anything very much",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1626392,
+   "endMs": 1627414,
+   "text": "Can you use a bigger",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1627993,
+   "endMs": 1629267,
+   "text": "Okay, so here there's for",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1629677,
+   "endMs": 1635882,
+   "text": "segment um uh that's really all segments, I mean it's it can be words or topics or um anything I think.",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1636231,
+   "endMs": 1642905,
+   "text": "Um that's why th it's for example, time provenance dialogue act or time provenance segment or time provenance",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1643205,
+   "endMs": 1648403,
+   "text": "Yeah, it p Oh, well some of them point to the words, other others point to the um dialogue acts",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1648832,
+   "endMs": 1651353,
+   "text": ". So that's kind of the global thing that ties together",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1651715,
+   "endMs": 1653623,
+   "text": "Um yeah, they have their NITE I_D_, the time",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1654135,
+   "endMs": 1656019,
+   "text": "is what is displayed in one line um by",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1656575,
+   "endMs": 1664033,
+   "text": ", it looks uh uh the segment thing looks in the into the words X_M_L_ file and the dialogue acts um thing. Yeah, I think it's",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1664580,
+   "endMs": 1675581,
+   "text": "No, their their annotation of dialogue acts, and one um segment can have or one um of those word strings that are presented in one line can have several um dialogue acts annotated on it.",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1676149,
+   "endMs": 1680972,
+   "text": "So we n would need a value label for each of those segments that are not dialogue acts.",
+   "src": "ami:EN2001b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1681535,
+   "endMs": 1684087,
+   "text": "For all those that point to the actual words.",
+   "src": "ami:EN2001b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1684647,
+   "endMs": 1691453,
+   "text": "But I think these segments are perhaps not exactly what we are looking at, because that's just o one tying all the others together.",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1691789,
+   "endMs": 1698257,
+   "text": "And the information or r I mean we are going to create a file that looks more like um the words file. I think.",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1698692,
+   "endMs": 1702146,
+   "text": "Um to discourse marker, DIS F_ marker fi point five.",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1702725,
+   "endMs": 1704195,
+   "text": "Yeah, this is all the speaker D_.",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1704756,
+   "endMs": 1715315,
+   "text": "see whether there's somebody else or not. You can see that in the w um W_ point um first it's W_ point um five uh fifty four and then it's seventy six, so there are um",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1715750,
+   "endMs": 1723645,
+   "text": "Let's start the recruitment sync. We're behind on enrollment. Last week we had 12 sign-ups, but we need 30 per week to hit our target.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1724118,
+   "endMs": 1729853,
+   "text": "I know. I've been calling clinics, but many are hesitant. The eligibility criteria are too strict.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1730335,
+   "endMs": 1735999,
+   "text": "Can we loosen the age range? Currently 18 to 65. Maybe 18 to 75.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1736395,
+   "endMs": 1741779,
+   "text": "That could help. I'll draft a revised protocol and send it to the IRB by March 14.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1742126,
+   "endMs": 1749431,
+   "text": "Good. Also, we need to follow up with the 5 participants who dropped out. Maybe schedule a call for March 10 at 2 pm.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1749776,
+   "endMs": 1755707,
+   "text": "I'll send them reminder emails today. My email is someone@example.com if they need to reschedule.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1756252,
+   "endMs": 1762959,
+   "text": "Perfect. And let's increase social media ads. Set a budget of $4,200 for the next two weeks.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1763436,
+   "endMs": 1767603,
+   "text": "I'll contact the marketing team. They need the ad copy by March 12.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1767958,
+   "endMs": 1776829,
+   "text": "Also, Dr. Lee mentioned a new referral source at the community health center. Can you call her at 555-0134?",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1777232,
+   "endMs": 1782911,
+   "text": "Yes, I'll do that tomorrow morning. Should I mention the $50 compensation for participants?",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1783429,
+   "endMs": 1789859,
+   "text": "Yes, that's a good incentive. But we need to update the consent form to reflect that. Deadline is March 15.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1790227,
+   "endMs": 1794351,
+   "text": "I'll revise the consent form and send it for review by March 13.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1794875,
+   "endMs": 1800849,
+   "text": "Great. Also, let's schedule a follow-up meeting for March 17 at 10 am to review progress.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1801348,
+   "endMs": 1804580,
+   "text": "Works for me. I'll send the calendar invite. Anything else?",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1805073,
+   "endMs": 1810296,
+   "text": "Yes, remind the site coordinators to use the new recruitment scripts. We need consistency.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1810888,
+   "endMs": 1814189,
+   "text": "I'll send a reminder email today. That should cover it.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1814659,
+   "endMs": 1818608,
+   "text": "Good. Let's aim for 25 sign-ups by next week. Keep me posted.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1819027,
+   "endMs": 1822586,
+   "text": "Will do. I'll update the tracker daily and share it every Friday.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1823046,
+   "endMs": 1824295,
+   "text": "this number of utterances",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1824605,
+   "endMs": 1826782,
+   "text": "Yeah, I think we would also need two of those.",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1827365,
+   "endMs": 1834968,
+   "text": "Yeah, I think we would have to have the same structure, one that points to it, where we tie together, all our information. So we would perhaps have to",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1835517,
+   "endMs": 1839670,
+   "text": "Yes, and uh then another one that would perhaps give the actual probability value.",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1840194,
+   "endMs": 1842270,
+   "text": "probably be in the same file, I don't know.",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1842820,
+   "endMs": 1846585,
+   "text": "But if you have several layers, then you can't represent them on the same file.",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1847025,
+   "endMs": 1849466,
+   "text": ", in segment point one. Um there line below.",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1849963,
+   "endMs": 1851850,
+   "text": "So you mean an a an attribute",
+   "src": "ami:EN2001b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1852390,
+   "endMs": 1854013,
+   "text": "Yeah, that's what I meant actually, yeah",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1854330,
+   "endMs": 1858650,
+   "text": "Wouldn't it be easiest to just incorporate a new attribute in in this file?",
+   "src": "ami:EN2001b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1859075,
+   "endMs": 1862986,
+   "text": "know, that's probably not very uh nice but would quite easy, wouldn't it?",
+   "src": "ami:EN2001b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1863530,
+   "endMs": 1880415,
+   "text": "I mean there's not all the information that is in in the c corpus in there in the segments file. I think that is just the um things that are loaded every time, but we have lazy loading, so it can load more than that. Perhaps we could just try to cope. Um, you know, to make our file one of those lazy loaded. But I mean I've no real idea how that works.",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1880770,
+   "endMs": 1890325,
+   "text": "yes, but it has um, you know, a basic thing that it loads, I think. So for example every time it loads the segment things, it can't it can't not display words, I think.",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1890712,
+   "endMs": 1891719,
+   "text": "I think so. That's",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1892141,
+   "endMs": 1903193,
+   "text": "otherwise in the in the other things there is no information about what the participant name is and so on. So in the segments file it's really the very basic that have to be displayed for any thing.",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1903629,
+   "endMs": 1911231,
+   "text": "But they display the segments in or that the utterances i in their um user interface as well, where the words are y um displayed.",
+   "src": "ami:EN2001b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1911733,
+   "endMs": 1921150,
+   "text": "they have they have their utterances displayed in their interface. So that's they um access probably this file and then they display the words. So why shouldn't we be able to do that? Uh",
+   "src": "ami:EN2001b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1921556,
+   "endMs": 1928769,
+   "text": "Yeah, I thin I mean it wouldn't be difficult to um create a file of the p sh of that shape. I mean that would be no problem",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1929148,
+   "endMs": 1935149,
+   "text": "I don't know how about you with your words, but um for my segments were the um F_ zero measurements and all those",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1935705,
+   "endMs": 1942807,
+   "text": "values I get from there. Um I always store the beg uh start and end time of everything I calculated there, so I would just",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1943151,
+   "endMs": 1951599,
+   "text": "Uh actu but actually my segments are not always the same as their segments, because and their segments, there are um Pause um pauses sometimes",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1952167,
+   "endMs": 1957464,
+   "text": "Um yes, but uh yeah, I mean one segment of theirs is sometimes two segments of mine, that's just",
+   "src": "ami:EN2001b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1957768,
+   "endMs": 1961309,
+   "text": "Yeah, the problem is probably that um I extract all the words",
+   "src": "ami:EN2001b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1961777,
+   "endMs": 1964668,
+   "text": "uh I don't um use an I_D_ or something for it, so",
+   "src": "ami:EN2001b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1965091,
+   "endMs": 1967681,
+   "text": "be difficult to write it back to the right position",
+   "src": "ami:EN2001b:C"
+  }
+ ],
+ "text": "Does it? I have which data you use as well because um if you use the data where they're all really high, it does prefer ones from the beginning because it just picks the first ones it finds. I'll check it out anyway. Yeah. I've got time now. Like the next couple of days I'll do some , 'cause I was just too busy last week. What's that that's creeping over the other screen? That's really weird 'cause it's just started creeping over. Yeah, uh so let's perhaps uh in the meantime talk about the um um numbers we assign to the dialogue acts because um yeah, I didn't know that you left out those who don't have words. So I just extracted the actual dialogue numbers, and the problem is um it's perhaps more um dangerous to get mistaken with all those numbers and not knowing why things happen if we just devote numbers and n make new uh Um well as long correspond then it's fine. Yeah sure, but I mean for all those measures that are based on words um I can automatically just throw those where it's nothing. But um those dialogues acts um like thirty three in in the first meeting, um they have a duration, even though they don't have a word. Um so for my earl I get them and I don't I mean I would have to look for every single write a programme that looks for everything and does the mapping if there's a reference file with the actual real I_D_ and the corresponding is there some already? So would that solve the problem basically? Yeah, I just wanted to uh um why do you think it's necessary at all to do that? Because the whole programme works on them being numbered at the moment. Yeah, and it's a problem if there's no Um it'd be a lot of word for really no extra p feature gain at all But actually I think there is something in the audio, shouldn't there? If there's um even though there's not a word, I think in the audio there will be something at that point because it has a duration. Or do you think it could appear in the summary? Well if it's something in the audio that's just like a noise, then we don't want it. So d you cut I don't I don't know. You 'cause the thing is it depends if we want to have it display the whole thing at once. left them in hopefully it wouldn't affect the way the programme works. Yeah, I mean but why do you have a special for those in the programme, it's just they're not in the raw text files. Yeah, uh I mean it's I wanted to raise. Either way is fine by me as long as the two wo things um tie up. As far as I'm concerned it doesn't really matter whether those are in or out. , minus one or something yeah, 'cause the T_F_I_D_F_ wouldn't make any sense we should just omit them then. Okay, so maybe we should leave them out then. by how did you assign the dialogue act number? Did you take the one you found in the in the um X_M_L_ file and just, know, put it there? Or did you , it's the bar is working Oh, so the summary is probably okay 'cause it does Oh, I can't remember which one it is at the moment names are mislead well the T_F_I_D_F_ importance is completely misleading Yeah, I've seen that before actually Ah, it's still working like it should do. Who has that going So it did work ancient data though. So Having said that, it's picking out some interesting stuff. Like we're looking at atlas, you'd expect to score quite , you'd have thought it'd be quite high. it all actually worked, because I've been working it we've been working on like incomplete versions that haven't worked for a long time, and like to see it all come together. Yeah, I'll do the first thing I'll do is make a load box for selecting a and a script that sets the class path so it can be run with just a script. So p class path is like this long. But we'll have parameter for that , we need to add some sanity checking in some of the is exactly in two weeks. Um uh and re I think we should start to think about evaluation by now. I mean if you want to have some we don't we don't need it evaluated for the presentation, do we. Let's start the recruitment sync. We're behind on enrollment. Last week we had 12 sign-ups, but we need 30 per week to hit our target. I know. I've been calling clinics, but many are hesitant. The eligibility criteria are too strict. Can we loosen the age range? Currently 18 to 65. Maybe 18 to 75. That could help. I'll draft a revised protocol and send it to the IRB by March 14. Good. Also, we need to follow up with the 5 participants who dropped out. Maybe schedule a call for March 10 at 2 pm. I'll send them reminder emails today. My email is someone@example.com if they need to reschedule. Perfect. And let's increase social media ads. Set a budget of $4,200 for the next two weeks. I'll contact the marketing team. They need the ad copy by March 12. Also, Dr. Lee mentioned a new referral source at the community health center. Can you call her at 555-0134? Yes, I'll do that tomorrow morning. Should I mention the $50 compensation for participants? Yes, that's a good incentive. But we need to update the consent form to reflect that. Deadline is March 15. I'll revise the consent form and send it for review by March 13. Great. Also, let's schedule a follow-up meeting for March 17 at 10 am to review progress. Works for me. I'll send the calendar invite. Anything else? Yes, remind the site coordinators to use the new recruitment scripts. We need consistency. I'll send a reminder email today. That should cover it. Good. Let's aim for 25 sign-ups by next week. Keep me posted. Will do. I'll update the tracker daily and share it every Friday. Yeah, but it's just uh three days between the presentation , 'cause it was moved back I can rope people in to to doing it, a few people at least. Yeah, I think we should ha take as long as we design it before-hand, uh I think we can probably manage to actually do it in the three days after. You're talking about the user also have to write the the thing in that time. I don't know. But it's fifty percent of the mark. We should probably write some user documentation 'cause I bet that will get us marks. . Just we'll just write, you know, little help files or something Have you Java doc ed it? And also where is it? Okay, 'cause the code version in the group directory is not the right one. Yeah. we should wait till we have it ready for um you guys to use. Then we'll put it back in the group directory. So I'll try and do that today. 'Cause I've got time today. And as long as I don't run into problems I don't see it taking too long. Well in that case it it's probably just I mean that's probably fine. I mean I'm not sure how much should be done in the programme because uh I don't know. I think it should probably be done off-line, the basic uh combining of all the factors we can take over that right one 'cause we don't need it. That'd you can just uh just add it to the um panel. Like what I bet that's a pre-made Swing component, that little slider, and all you do is add it to a panel Can you send me a link to that paper so that I'll implement that in summarizer. . Yeah, like last week I just not done anything. But can't see it taking long again. But to be honest, I did like nothing really on it last week. So And I've time today, tomorrow and probably Friday It's just annoying because I need to do that on a DICE machine. So I can't get them to compile under Windows. . And um most the DICE machines don't have working sound cards. So I'm not sure how it if it if it can do sound or not. I've no idea like what I can do is um I I'm pretty confident that it'll just be writing a script and it will just go. And as long as I can test the script like once and it's working fine, I can just it return dummy stuff so it works on other machines. , I know what I can do. I can then I can change the script. So if I'm using my one at home, I can just add S_S_H_ stuff in to ev evoke the sound tools on the uh on DICE and then copy figure out some way to do it anyway If it comes to it, I'll just um install NetBeans and stuff on my Linux machine and work on that. Well that to be honest there won't be a primitive in between . In theory at least anyway I wonder if we should um do something like dropping the bottom third, then re-mapping the lowest remaining one to zero and scaling it like that 'cause you get a much nicer distribution like that. Um I've not used it to do that There is a way of calculating it um , that's probably quite a good idea. can't remember it off-hand, but I know there is one. could be it could be fine, I mean running over the data twice probably Yeah, never closes the process . They used to not um close the process when you refuses to r load the clock . I don't know why. yeah, that makes it really quite difficult for us if we want to test our stuff the first have to fight for our computers just care for the written one. Does you don't get is the clock. I don't think we should bother 'cause we'll run it on a sound card version Th yes they can is it refuses to load load the clock. You still get the display in the , the move uh but you can still click on the segments and that'll still work, won't it? Um, oh there must be a way of detecting whether the clock's loaded. Like there there is. You and set something on the clock and use try and catch, and then if you Okay, do you want to have a look at the agreement and disagreement data that I worked on last week? Or do we have anything more on this my list of agreements . Perhaps my list of agreements somewhere. We could put those find them good enough um that in an extra list saying Instead of a list, what you click on a point in time in display and No, I don't get that on my machine. As long as you can skip more accurately than the time steps, that's fine. 'Cause otherwise you might risk cutting bits off. Like if you want to jump to a point, you need to be able to jump more accurately than half second. By half second you'll miss words. Yeah, I think so Oh yeah, I can Yeah, perhaps p because it's wide screen or something. Yeah. But um okay, what you see here um in this part is uh? No mouse, yeah. There it is, yeah. Here is um a list of the uh um most important or, yeah, most probable words that occur in agreement. Um so the number in the first brackets is um so I run it on all the B_E_D_, B_M_R_ and B_R_O_ meetings to learn it. Um so uh the number in the first brackets is how often it occurred in the um utterances that were annotated as agreements by the uh dialogue act agreement. Um and the number in the second brackets is how much it occurred in the rest. And um the first number in every line is um how much more often that is per same um same text length. So um the num uh the words that uh it gives it are look quite good, I think. It's um, yeah, exciting, perfect, true, interesting, exactly, correct, super and so on. Um and then I ran it on the first meeting, getting um the so what's in the in the brackets in this window here is the utterances. Um and the moment it can't make any differences betwe I mean you get the same value for every utterance that is exactly or every utterance that is sure. And um for the longer utterances I just um look how often um one of these words is in there and simply add it up. So that should in principle favour longer utterances. Um and, yeah, and so these numbers here, um one or zero, these here, um that's um um the dialogue act labels whether it's um um if they're annotated as agreement, they're not zero here. So here um for those who get a v that get a very high score, um they're mostly no not zero, and some of those who are zero are o are still very good. Like I I definitely agree um it's a nice kind of agreement that we probably want to have. Um and when you get further down, yeah, you see those with very low prob um score also have um no agreements. Here they are. a what we display, yeah we'll hide that in the presentation don't want I don't think we want to have exposed to the user doing things like adding the threshold of which agreements quite good, I think. Um so that's what I got for agreement. Then for disagreement I did also, but um it's a bit more difficult because there's so little disagreement Okay, let's debrief the hiring loop for the senior data engineer role. How did the final panel go? It went well, but we need to move fast. The candidate has another offer pending. What's the timeline we're working with? They need a decision by next Wednesday, April 10. That's tight. Let's sync with the VP today. I'll send a calendar invite for 2:30 pm. Good. Also, we should gather feedback from the panel. I'll email everyone by 5 pm today. Perfect. And remind them to submit scores in the portal by tomorrow morning. Will do. I'll also ping HR about the offer approval process. We need comp approved. Right. Send the comp details to Sarah at someone@example.com for sign-off. Already done. She said she'll confirm by Thursday. Great. What about references? Have we checked those? Two are done, waiting on the third. I'll follow up with the candidate's former manager today. Good. Let's also prepare the offer letter template so we can move quickly. I'll draft it and share with you by Friday, April 5. Make sure to include the start date option of May 1 and the equity details. Understood. I'll also schedule a call with the candidate for Monday to discuss any questions. That's proactive. Let's recap action items: I'll set the VP sync for 2:30 pm today. I'll collect panel feedback by 5 pm and ping HR for comp sign-off. And I'll follow up on the third reference check by end of day. I'll draft the offer letter by Friday and schedule the candidate call for Monday. Perfect. If we get all that done, we can extend an offer by next Tuesday. That works. I'll also update the tracker with these deadlines. Great. Let's meet again Friday at 10 am to review progress. I'll send the invite. Anything else? No, that's it. Let's close this out strong. , so there you s again see the list. But it's much shorter and it's Um that is um here at the list of utterances it um gets us for the first meeting. Yeah, I mean I think perhaps that's why we have but uh rated so high here. Yeah, yeah. That makes sense. So can you think. I think. Uh yeah . Think is also rated higher the non-agreement than in the agreement. I and a disagreement score for every dialogue act? Um yes. Yeah, that's as the other data to read it in , but just I would I would just have to re-scale this factor here. And I mean this is the dialogue act number. So Oh right, okay. So I could probably I could probably read it from uh you in the format you want. So it be dialogue act number, then And then score, yeah, it this was can put both the scores in one file if it makes it easier. So I'll read that into um I'll make it part of the get measure thing. So you can just get it with a flag you know how zero is T_F_I_D_F_. One is um I've called it word importance , but that's a really Um one problem I used to have is with all the yeahs. Because I mean obviously they all write it the same. So um I was thinking perhaps at looking um at the um acoustic measures I have. So for example my F_ zero um deviation. But um yeah, by now I just had a look at the yeah data um and actually the average F_ zero deviation is only slightly higher for the positive ones than for the negative ones. I mean there is a p difference, but it's probably not significant enough to really make use of it. But I yeah is occurring not only as an agreement, but really frequently as like I th my my hypothesis was that if it's really yeah, uh like agreement, it different than if it than into if it is just a back-channel. But that has nothing to do with the threshold you have uh you have um you don't have it only with yeahs. You have it also with words that are much higher ranked. You have the same problem like for example with yep is much higher ranked, because it occurs less often um in the training thing. No. Um it's only if they're used in different contexts. Yes, I b yeah, I know that not every yep is an agreement. Because um this right, yep and okay things are typically also back-channels the highest um ranked one that that kind of problem occurs with? 'Cause if it's below about 'cause I saw there's ones up in the eighties, wasn't there. If it's below like fifty, it's probably or exactly no they're all a lot away that are quite good. we probably take quite high . So it'd only matter if it occurs on ones that are really highly ranked . Well otherwise you'd get icons all over the place So we want probably want to take a threshold at least of fifty or sixty, just as a looking at that. I think for this meeting um there were um what was it, like ar around si or ninety annotated agreements or yeah won't want to display ninety. We'd want to rate them as how important they were, wouldn't we. I mean the b the best ones are definitely those on the first screen here , and see how it turns Yeah. Probably have to plot them 'cause some of them are also I mean this is just added by different speakers for example. They are immediately following one another. But it's just two speakers agreeing I think. Same for this one here, for probably want to merge ones that were very close will be optically merged anyway. Yeah, and we should probably make some logic when it displays it that ones very close together, it just Yeah, okay. That was just looking quite good though. I think it's always really funny that when you look at people's computers who don't use the computer much, their desktop's really tidy, and when you work with people who use it all the time there's stuff everywhere. So mine's like that as well I onl only keep uh the stuff I actually need on it I clean it up every, you know, every But actually this all here is N_L_S_S_D_ because it was data A_ that didn't fit on my um quota anymore. Okay. uh um with the yoohoos and so on we should um download a dictionary and check our utterances before we uh listen to make sure that they're actually real words . Do you see what I mean That do not include mm Yeah, I mean see how it turns out. If they look good, then that's a good way of doing it as any, I suppose. Actually, what I think you should do is take the highest three or four and then just merge them together into one utterance sense, but it'd give you an idea of what they're actually talking about, if you see what I mean. Which is a shame 'cause it would've been cool. Um at the moment it doesn't really care how many meetings it's displaying. draw a big black line on the borders, I think. Well y you you can if you want to it can display from any utterance to any other utterance. It doesn't really Do they? Ah. Yeah, I'd prefer them drawn continuously , then you you will provide a file with all the mappings from the old ones to the . Because that way, all we to display ea more than one meeting is have a harder boundary drawn. thing we will have to do is we want we'd really want a different behaviour if we clicked on a whole meeting than a segment. So if there's more than one meeting displayed, it should um if you click even on one the segments of that meeting, I think it should re-initialize and display that just that meeting. So I'm not su I'm not sure how easy that would be to do. It just needs to know whether it's displaying more than one whole meeting, doesn't it. That's the only knowledge it would need. , we can sort that out if we have time once we've got everything Yeah. That'll get s s sufficient to claim that we had implemented some kind of zoom as well. Yeah, it's not done the very clever way Basically do a code for ease on it. Um I'll probably tonight just work on getting a frozen version that works consistently you could document it for me, that's probably enough for me to add it in. Unless you want to do it my code, I've not documented the programme manager class. So though it's a bit hairy at the moment, isn't it. Okay, so probably what you'd want to do is um detect where the mouse is and change the default tool tip for that component. it automatically displays at the correct position when you hover. , you might nor really want to be creating a new one every time you move the mouse. I'll have a look through some of my Java books 'cause it might be the sort of thing they have in there. Is there all is that g version all in the Let's finalize the podcast episode on remote work. We need a guest by March 14. I can email someone@example.com today and ask for recommendations. Great. Also book the studio for March 20 at 10 am. I'll call 555-123-4567 to confirm availability. Should I send a calendar invite? Yes, include the recording checklist and remind me to bring the backup mic. I'll draft the episode outline by March 10 and share it for feedback. Perfect. We also need to edit the intro music. Can you handle that by March 18? I'll do it. And I'll upload the raw audio to the shared drive by 5 pm on March 19. Remember to send the guest a list of questions by March 16. Will do. I'll also schedule a sound check on March 20 at 9:30 am. One more thing: we need a transcript. Can you reach out to the transcription service? I'll email them at someone@example.com and cc you. They charge $75 per hour. That's fine. Let's also promote the episode on social media starting March 21. I'll create the posts by March 17. Should we include a call to action? Yes, ask listeners to subscribe and leave a review. I'll also coordinate with the marketing team for a newsletter mention on March 22. Great. Any other deadlines? I'll need the final script by March 15 so I can prepare the show notes. I'll finish the script by March 14 and send it to you. Perfect. I'll set a reminder for March 13 to check in. Sounds good. Let's reconvene on March 11 at 2 pm to review progress. I'll send the invite. Anything else? No, that's everything. Thanks for handling the logistics. No problem. Talk soon. . Cool. So I'll start working on that in like half an hour or something and it will be the Yeah, but not too detailed. So need to get in contact with the other group and see if they want to do a joint evaluation. So you need to get their email addresses. So you do is sending them an email. 'Cause I was hoping that Steve would mention it Ian 'cause we've mentioned it to him many times. But he obviously hasn't. S there's the frame problem No, I think it's coming together not bad at the moment actually. Um by the way how long um how much time do we have for the presentation? Yeah, but more like twenty minutes or more like an hour? see it going on for an hour to be honest. , I mean if you if you if you present the components of what it it's based on, then you will need more than twenty minutes to present it, I guess Yeah, I thought it was a demo basically . And like ten minutes of that would be probably set up time as well . Ten minutes of that will probably be set up time as well maybe you should present it on your laptop 'cause we can be really sure it's running before get my computer in if I could get someone to give me a lift couple of people with cars. I wouldn't need to bring a monitor or anything, I'll just need to bring the box. I'm pretty sure I could nick a lift off someone. have Linu Linux. So won't even you shouldn't even need either as long as you got Java Oh crap, I forgot about that In Cygwin. No, but Cygwin should run um the Java as well. Yep, I'll do that today. And I'll yeah, I'll make a script to run it and put that in the group directory. And I'll send around the email when it's done. the bit where it creates the clock. Or is there stuff in the display as well? really we shouldn't even need a flag. You should be able to do it with exceptions. I mean that's this is kinda not exact are made for really. Oh no, it's gonna have to do something a bit more complicated than that. What it will have to do is de-register everything as time handlers and then update and then re-register them. Okay. Have you got a component for displaying lists of matches? 'Cause that'd be pretty useful. Cool. Okay, yeah, I mean it's not it's not too hard to do. All you have to do is de-register everything that's a time handler first before you add the stuff in. But um depends what behaviour we want. Do we want when you click on a search result, we definitely want that one Yeah, it sets if you look at set select, that's Yeah, but it w it doesn't matter because um if it's jumped to in the end text area, then your display would the the line'll jump, won't it. Uh and also the real time and play time stuff would change . So we, yeah, we need to re-initialize the display then, don't we But yeah, we need to do something to ensure that the search result is in the summary that's created. So may we probably want a different summary constructor that takes an an additional argument of an I_D_. And that w utterance will always be in the summary. is that still doesn't guarantee that it'll appear because if you get enough of them high scored, it prefers the first But you could d you can um it would be too complicated to cope with the thi uh system if you have to re-adjust it uh to a different zoom level to get better results . I mean it would in the eyes of the user to make a summary that's the same length that the search term came up. . But we'll have that slider obviously I'll start work in say two. Will it be done by then? . You look quite funny at the moment, Tim. going behind your ears, the . Just maybe talk about um how you would give me your data file That's um the interface between having the topic segments and the uh information importance of words. Yeah. So I I would need separate files for each segment or just have delimiters inbetween each make files of that. need a a title for the file, but doesn't matter what it is. yeah, but I mean they're all very very similar, all those X_M_L_ files . I had um a look at the um for example So uh we have then when we are mixing our um values together, is it um a value for each um expression, for each sentence or something? Yeah, I think that would be m uh for me it's quite difficult to say o on, you know, w um what scope one annotation I think it would be certainly more than one word and I think it would work best with would just end up with uh values for each word, so I wouldn't have um any boundaries for segments at all. I just I just would have the words, and then how we um how long each expression would be, I don't know. Yeah, but what is an utterance. Uh just the segments as in the point se point we would fit in into the XML files, would it be uh um a value for each utterance? Or what you And you would s probably still need um your values for the words, um perhaps for for um the keywords that are displayed when you click on something we would have to fit in more than just one where Yeah, but that's another representation then, I think, f , it's not. It's um for , there's uh B_D_B_O_O_ one C_ point Uh I can't see anything very much Can you use a bigger Okay, so here there's for segment um uh that's really all segments, I mean it's it can be words or topics or um anything I think. Um that's why th it's for example, time provenance dialogue act or time provenance segment or time provenance Yeah, it p Oh, well some of them point to the words, other others point to the um dialogue acts . So that's kind of the global thing that ties together Um yeah, they have their NITE I_D_, the time is what is displayed in one line um by , it looks uh uh the segment thing looks in the into the words X_M_L_ file and the dialogue acts um thing. Yeah, I think it's No, their their annotation of dialogue acts, and one um segment can have or one um of those word strings that are presented in one line can have several um dialogue acts annotated on it. So we n would need a value label for each of those segments that are not dialogue acts. For all those that point to the actual words. But I think these segments are perhaps not exactly what we are looking at, because that's just o one tying all the others together. And the information or r I mean we are going to create a file that looks more like um the words file. I think. Um to discourse marker, DIS F_ marker fi point five. Yeah, this is all the speaker D_. see whether there's somebody else or not. You can see that in the w um W_ point um first it's W_ point um five uh fifty four and then it's seventy six, so there are um Let's start the recruitment sync. We're behind on enrollment. Last week we had 12 sign-ups, but we need 30 per week to hit our target. I know. I've been calling clinics, but many are hesitant. The eligibility criteria are too strict. Can we loosen the age range? Currently 18 to 65. Maybe 18 to 75. That could help. I'll draft a revised protocol and send it to the IRB by March 14. Good. Also, we need to follow up with the 5 participants who dropped out. Maybe schedule a call for March 10 at 2 pm. I'll send them reminder emails today. My email is someone@example.com if they need to reschedule. Perfect. And let's increase social media ads. Set a budget of $4,200 for the next two weeks. I'll contact the marketing team. They need the ad copy by March 12. Also, Dr. Lee mentioned a new referral source at the community health center. Can you call her at 555-0134? Yes, I'll do that tomorrow morning. Should I mention the $50 compensation for participants? Yes, that's a good incentive. But we need to update the consent form to reflect that. Deadline is March 15. I'll revise the consent form and send it for review by March 13. Great. Also, let's schedule a follow-up meeting for March 17 at 10 am to review progress. Works for me. I'll send the calendar invite. Anything else? Yes, remind the site coordinators to use the new recruitment scripts. We need consistency. I'll send a reminder email today. That should cover it. Good. Let's aim for 25 sign-ups by next week. Keep me posted. Will do. I'll update the tracker daily and share it every Friday. this number of utterances Yeah, I think we would also need two of those. Yeah, I think we would have to have the same structure, one that points to it, where we tie together, all our information. So we would perhaps have to Yes, and uh then another one that would perhaps give the actual probability value. probably be in the same file, I don't know. But if you have several layers, then you can't represent them on the same file. , in segment point one. Um there line below. So you mean an a an attribute Yeah, that's what I meant actually, yeah Wouldn't it be easiest to just incorporate a new attribute in in this file? know, that's probably not very uh nice but would quite easy, wouldn't it? I mean there's not all the information that is in in the c corpus in there in the segments file. I think that is just the um things that are loaded every time, but we have lazy loading, so it can load more than that. Perhaps we could just try to cope. Um, you know, to make our file one of those lazy loaded. But I mean I've no real idea how that works. yes, but it has um, you know, a basic thing that it loads, I think. So for example every time it loads the segment things, it can't it can't not display words, I think. I think so. That's otherwise in the in the other things there is no information about what the participant name is and so on. So in the segments file it's really the very basic that have to be displayed for any thing. But they display the segments in or that the utterances i in their um user interface as well, where the words are y um displayed. they have they have their utterances displayed in their interface. So that's they um access probably this file and then they display the words. So why shouldn't we be able to do that? Uh Yeah, I thin I mean it wouldn't be difficult to um create a file of the p sh of that shape. I mean that would be no problem I don't know how about you with your words, but um for my segments were the um F_ zero measurements and all those values I get from there. Um I always store the beg uh start and end time of everything I calculated there, so I would just Uh actu but actually my segments are not always the same as their segments, because and their segments, there are um Pause um pauses sometimes Um yes, but uh yeah, I mean one segment of theirs is sometimes two segments of mine, that's just Yeah, the problem is probably that um I extract all the words uh I don't um use an I_D_ or something for it, so be difficult to write it back to the right position",
+ "words": 6316,
+ "turns": 443,
+ "speech_s": 1765.089
+}

@@ -1,0 +1,15 @@
+{
+ "gallery_version": "1.0.19",
+ "model": "Gemma-4-E4B-it",
+ "task_id": "llm_agent_chat",
+ "serial": "adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp",
+ "cases_file": "bench/actions/cases.jsonl",
+ "ids_file": null,
+ "n_cases": 1,
+ "context_budget_tokens": 28000,
+ "per_case_timeout_s": 600,
+ "slice_size": 6,
+ "deadline_s": 1080,
+ "cold_start_every_case": true,
+ "slices_run": 1
+}

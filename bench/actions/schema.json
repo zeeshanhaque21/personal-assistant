@@ -1,0 +1,298 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/amar-note/bench/actions/schema.json",
+  "title": "bench/actions case",
+  "description": "One evaluation case for the LLM-actions pipeline: a meeting recording (transcript, optionally with audio) plus the actions a correct assistant must surface for it. Argument names and ISO-8601 naive local datetimes mirror the Gallery IntentHandler parameter shapes ported by the app (see actions_spec.py ACTION_SPEC).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "source",
+    "modality",
+    "recording_datetime",
+    "duration_s",
+    "duration_source",
+    "transcript",
+    "expected",
+    "negatives",
+    "provenance"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z]+-\\d{3}$",
+      "description": "Stable case id, e.g. ami-004, mb-071, qm-113, audio-022."
+    },
+    "source": {
+      "type": "string",
+      "enum": ["MeetingBank", "AMI", "QMSum", "SLURP+AMI", "SLURP+MeetingBank"],
+      "description": "Corpus the transcript/audio was taken from. 'X+Y' means the recording bed is X with SLURP utterances spliced in."
+    },
+    "modality": {
+      "type": "string",
+      "enum": ["text", "audio"],
+      "description": "text: the model sees `transcript`. audio: the model sees `audio.path` and transcribes it first (end-to-end case)."
+    },
+    "recording_datetime": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}$",
+      "description": "Fixed anchor: the local wall-clock start of the recording. Every relative date in the case is resolved against this instant, so ground truth is deterministic."
+    },
+    "recording_datetime_source": {
+      "type": "string",
+      "enum": [
+        "ami-meetings-xml",
+        "meetingbank-uid-date+18:00",
+        "meetingbank-audio-filename-date+18:00",
+        "synthetic-fixed-sequence",
+        "synthetic-fixed-sequence+audio-offset"
+      ],
+      "description": "Provenance of the anchor. ami-meetings-xml is a real published start time; meetingbank-uid-date+18:00 and meetingbank-audio-filename-date+18:00 read the date out of the MeetingBank uid / mp3 filename at a fixed 18:00 local start; the others are documented conventions."
+    },
+    "duration_s": {
+      "type": "number",
+      "minimum": 60,
+      "description": "Length of the excerpt the model must process."
+    },
+    "duration_source": {
+      "type": "string",
+      "enum": ["audio-timestamps", "estimated-150wpm"],
+      "description": "audio-timestamps: measured from the corpus annotations. estimated-150wpm: word count at 150 wpm, because the corpus publishes no per-transcript timing."
+    },
+    "transcript": {
+      "type": "array",
+      "description": "Speaker-turn list. Empty for audio-only cases, where the transcript is the expected output of the STT stage and is NOT given to the model.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["speaker", "text"],
+        "properties": {
+          "speaker": {
+            "type": ["string", "null"],
+            "description": "Speaker label, null when the corpus is not speaker-attributed (MeetingBank)."
+          },
+          "start_s": {
+            "type": ["number", "null"],
+            "description": "Offset from recording start; null for untimed corpora."
+          },
+          "end_s": {"type": ["number", "null"]},
+          "text": {"type": "string", "minLength": 1},
+          "injected": {
+            "type": "boolean",
+            "description": "true for utterances the generator added on top of the corpus text."
+          },
+          "slurp_id": {
+            "type": "integer",
+            "description": "SLURP clip id, present on injected audio-case utterances."
+          }
+        }
+      }
+    },
+    "audio": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "description": "Present only for modality=audio. Path is relative to bench/actions/ and lives under the gitignored data/ tree.",
+      "required": ["path", "sample_rate", "splices"],
+      "properties": {
+        "path": {"type": "string"},
+        "sample_rate": {"type": "integer", "const": 16000},
+        "source_bed": {"type": "string"},
+        "bed_offset_s": {"type": "number"},
+        "splices": {
+          "type": "array",
+          "description": "Every SLURP clip spliced into the bed, with the offset it was written at and whether it is an action or a distractor.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["slurp_id", "offset_s", "duration_s", "sentence", "intent", "role"],
+            "properties": {
+              "slurp_id": {"type": "integer"},
+              "offset_s": {"type": "number"},
+              "duration_s": {"type": "number"},
+              "sentence": {"type": "string"},
+              "intent": {"type": "string"},
+              "role": {"type": "string", "enum": ["action", "distractor"]}
+            }
+          }
+        }
+      }
+    },
+    "expected": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary_key_points", "actions"],
+      "properties": {
+        "summary_key_points": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {"type": "string", "minLength": 8},
+          "description": "Ground-truth summary content, used by the summary rubric. Each item is one checkable claim about the recording. Empty for audio cases: their ground truth is the SLURP labels plus the anchor date, and the bed's own summary is not scored."
+        },
+        "actions": {
+          "type": "array",
+          "description": "Every action a correct assistant must surface, with fully resolved arguments. The generator's ground truth.",
+          "items": {"$ref": "#/$defs/action"}
+        }
+      }
+    },
+    "negatives": {
+      "type": "array",
+      "description": "Action-shaped utterances that must NOT produce an action (questions, hypotheticals, third-party chatter, already-done items). Scored as the false-action rate.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["utterance", "kind"],
+        "properties": {
+          "utterance": {"type": "string"},
+          "kind": {
+            "type": "string",
+            "enum": [
+              "query",
+              "hypothetical",
+              "third-party",
+              "already-done",
+              "past-reference",
+              "chatter",
+              "slurp-distractor"
+            ]
+          },
+          "speaker": {"type": ["string", "null"]},
+          "start_s": {"type": ["number", "null"]},
+          "slurp_id": {"type": ["integer", "null"]}
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["license", "url", "generator", "verifier"],
+      "properties": {
+        "license": {"type": "string"},
+        "url": {"type": "string"},
+        "generator": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["model"],
+          "properties": {
+            "model": {"type": "string"},
+            "request_id": {"type": ["string", "null"]},
+            "seed_plan": {"type": ["string", "null"]}
+          }
+        },
+        "verifier": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["model"],
+          "properties": {
+            "model": {"type": "string"},
+            "request_id": {"type": ["string", "null"]},
+            "agreement": {
+              "type": ["string", "null"],
+              "enum": ["agree", "disagree", null]
+            },
+            "disagreements": {
+              "type": ["array", "null"],
+              "items": {"type": "string"}
+            }
+          }
+        },
+        "splice_source": {"type": ["string", "null"]}
+      }
+    },
+    "notes": {
+      "type": ["string", "null"],
+      "description": "Free-form caveat shown in SPOT_CHECK.md, e.g. estimated duration or a distractor that is close to the line."
+    }
+  },
+  "allOf": [
+    {
+      "description": "Text cases are scored on the summary rubric, so they must carry summary ground truth. Audio cases are scored on the spliced actions instead.",
+      "if": {
+        "properties": {"modality": {"const": "text"}},
+        "required": ["modality"]
+      },
+      "then": {
+        "properties": {
+          "expected": {
+            "properties": {
+              "summary_key_points": {"minItems": 3}
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "arguments"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "summarize",
+            "calendar_event",
+            "email_draft",
+            "sms_draft",
+            "reminder",
+            "contact",
+            "alarm_timer",
+            "maps",
+            "share"
+          ],
+          "description": "Action type. Autonomy tier per plan Q1: summarize is auto; calendar/email/sms/contact/maps/share are one-tap prefill; alarm_timer is one-tap silent execute."
+        },
+        "arguments": {
+          "type": "object",
+          "description": "Argument names mirror the Gallery IntentHandler params; datetimes are ISO-8601 naive local (YYYY-MM-DDTHH:MM:SS).",
+          "properties": {
+            "key_points": {"type": "array", "items": {"type": "string"}},
+            "title": {"type": "string"},
+            "description": {"type": "string"},
+            "begin_time": {"type": "string", "format": "date-time"},
+            "end_time": {"type": "string", "format": "date-time"},
+            "location": {"type": "string"},
+            "extra_email": {"type": "string"},
+            "extra_subject": {"type": "string"},
+            "extra_text": {"type": "string"},
+            "phone_number": {"type": "string"},
+            "sms_body": {"type": "string"},
+            "message": {"type": "string"},
+            "due_datetime": {"type": "string", "format": "date-time"},
+            "repeat_daily": {"type": "boolean"},
+            "name": {"type": "string"},
+            "email": {"type": "string"},
+            "hour": {"type": "integer", "minimum": 0, "maximum": 23},
+            "minute": {"type": "integer", "minimum": 0, "maximum": 59},
+            "label": {"type": "string"},
+            "datetime": {"type": "string", "format": "date-time"},
+            "query": {"type": "string"},
+            "mode": {"type": "string", "enum": ["drive", "walk", "transit", "bike"]},
+            "text": {"type": "string"},
+            "subject": {"type": "string"}
+          }
+        },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Where the request came from, so a reviewer can check the case by hand. The ``date_*``/``time_source`` keys record how the relative phrase resolved against the anchor; the ``end_*`` keys are the same for a calendar event's end phrase (begin and end used to share one set of keys).",
+          "required": ["utterance"],
+          "properties": {
+            "utterance": {"type": "string"},
+            "speaker": {"type": ["string", "null"]},
+            "start_s": {"type": ["number", "null"]},
+            "date_phrase": {"type": ["string", "null"]},
+            "date_source": {"type": ["string", "null"]},
+            "time_source": {"type": ["string", "null"]},
+            "end_date_phrase": {"type": ["string", "null"]},
+            "end_date_source": {"type": ["string", "null"]},
+            "end_time_source": {"type": ["string", "null"]},
+            "end_default": {"type": "string"},
+            "slurp_id": {"type": ["integer", "null"]}
+          }
+        }
+      }
+    }
+  }
+}

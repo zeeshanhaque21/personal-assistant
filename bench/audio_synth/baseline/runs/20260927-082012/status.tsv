@@ -1,0 +1,3 @@
+file	status	attempt	wall_s	battery_tenths_c	soc_c	thermal
+conv_005_a	force_stopped	1	58	467	50.9	0
+conv_005_a	reinstalled	2	58	468	54.5	0

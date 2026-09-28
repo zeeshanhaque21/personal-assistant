@@ -1,0 +1,27 @@
+model=/data/user/0/app.amarnote/files/models/llm/gemma-4-E2B-it.litertlm exists=true bytes=2588147712
+backend=cpu maxNumTokens=null maxOutputToken=256
+initMs=1105 backend=CPU tools=false
+running 10 of 10 snippets
+snippet cal-1 start (1/10)
+snippet cal-1 done in 26314ms: calls=1 decode=10.338829145234392 tok/s
+snippet cal-2 start (2/10)
+snippet cal-2 done in 23941ms: calls=1 decode=15.182201960887694 tok/s
+snippet cal-3 start (3/10)
+snippet cal-3 done in 22862ms: calls=1 decode=18.516748710647107 tok/s
+snippet email-1 start (4/10)
+snippet email-1 done in 22838ms: calls=1 decode=13.124496334202481 tok/s
+snippet email-2 start (5/10)
+snippet email-2 done in 18135ms: calls=1 decode=15.433485541078806 tok/s
+snippet sms-1 start (6/10)
+snippet sms-1 done in 16949ms: calls=1 decode=15.070480573997145 tok/s
+snippet sms-2 start (7/10)
+snippet sms-2 done in 17939ms: calls=1 decode=13.564146268417241 tok/s
+snippet alarm-1 start (8/10)
+snippet alarm-1 done in 17396ms: calls=1 decode=13.699055972055893 tok/s
+snippet alarm-2 start (9/10)
+snippet alarm-2 done in 17557ms: calls=1 decode=12.646237442968527 tok/s
+snippet none-1 start (10/10)
+snippet none-1 done in 32419ms: calls=0 decode=14.097287148175644 tok/s
+prefill target=1000 actual=2641 tok 106.09807449828583 tok/s ttft=24974ms
+prefill target=4000 FAILED: com.google.ai.edge.litertlm.LiteRtLmJniException: Failed to call nativeSendMessage: INVALID_ARGUMENT: Input token ids are too long. Exceeding the maximum number of tokens allowed: 6205 >= 4096
+PEAK_RSS_KB=4243580

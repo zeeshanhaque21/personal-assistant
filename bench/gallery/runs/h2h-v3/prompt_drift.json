@@ -1,0 +1,10 @@
+{
+  "frozen": "bench/gallery/runs/h2h-v3/frozen/selection.json",
+  "frozen_corpus_sha16": "6880a6e8ce979d2e",
+  "current_corpus_sha16": "547f270b20412515",
+  "corpus_matches_frozen": false,
+  "n_cases": 33,
+  "changed": [],
+  "missing": [],
+  "verdict": "re-score only"
+}

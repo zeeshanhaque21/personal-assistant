@@ -1,0 +1,22 @@
+model=llamacpp/qwen38-flash-next-iq3xxs snippets=10 jobs=10 now=2026-09-27T07:33:59.161727-07:00
+  alarm-2: calls=1 30140ms (attempt 1)
+  [1/10] wrote remote-llamacpp-qwen38-flash-next-iq3xxs.json
+  alarm-1: calls=1 34620ms (attempt 1)
+  [2/10] wrote remote-llamacpp-qwen38-flash-next-iq3xxs.json
+  none-1: calls=0 44378ms (attempt 1)
+  [3/10] wrote remote-llamacpp-qwen38-flash-next-iq3xxs.json
+  cal-3: calls=1 46793ms (attempt 1)
+  [4/10] wrote remote-llamacpp-qwen38-flash-next-iq3xxs.json
+  cal-1: calls=1 78429ms (attempt 1)
+  [5/10] wrote remote-llamacpp-qwen38-flash-next-iq3xxs.json
+  cal-2: calls=1 99772ms (attempt 1)
+  [6/10] wrote remote-llamacpp-qwen38-flash-next-iq3xxs.json
+  email-1: calls=1 103665ms (attempt 1)
+  [7/10] wrote remote-llamacpp-qwen38-flash-next-iq3xxs.json
+  sms-1: calls=1 160625ms (attempt 1)
+  [8/10] wrote remote-llamacpp-qwen38-flash-next-iq3xxs.json
+  email-2: calls=1 169894ms (attempt 1)
+  [9/10] wrote remote-llamacpp-qwen38-flash-next-iq3xxs.json
+  sms-2: calls=1 190219ms (attempt 1)
+  [10/10] wrote remote-llamacpp-qwen38-flash-next-iq3xxs.json
+wrote /Users/zeeshanhaque/Projects/ai-tools/personal-assistant/bench/llm/results/remote-llamacpp-qwen38-flash-next-iq3xxs.json (10/10 snippets answered)

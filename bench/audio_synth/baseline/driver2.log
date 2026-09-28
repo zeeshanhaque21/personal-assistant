@@ -1,0 +1,91 @@
+lock free at 07:25:44, taking it
+=== starting baseline at 07:25:44 (hold cap 1140s) ===
+device adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp battery=416 tenths-C thermal_status=0 (advisory only: accuracy run)
+/Users/zeeshanhaque/Projects/ai-tools/personal-assistant/bench/audio_synth/data/conv_005_a.wav: 1 file pushed, 0 skipped. 0.7 MB/s (11021230 bytes in 15.909s)
+staged conv_005_a ( 11M)
+/Users/zeeshanhaque/Projects/ai-tools/personal-assistant/bench/audio_synth/data/conv_005_b.wav: 1 file pushed, 0 skipped. 0.4 MB/s (12974474 bytes in 30.126s)
+staged conv_005_b ( 12M)
+/Users/zeeshanhaque/Projects/ai-tools/personal-assistant/bench/audio_synth/data/conv_005_c.wav: 1 file pushed, 0 skipped. 0.8 MB/s (11420780 bytes in 13.717s)
+staged conv_005_c ( 11M)
+=== conv_005_a ===
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+/tmp/run_baseline_when_free.sh: line 41: 49975 Terminated: 15          bash bench/audio_synth/run_baseline.sh --no-lock --deadline "$DEADLINE" $FILES
+=== baseline rc=143 at 07:39:13 ===
+released lock at 07:39:13

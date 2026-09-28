@@ -1,0 +1,546 @@
+{
+ "file": "data/conv_005_a.wav",
+ "sample_rate": 16000,
+ "duration_s": 291.325,
+ "num_speakers": 2,
+ "source_mix": {
+  "ami": 46,
+  "llm": 18
+ },
+ "speakers": [
+  {
+   "id": 0,
+   "label": "Speaker 1",
+   "voice": "am_onyx",
+   "f0_hz": 87.3,
+   "gender": "m",
+   "accent": "us"
+  },
+  {
+   "id": 1,
+   "label": "Speaker 2",
+   "voice": "bf_alice",
+   "f0_hz": 216.2,
+   "gender": "f",
+   "accent": "gb"
+  }
+ ],
+ "segments": [
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 250,
+   "endMs": 3154,
+   "text": "yeah but the sort of start and end times",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 3483,
+   "endMs": 7464,
+   "text": "will give you back to that output. as a and then you just measure it against, you know",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 7884,
+   "endMs": 10192,
+   "text": ", the cumulative total time record",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 10506,
+   "endMs": 13231,
+   "text": "yeah, so I'll I'll lag in some of it during the",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 13801,
+   "endMs": 17199,
+   "text": "suppose there's the the saccadic movement itself, for example",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 17507,
+   "endMs": 29485,
+   "text": ", the it should still come out that the little sketch I asked this for for last week about and whether it would have that sort of tiered effect so you could see the overlap of where one person is looking compared to the other and their mouse movements and things",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 30055,
+   "endMs": 34920,
+   "text": "but because it's also in the based on the the time course of the procedure you'll be able to basically get",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 35444,
+   "endMs": 37623,
+   "text": "path of the pattern of events from that",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 38054,
+   "endMs": 39088,
+   "text": ". I didn't have it",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 39654,
+   "endMs": 46631,
+   "text": "at that point they're all of it lumped all the individual fixations as long as it doesn't move off that triangle together as a total",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 47000,
+   "endMs": 48606,
+   "text": "gaze gaze time on",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 49182,
+   "endMs": 50528,
+   "text": "uh as long as we're",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 51107,
+   "endMs": 52497,
+   "text": "there shouldn't be anything",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 53019,
+   "endMs": 60120,
+   "text": "event, yeah, that that yeah, the second line then for the second before it. And then we can just take that chunk out and do something with it.",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 60619,
+   "endMs": 62688,
+   "text": "well, if it's just based on uh like",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 63030,
+   "endMs": 67700,
+   "text": "a a stable fixation for so long or or something and crossing into that region",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 68181,
+   "endMs": 69785,
+   "text": "To mm-hmm. Don't know",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 70326,
+   "endMs": 71828,
+   "text": "Yeah. So so so I",
+   "src": "ami:EN2009d:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 72415,
+   "endMs": 75577,
+   "text": "that well once you've that sort of information, you well you got",
+   "src": "ami:EN2009d:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 76136,
+   "endMs": 89236,
+   "text": "format. You then filter it to say, right, between time and time they're they're constructing that having triangle one to the construct. And then you just say in that time period, what percentage are they looking at triangle one. What percentage",
+   "src": "ami:EN2009d:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 89600,
+   "endMs": 91692,
+   "text": "are they looking at the construct. Does",
+   "src": "ami:EN2009d:D"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 92273,
+   "endMs": 93622,
+   "text": "that sound does that",
+   "src": "ami:EN2009d:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 93991,
+   "endMs": 95399,
+   "text": "what I have understood it",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 95874,
+   "endMs": 97777,
+   "text": "have a start time and an end",
+   "src": "ami:EN2009d:D"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 98157,
+   "endMs": 99912,
+   "text": "You mean to the tags of the",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 100477,
+   "endMs": 103002,
+   "text": "things like fixation, the number of fixations",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 103411,
+   "endMs": 112835,
+   "text": "um yeah, with some some measure of the so we could work out the number of fixations that made and the average fixation duration as well. Because having long steady fixations",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 113161,
+   "endMs": 116227,
+   "text": "Um if if they're holding their if there's less dancing around",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 116530,
+   "endMs": 124752,
+   "text": "um the cognitive focus tends to be in one sort of part. So uh there is a difference between if they even though they're still looking at the same part, if they're looking",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 125173,
+   "endMs": 128124,
+   "text": "just holding their gaze steady or um and",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 128532,
+   "endMs": 130136,
+   "text": "Uh no, I wouldn't want",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 130518,
+   "endMs": 133860,
+   "text": "if well yes, but that probably isn't going to be easy to get out",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 134341,
+   "endMs": 135487,
+   "text": "up uh the parts",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 135921,
+   "endMs": 140992,
+   "text": "Uh it it yes, it can do, but it's also looking at it within their their own behaviour to see, yeah.",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 141378,
+   "endMs": 148263,
+   "text": "Let's start the recruitment sync. We're behind on enrollment. Last week we had 12 sign-ups, but we need 30 per week to hit our target.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 148700,
+   "endMs": 154435,
+   "text": "I know. I've been calling clinics, but many are hesitant. The eligibility criteria are too strict.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 154817,
+   "endMs": 160198,
+   "text": "Can we loosen the age range? Currently 18 to 65. Maybe 18 to 75.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 160702,
+   "endMs": 166086,
+   "text": "That could help. I'll draft a revised protocol and send it to the IRB by March 14.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 166683,
+   "endMs": 173601,
+   "text": "Good. Also, we need to follow up with the 5 participants who dropped out. Maybe schedule a call for March 10 at 2 pm.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 174063,
+   "endMs": 179994,
+   "text": "I'll send them reminder emails today. My email is someone@example.com if they need to reschedule.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 180548,
+   "endMs": 186940,
+   "text": "Perfect. And let's increase social media ads. Set a budget of $4,200 for the next two weeks.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 187383,
+   "endMs": 191550,
+   "text": "I'll contact the marketing team. They need the ad copy by March 12.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 191959,
+   "endMs": 200286,
+   "text": "Also, Dr. Lee mentioned a new referral source at the community health center. Can you call her at 555-0134?",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 200622,
+   "endMs": 206301,
+   "text": "Yes, I'll do that tomorrow morning. Should I mention the $50 compensation for participants?",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 206681,
+   "endMs": 212553,
+   "text": "Yes, that's a good incentive. But we need to update the consent form to reflect that. Deadline is March 15.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 213036,
+   "endMs": 217161,
+   "text": "I'll revise the consent form and send it for review by March 13.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 217641,
+   "endMs": 223396,
+   "text": "Great. Also, let's schedule a follow-up meeting for March 17 at 10 am to review progress.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 223738,
+   "endMs": 226969,
+   "text": "Works for me. I'll send the calendar invite. Anything else?",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 227273,
+   "endMs": 232407,
+   "text": "Yes, remind the site coordinators to use the new recruitment scripts. We need consistency.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 232824,
+   "endMs": 236125,
+   "text": "I'll send a reminder email today. That should cover it.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 236513,
+   "endMs": 240385,
+   "text": "Good. Let's aim for 25 sign-ups by next week. Keep me posted.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 240822,
+   "endMs": 244381,
+   "text": "Will do. I'll update the tracker daily and share it every Friday.",
+   "src": "llm:llm_k2_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 244754,
+   "endMs": 247644,
+   "text": "say just the number of fixations. I mean",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 248231,
+   "endMs": 250501,
+   "text": "if we've got everything, then I suppose it's",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 250880,
+   "endMs": 253835,
+   "text": "can always yes, it's you're not throwing anything away then",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 254263,
+   "endMs": 259138,
+   "text": "uh number uh well the uh duration time as well somehow. Whether it's the average one or",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 259699,
+   "endMs": 262185,
+   "text": "average should be alright uh to work with",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 262705,
+   "endMs": 265384,
+   "text": "number of fixations in the average time, you",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 265915,
+   "endMs": 269239,
+   "text": "should be you should be able to derive that presumably",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 269730,
+   "endMs": 272825,
+   "text": "it can vary a bit depending on the calibration. But",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 273233,
+   "endMs": 275057,
+   "text": "in a sort of error margin",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 275408,
+   "endMs": 283977,
+   "text": "it it will be based on pixels around. But there'll also be a minimum one. 'Cause I'm trying to think that it's probably the small the actual mouse icon is so small",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 284461,
+   "endMs": 287552,
+   "text": ", it'll need a slightly larger uh just because",
+   "src": "ami:EN2009d:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 287967,
+   "endMs": 291013,
+   "text": "sort of larger error or of error margin around it.",
+   "src": "ami:EN2009d:C"
+  }
+ ],
+ "text": "yeah but the sort of start and end times will give you back to that output. as a and then you just measure it against, you know , the cumulative total time record yeah, so I'll I'll lag in some of it during the suppose there's the the saccadic movement itself, for example , the it should still come out that the little sketch I asked this for for last week about and whether it would have that sort of tiered effect so you could see the overlap of where one person is looking compared to the other and their mouse movements and things but because it's also in the based on the the time course of the procedure you'll be able to basically get path of the pattern of events from that . I didn't have it at that point they're all of it lumped all the individual fixations as long as it doesn't move off that triangle together as a total gaze gaze time on uh as long as we're there shouldn't be anything event, yeah, that that yeah, the second line then for the second before it. And then we can just take that chunk out and do something with it. well, if it's just based on uh like a a stable fixation for so long or or something and crossing into that region To mm-hmm. Don't know Yeah. So so so I that well once you've that sort of information, you well you got format. You then filter it to say, right, between time and time they're they're constructing that having triangle one to the construct. And then you just say in that time period, what percentage are they looking at triangle one. What percentage are they looking at the construct. Does that sound does that what I have understood it have a start time and an end You mean to the tags of the things like fixation, the number of fixations um yeah, with some some measure of the so we could work out the number of fixations that made and the average fixation duration as well. Because having long steady fixations Um if if they're holding their if there's less dancing around um the cognitive focus tends to be in one sort of part. So uh there is a difference between if they even though they're still looking at the same part, if they're looking just holding their gaze steady or um and Uh no, I wouldn't want if well yes, but that probably isn't going to be easy to get out up uh the parts Uh it it yes, it can do, but it's also looking at it within their their own behaviour to see, yeah. Let's start the recruitment sync. We're behind on enrollment. Last week we had 12 sign-ups, but we need 30 per week to hit our target. I know. I've been calling clinics, but many are hesitant. The eligibility criteria are too strict. Can we loosen the age range? Currently 18 to 65. Maybe 18 to 75. That could help. I'll draft a revised protocol and send it to the IRB by March 14. Good. Also, we need to follow up with the 5 participants who dropped out. Maybe schedule a call for March 10 at 2 pm. I'll send them reminder emails today. My email is someone@example.com if they need to reschedule. Perfect. And let's increase social media ads. Set a budget of $4,200 for the next two weeks. I'll contact the marketing team. They need the ad copy by March 12. Also, Dr. Lee mentioned a new referral source at the community health center. Can you call her at 555-0134? Yes, I'll do that tomorrow morning. Should I mention the $50 compensation for participants? Yes, that's a good incentive. But we need to update the consent form to reflect that. Deadline is March 15. I'll revise the consent form and send it for review by March 13. Great. Also, let's schedule a follow-up meeting for March 17 at 10 am to review progress. Works for me. I'll send the calendar invite. Anything else? Yes, remind the site coordinators to use the new recruitment scripts. We need consistency. I'll send a reminder email today. That should cover it. Good. Let's aim for 25 sign-ups by next week. Keep me posted. Will do. I'll update the tracker daily and share it every Friday. say just the number of fixations. I mean if we've got everything, then I suppose it's can always yes, it's you're not throwing anything away then uh number uh well the uh duration time as well somehow. Whether it's the average one or average should be alright uh to work with number of fixations in the average time, you should be you should be able to derive that presumably it can vary a bit depending on the calibration. But in a sort of error margin it it will be based on pixels around. But there'll also be a minimum one. 'Cause I'm trying to think that it's probably the small the actual mouse icon is so small , it'll need a slightly larger uh just because sort of larger error or of error margin around it.",
+ "words": 870,
+ "turns": 64,
+ "speech_s": 262.51
+}

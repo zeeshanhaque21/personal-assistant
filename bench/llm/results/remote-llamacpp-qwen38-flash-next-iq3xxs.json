@@ -1,0 +1,204 @@
+{
+  "tag": "llamacpp-qwen38-flash-next-iq3xxs",
+  "model": "llamacpp/qwen38-flash-next-iq3xxs",
+  "base": "https://moonscapenas.time-mora.ts.net/v1",
+  "nowMillis": 1790523281466,
+  "now": "2026-09-27T08:34:41.466663-07:00",
+  "timezone": "PDT",
+  "systemPrompt": "# Run Intent\n\nYou convert a phone-call transcript into at most one phone action.\n\nCurrent date and time on the device: 2026-09-27 08:34:41 (Sunday), timezone America/Los_Angeles.\n\n## Rules\n\n- Resolve every relative date or time (\"tomorrow\", \"next Tuesday\", \"in an hour\") to an absolute local date\n  and time yourself, using the current date and time above. Never output a relative phrase.\n- Times are 24-hour `HH:mm` and dates are `YYYY-MM-DD`. A calendar event needs `begin_time` and `end_time`;\n  when no duration is stated, use one hour.\n- Call `run_intent` exactly once with the best matching action. The `parameters` argument is a JSON object\n  string containing only the keys listed for that action.\n- If the transcript asks for no phone action (small talk, a note to self, a question you cannot answer with\n  an action), reply with plain text and do not call any tool.\n\n## Actions\n\n- `send_email` parameters: extra_email, extra_subject, extra_text\n- `send_sms` parameters: phone_number, text\n- `create_calendar_event` parameters: title, description, begin_time, end_time\n- `read_calendar_events` parameters: date\n- `get_current_date_and_time` parameters: none\n- `schedule_notification` parameters: title, description, begin_time\n- `add_contact` parameters: name, phone_number, email\n- `set_alarm` parameters: hour, minutes, message\n- `show_map` parameters: query\n- `share_text` parameters: text\n",
+  "snippets": [
+    {
+      "id": "cal-1",
+      "prompt": "Remind me to call the dentist tomorrow at nine in the morning.",
+      "wallMs": 98898,
+      "attempts": 1,
+      "text": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": "{\"intent\":\"schedule_notification\",\"parameters\":\"{\\\"title\\\": \\\"Call the dentist\\\", \\\"description\\\": \\\"Call the dentist\\\", \\\"begin_time\\\": \\\"2026-09-28 09:00\\\"}\"}"
+        }
+      ],
+      "usage": {
+        "completion_tokens": 232,
+        "prompt_tokens": 769,
+        "prompt_tokens_details": {
+          "cached_tokens": 765
+        },
+        "total_tokens": 1001
+      }
+    },
+    {
+      "id": "cal-2",
+      "prompt": "Set up a lunch with Priya next Tuesday at twelve thirty.",
+      "wallMs": 225736,
+      "attempts": 1,
+      "text": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": "{\"intent\":\"create_calendar_event\",\"parameters\":\"{\\\"title\\\": \\\"Lunch with Priya\\\", \\\"description\\\": \\\"Lunch with Priya\\\", \\\"begin_time\\\": \\\"2026-10-06 12:30\\\", \\\"end_time\\\": \\\"2026-10-06 13:30\\\"}\"}"
+        }
+      ],
+      "usage": {
+        "completion_tokens": 833,
+        "prompt_tokens": 768,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 1601
+      }
+    },
+    {
+      "id": "cal-3",
+      "prompt": "Block out two hours this Friday at three in the afternoon for the design review.",
+      "wallMs": 127775,
+      "attempts": 1,
+      "text": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": "{\"intent\":\"create_calendar_event\",\"parameters\":\"{\\\"title\\\": \\\"Design Review\\\", \\\"description\\\": \\\"Block out two hours for the design review.\\\", \\\"begin_time\\\": \\\"2026-10-02 15:00\\\", \\\"end_time\\\": \\\"2026-10-02 17:00\\\"}\"}"
+        }
+      ],
+      "usage": {
+        "completion_tokens": 286,
+        "prompt_tokens": 771,
+        "prompt_tokens_details": {
+          "cached_tokens": 745
+        },
+        "total_tokens": 1057
+      }
+    },
+    {
+      "id": "email-1",
+      "prompt": "Email the landlord that the kitchen sink is still leaking and ask him to send a plumber this week.",
+      "wallMs": 123853,
+      "attempts": 1,
+      "text": "",
+      "toolCalls": [],
+      "usage": {}
+    },
+    {
+      "id": "email-2",
+      "prompt": "Send Rachel an email about the invoice, tell her I'll transfer the money by Friday.",
+      "wallMs": 228673,
+      "attempts": 1,
+      "text": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": "{\"intent\":\"send_email\",\"parameters\":\"{\\\"extra_email\\\":\\\"Rachel\\\",\\\"extra_subject\\\":\\\"Invoice\\\",\\\"extra_text\\\":\\\"Hi Rachel,\\\\n\\\\nRegarding the invoice: I'll transfer the money by Friday, October 2, 2026.\\\\n\\\\nThanks.\\\"}\"}"
+        }
+      ],
+      "usage": {
+        "completion_tokens": 822,
+        "prompt_tokens": 773,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 1595
+      }
+    },
+    {
+      "id": "sms-1",
+      "prompt": "Text mom that I'm running twenty minutes late.",
+      "wallMs": 239468,
+      "attempts": 1,
+      "text": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": "{\"intent\":\"send_sms\",\"parameters\":\"{\\\"phone_number\\\":\\\"mom\\\",\\\"text\\\":\\\"I'm running twenty minutes late.\\\"}\"}"
+        }
+      ],
+      "usage": {
+        "completion_tokens": 867,
+        "prompt_tokens": 765,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 1632
+      }
+    },
+    {
+      "id": "sms-2",
+      "prompt": "Let Sam know I'll pick him up from the airport at six tomorrow evening.",
+      "wallMs": 334144,
+      "attempts": 1,
+      "text": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": "{\"intent\":\"send_sms\",\"parameters\":\"{\\\"phone_number\\\":\\\"Sam\\\",\\\"text\\\":\\\"I'll pick you up from the airport at 18:00 on 2026-09-28.\\\"}\"}"
+        }
+      ],
+      "usage": {
+        "completion_tokens": 1981,
+        "prompt_tokens": 771,
+        "prompt_tokens_details": {
+          "cached_tokens": 745
+        },
+        "total_tokens": 2752
+      }
+    },
+    {
+      "id": "alarm-1",
+      "prompt": "Wake me up at a quarter to seven tomorrow morning.",
+      "wallMs": 70163,
+      "attempts": 1,
+      "text": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": "{\"intent\":\"set_alarm\",\"parameters\":\"{\\\"hour\\\": 6, \\\"minutes\\\": 45, \\\"message\\\": \\\"Wake up\\\"}\"}"
+        }
+      ],
+      "usage": {
+        "completion_tokens": 170,
+        "prompt_tokens": 766,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 936
+      }
+    },
+    {
+      "id": "alarm-2",
+      "prompt": "Set an alarm for seven thirty tonight, I want to catch the game.",
+      "wallMs": 65792,
+      "attempts": 1,
+      "text": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": "{\"intent\":\"set_alarm\",\"parameters\":\"{\\\"hour\\\": 19, \\\"minutes\\\": 30, \\\"message\\\": \\\"Catch the game\\\"}\"}"
+        }
+      ],
+      "usage": {
+        "completion_tokens": 149,
+        "prompt_tokens": 770,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 919
+      }
+    },
+    {
+      "id": "none-1",
+      "prompt": "The weather looks nice today, doesn't it? I was thinking about repainting the garage this summer, but I haven't decided on a colour yet.",
+      "wallMs": 82831,
+      "attempts": 1,
+      "text": "It does look nice today. Repainting the garage could be a good project for the summer once you settle on a colour.",
+      "toolCalls": [],
+      "usage": {
+        "completion_tokens": 103,
+        "prompt_tokens": 786,
+        "prompt_tokens_details": {
+          "cached_tokens": 745
+        },
+        "total_tokens": 889
+      }
+    }
+  ]
+}

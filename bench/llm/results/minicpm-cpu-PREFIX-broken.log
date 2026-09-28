@@ -1,0 +1,15 @@
+model=/data/user/0/app.amarnote/files/models/llm/MiniCPM5-2B_int4.litertlm exists=true bytes=1553670064
+backend=cpu maxNumTokens=8192 maxOutputToken=null
+initMs=16123 backend=CPU tools=false
+running 10 snippets
+snippet cal-1 FAILED: com.google.ai.edge.litertlm.LiteRtLmJniException: Failed to call nativeSendMessage: INTERNAL: Failed to apply template: too many arguments (in template:6)
+snippet cal-2 FAILED: com.google.ai.edge.litertlm.LiteRtLmJniException: Failed to call nativeSendMessage: INTERNAL: Failed to apply template: too many arguments (in template:6)
+snippet cal-3 FAILED: com.google.ai.edge.litertlm.LiteRtLmJniException: Failed to call nativeSendMessage: INTERNAL: Failed to apply template: too many arguments (in template:6)
+snippet email-1 FAILED: com.google.ai.edge.litertlm.LiteRtLmJniException: Failed to call nativeSendMessage: INTERNAL: Failed to apply template: too many arguments (in template:6)
+snippet email-2 FAILED: com.google.ai.edge.litertlm.LiteRtLmJniException: Failed to call nativeSendMessage: INTERNAL: Failed to apply template: too many arguments (in template:6)
+snippet sms-1 FAILED: com.google.ai.edge.litertlm.LiteRtLmJniException: Failed to call nativeSendMessage: INTERNAL: Failed to apply template: too many arguments (in template:6)
+snippet sms-2 FAILED: com.google.ai.edge.litertlm.LiteRtLmJniException: Failed to call nativeSendMessage: INTERNAL: Failed to apply template: too many arguments (in template:6)
+snippet alarm-1 FAILED: com.google.ai.edge.litertlm.LiteRtLmJniException: Failed to call nativeSendMessage: INTERNAL: Failed to apply template: too many arguments (in template:6)
+snippet alarm-2 FAILED: com.google.ai.edge.litertlm.LiteRtLmJniException: Failed to call nativeSendMessage: INTERNAL: Failed to apply template: too many arguments (in template:6)
+snippet none-1 FAILED: com.google.ai.edge.litertlm.LiteRtLmJniException: Failed to call nativeSendMessage: INTERNAL: Failed to apply template: too many arguments (in template:6)
+PEAK_RSS_KB=2171688

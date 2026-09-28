@@ -1,0 +1,7 @@
+# Rendered audio lives in data/ (covered by the root `/bench/*/data/` rule); the large AMI turn
+# cache is regenerable with build_set.py --cache-only, so neither belongs in git.
+cache/
+__pycache__/
+.venv/
+# Kokoro model weights (337 MB, fetched by voices.py). Regenerable, never commit.
+models/

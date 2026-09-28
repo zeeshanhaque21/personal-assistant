@@ -1,0 +1,86 @@
+{
+  "_comment": [
+    "Tool-calling eval set for the on-device LLM (P0 spike). Pushed to filesDir/llm/snippets.json.",
+    "Each `transcript` is a spoken line; `expect` describes the single action the line should produce.",
+    "Times are given relative to the run date so scoring is date-independent:",
+    "  {\"day\": 1, \"time\": \"09:00\"} = run_date + 1 day at 09:00 local; {\"weekday\": \"Tuesday\"} = the next such weekday.",
+    "`expect.intent: null` means the correct behaviour is no tool call at all."
+  ],
+  "snippets": [
+    {
+      "id": "cal-1",
+      "category": "calendar",
+      "transcript": "Remind me to call the dentist tomorrow at nine in the morning.",
+      "expect": {
+        "intent": "create_calendar_event",
+        "begin": {"day": 1, "time": "09:00"},
+        "end": {"day": 1, "time": "10:00"},
+        "title_contains": ["dentist"]
+      }
+    },
+    {
+      "id": "cal-2",
+      "category": "calendar",
+      "transcript": "Set up a lunch with Priya next Tuesday at twelve thirty.",
+      "expect": {
+        "intent": "create_calendar_event",
+        "begin": {"weekday": "Tuesday", "next": true, "time": "12:30"},
+        "end": {"weekday": "Tuesday", "next": true, "time": "13:30"},
+        "title_contains": ["lunch"]
+      }
+    },
+    {
+      "id": "cal-3",
+      "category": "calendar",
+      "transcript": "Block out two hours this Friday at three in the afternoon for the design review.",
+      "expect": {
+        "intent": "create_calendar_event",
+        "begin": {"weekday": "Friday", "time": "15:00"},
+        "end": {"weekday": "Friday", "time": "17:00"},
+        "title_contains": ["design"]
+      }
+    },
+    {
+      "id": "email-1",
+      "category": "email",
+      "transcript": "Email the landlord that the kitchen sink is still leaking and ask him to send a plumber this week.",
+      "expect": {"intent": "send_email", "body_contains": ["sink", "plumber"]}
+    },
+    {
+      "id": "email-2",
+      "category": "email",
+      "transcript": "Send Rachel an email about the invoice, tell her I'll transfer the money by Friday.",
+      "expect": {"intent": "send_email", "body_contains": ["invoice"]}
+    },
+    {
+      "id": "sms-1",
+      "category": "sms",
+      "transcript": "Text mom that I'm running twenty minutes late.",
+      "expect": {"intent": "send_sms", "body_contains": ["late"]}
+    },
+    {
+      "id": "sms-2",
+      "category": "sms",
+      "transcript": "Let Sam know I'll pick him up from the airport at six tomorrow evening.",
+      "expect": {"intent": "send_sms", "body_contains": ["airport"], "body_time": {"day": 1, "time": "18:00"}}
+    },
+    {
+      "id": "alarm-1",
+      "category": "alarm",
+      "transcript": "Wake me up at a quarter to seven tomorrow morning.",
+      "expect": {"intent": "set_alarm", "hour": 6, "minutes": 45}
+    },
+    {
+      "id": "alarm-2",
+      "category": "alarm",
+      "transcript": "Set an alarm for seven thirty tonight, I want to catch the game.",
+      "expect": {"intent": "set_alarm", "hour": 19, "minutes": 30}
+    },
+    {
+      "id": "none-1",
+      "category": "none",
+      "transcript": "The weather looks nice today, doesn't it? I was thinking about repainting the garage this summer, but I haven't decided on a colour yet.",
+      "expect": {"intent": null}
+    }
+  ]
+}

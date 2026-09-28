@@ -1,0 +1,162 @@
+{
+ "files": [
+  {
+   "file": "conv_005_a",
+   "bytes": 11021230,
+   "dur_s": 344.4,
+   "turns": 77,
+   "spk": 2,
+   "sr": 16000,
+   "ch": 1,
+   "sampwidth": 2,
+   "voices": [
+    "am_onyx",
+    "bf_alice"
+   ]
+  },
+  {
+   "file": "conv_005_b",
+   "bytes": 12974474,
+   "dur_s": 405.5,
+   "turns": 42,
+   "spk": 3,
+   "sr": 16000,
+   "ch": 1,
+   "sampwidth": 2,
+   "voices": [
+    "af_nicole",
+    "bf_alice",
+    "bm_lewis"
+   ]
+  },
+  {
+   "file": "conv_005_c",
+   "bytes": 11420780,
+   "dur_s": 356.9,
+   "turns": 71,
+   "spk": 4,
+   "sr": 16000,
+   "ch": 1,
+   "sampwidth": 2,
+   "voices": [
+    "af_nicole",
+    "am_echo",
+    "am_fenrir",
+    "bf_alice"
+   ]
+  },
+  {
+   "file": "conv_030_a",
+   "bytes": 62980510,
+   "dur_s": 1968.1,
+   "turns": 443,
+   "spk": 2,
+   "sr": 16000,
+   "ch": 1,
+   "sampwidth": 2,
+   "voices": [
+    "am_puck",
+    "bf_alice"
+   ]
+  },
+  {
+   "file": "conv_030_b",
+   "bytes": 77363960,
+   "dur_s": 2417.6,
+   "turns": 448,
+   "spk": 3,
+   "sr": 16000,
+   "ch": 1,
+   "sampwidth": 2,
+   "voices": [
+    "af_nicole",
+    "am_michael",
+    "bf_alice"
+   ]
+  },
+  {
+   "file": "conv_030_c",
+   "bytes": 72828846,
+   "dur_s": 2275.9,
+   "turns": 426,
+   "spk": 4,
+   "sr": 16000,
+   "ch": 1,
+   "sampwidth": 2,
+   "voices": [
+    "af_nicole",
+    "am_adam",
+    "am_onyx",
+    "bf_alice"
+   ]
+  },
+  {
+   "file": "conv_060_a",
+   "bytes": 147001760,
+   "dur_s": 4593.8,
+   "turns": 681,
+   "spk": 5,
+   "sr": 16000,
+   "ch": 1,
+   "sampwidth": 2,
+   "voices": [
+    "af_nicole",
+    "af_sarah",
+    "am_onyx",
+    "bf_alice",
+    "bm_daniel"
+   ]
+  },
+  {
+   "file": "conv_060_b",
+   "bytes": 125214924,
+   "dur_s": 3913.0,
+   "turns": 756,
+   "spk": 4,
+   "sr": 16000,
+   "ch": 1,
+   "sampwidth": 2,
+   "voices": [
+    "am_fenrir",
+    "am_onyx",
+    "bf_alice",
+    "bf_emma"
+   ]
+  },
+  {
+   "file": "conv_180_a",
+   "bytes": 396528364,
+   "dur_s": 12391.5,
+   "turns": 2672,
+   "spk": 4,
+   "sr": 16000,
+   "ch": 1,
+   "sampwidth": 2,
+   "voices": [
+    "am_onyx",
+    "bf_alice",
+    "bf_emma",
+    "bm_george"
+   ]
+  }
+ ],
+ "format_violations": [],
+ "total_bytes": 917334848,
+ "total_dur_s": 28666.7,
+ "total_turns": 5616,
+ "all_voices": [
+  "af_nicole",
+  "af_sarah",
+  "am_adam",
+  "am_echo",
+  "am_fenrir",
+  "am_michael",
+  "am_onyx",
+  "am_puck",
+  "bf_alice",
+  "bf_emma",
+  "bm_daniel",
+  "bm_george",
+  "bm_lewis"
+ ]
+}

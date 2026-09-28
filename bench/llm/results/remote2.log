@@ -1,0 +1,4 @@
+model=llamacpp/qwen38-flash-next-iq3xxs snippets=10 now=2026-09-27T06:41:58.559038-07:00
+  cal-1: calls=1 102801ms (attempt 1)
+  cal-2: calls=1 464536ms (attempt 1)
+  cal-3: calls=1 359271ms (attempt 1)

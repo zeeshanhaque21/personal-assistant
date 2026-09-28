@@ -1,0 +1,10 @@
+{"id": "ami-002", "actions": [], "anchor_date": "2026-09-27"}
+{"id": "ami-003", "actions": [{"type": "maps", "arguments": {"query": ""}}], "anchor_date": "2026-09-27"}
+{"id": "ami-004", "actions": [{"type": "email_draft", "arguments": {}}], "anchor_date": "2026-09-27"}
+{"id": "ami-007", "actions": [{"type": "reminder", "arguments": {}}], "anchor_date": "2026-09-27"}
+{"id": "ami-008", "actions": [{"type": "calendar_event", "arguments": {}}], "anchor_date": "2026-09-27"}
+{"id": "ami-011", "actions": [{"type": "calendar_event", "arguments": {}}], "anchor_date": "2026-09-27"}
+{"id": "ami-013", "actions": [], "anchor_date": "2026-09-27"}
+{"id": "ami-037", "actions": [], "anchor_date": "2026-09-27"}
+{"id": "ami-038", "actions": [{"type": "calendar_event", "arguments": {}}, {"type": "calendar_event", "arguments": {"title": "NITE XML implementation review", "begin_time": "2026-09-7T15:000", "end_time": "02226-9-9T16:0000", "description": "Review of the NITE XML implementation."}}, {"type": "calendar_event", "arguments": {}}], "anchor_date": "2026-09-27"}
+{"id": "ami-039", "actions": [{"type": "maps", "arguments": {"query": "Appleton Tower"}}, {"type": "maps", "arguments": {"query": "Appleton Tower"}}, {"type": "maps", "arguments": {"query": ""}}, {"type": "maps", "arguments": {"query": ""}}, {"type": "maps", "arguments": {"query": ""}}, {"type": "maps", "arguments": {"query": ""}}], "anchor_date": "2026-09-27"}

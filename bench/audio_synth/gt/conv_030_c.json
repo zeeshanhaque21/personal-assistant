@@ -1,0 +1,3458 @@
+{
+ "file": "data/conv_030_c.wav",
+ "sample_rate": 16000,
+ "duration_s": 2275.9,
+ "num_speakers": 4,
+ "source_mix": {
+  "ami": 333,
+  "llm": 93
+ },
+ "speakers": [
+  {
+   "id": 0,
+   "label": "Speaker 1",
+   "voice": "am_onyx",
+   "f0_hz": 87.3,
+   "gender": "m",
+   "accent": "us"
+  },
+  {
+   "id": 1,
+   "label": "Speaker 2",
+   "voice": "am_adam",
+   "f0_hz": 120.6,
+   "gender": "m",
+   "accent": "us"
+  },
+  {
+   "id": 2,
+   "label": "Speaker 3",
+   "voice": "af_nicole",
+   "f0_hz": 165.5,
+   "gender": "f",
+   "accent": "us"
+  },
+  {
+   "id": 3,
+   "label": "Speaker 4",
+   "voice": "bf_alice",
+   "f0_hz": 216.2,
+   "gender": "f",
+   "accent": "gb"
+  }
+ ],
+ "segments": [
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 250,
+   "endMs": 2364,
+   "text": "Uh yeah. So we've moved over and onto",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2953,
+   "endMs": 4652,
+   "text": "the other eye link. So",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 5017,
+   "endMs": 12025,
+   "text": "was that um the need for people to back up their data personally was made sufficiently clear to lab users. Um I mean I guess",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 12459,
+   "endMs": 13526,
+   "text": "She did admit it",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 13906,
+   "endMs": 15833,
+   "text": "right, okay. As long as she admits",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 16351,
+   "endMs": 29353,
+   "text": "fine. I I'm just thinking, you know, sometimes when there's a a process error like that, you think oh, then there's something we should change. Like make the sign in bigger red letters. But I in the our case, I don't think there's anything more we can do really",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 29827,
+   "endMs": 30893,
+   "text": "Um well, I doubt",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 31420,
+   "endMs": 34363,
+   "text": "anybody'll do that again 'cause that'll get around. So",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 34738,
+   "endMs": 38806,
+   "text": "we've got the mailing lists out now, isn't isn't it",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 39228,
+   "endMs": 40396,
+   "text": "know about it now.",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 40893,
+   "endMs": 42524,
+   "text": ", there was a mailing list before",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 42846,
+   "endMs": 47656,
+   "text": "went through it, deleted the people that were have gone or or whatever and replaced them. So the",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 48185,
+   "endMs": 49925,
+   "text": "the list is now updated.",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 50329,
+   "endMs": 56369,
+   "text": "so everyone on that list has now being reminded. Yeah, don't",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 56950,
+   "endMs": 63617,
+   "text": "anything sensitive on yeah, don't store anything you you care about on the machines",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 63926,
+   "endMs": 68276,
+   "text": "we don't know so there's every chance of this falling over again if it's a hardware thing, right",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 68828,
+   "endMs": 70700,
+   "text": "much we can do about that apart from",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 71094,
+   "endMs": 76781,
+   "text": "yeah, I mean I di I di I did do hard dri hard drive check um",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 77101,
+   "endMs": 82229,
+   "text": "check, and it says there's no uh there's no problems, but something",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 82557,
+   "endMs": 85556,
+   "text": "caused it to go wrong in the first place",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 86083,
+   "endMs": 89117,
+   "text": "we don't know, we don't know. We'll just",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 89642,
+   "endMs": 97437,
+   "text": "hope that all this is just a software thing that we can just fix like that and that'll be it.",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 97776,
+   "endMs": 101283,
+   "text": "Yeah. So how long does this put you back for? Is it you know. How much",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 101628,
+   "endMs": 103342,
+   "text": "cause? D is this a day? Two",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 103731,
+   "endMs": 105326,
+   "text": ". We're doing a bit. See last",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 105796,
+   "endMs": 106753,
+   "text": "? Day and a bit",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 107306,
+   "endMs": 108748,
+   "text": "by the time everything",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 109078,
+   "endMs": 112714,
+   "text": "then it'll be hopefully no more than, I don't know what, twenty minutes today to",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 113188,
+   "endMs": 115818,
+   "text": "Yeah, I mean there's there's so what we",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 116224,
+   "endMs": 128453,
+   "text": "try and get done today, yeah, get get Windows back on there. Try and get Camtasia on there and get that tested out, and then that will",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 128842,
+   "endMs": 136781,
+   "text": "think that's everything we need f before we can before you can start running the experiments, isn't it",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 137174,
+   "endMs": 140490,
+   "text": ". And I saw uh a bunch of stuff about software updates. That's",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 141055,
+   "endMs": 142182,
+   "text": "to this problem, right",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 142690,
+   "endMs": 144138,
+   "text": ". You mean from was that",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 144516,
+   "endMs": 150486,
+   "text": "didn't read 'em. I saw like five messages go back and forth. Maybe they were under the wrong subject header.",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 150803,
+   "endMs": 155153,
+   "text": "over last week. Joe has uh produced another version of the uh model builder and",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 155571,
+   "endMs": 158939,
+   "text": ". Uh well that wa that was Ruud well a few weeks ago. But yeah",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 159478,
+   "endMs": 161251,
+   "text": "So it's unrelated, it's not that",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 161792,
+   "endMs": 167758,
+   "text": "And was r was running. 'Cause Frank did all that because he then had an experiment. So he's run an experiment and it's",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 168189,
+   "endMs": 171792,
+   "text": "uh i uh did he get his data in? Or is this put his schedule back?",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 172307,
+   "endMs": 174080,
+   "text": "Uh he's he's done his and got",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 174625,
+   "endMs": 176084,
+   "text": ". And he backs up anyway",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 176441,
+   "endMs": 182803,
+   "text": "Right. Um well unfortunate, but it sounds like um you guys are well placed for dealing with it. So better you than me",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 183301,
+   "endMs": 210082,
+   "text": "yeah. No, I have to manage to get at things working on on Monday. So that that everything went down like on the Tuesday morning. Um so my m I should get everything working on the um, yeah, on Monday, so sure that the J_C_T_ is actually working, collaborating collaborating between the two machines",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 210681,
+   "endMs": 230342,
+   "text": ". Um I had dinner I wasn't actually at dinner but I d have the eye tracker stuff working, 'cause it was just me running roun running round the lab. Um still have to once it's re-installed have to actually do a proper p",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 230894,
+   "endMs": 232508,
+   "text": "head and mouth and stuff to to",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 232881,
+   "endMs": 243654,
+   "text": "but it loo it looks like it was doing all the calibration and drift correction things that s Ellen was wanting on it. So",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 244010,
+   "endMs": 249318,
+   "text": "that don't think there's anything to add to the software for that part",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 249896,
+   "endMs": 264639,
+   "text": ". So I've got a new um trainee who might need amusement at some point. So if you need to borrow a head that talks that doesn't necessarily need to do much else, I'll th I'll ask her if she'd mind coming down and helping you out for uh a while. But I guess Ellen was gonna be your the",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 265222,
+   "endMs": 266711,
+   "text": ", but she's not around. So uh",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 267092,
+   "endMs": 275533,
+   "text": "Yeah. So um uh mine is well, she's actually climbing Ben Nevis today, I think. But uh she'll be uh back tomorrow. Her name's Nynke. Did you guys meet her?",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 276126,
+   "endMs": 278307,
+   "text": "Don't think so. Mm.",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 278636,
+   "endMs": 280700,
+   "text": "i find amusing to look at. So",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 281003,
+   "endMs": 283038,
+   "text": "um I I'll I'll see if if she'd be willing to",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 283603,
+   "endMs": 285871,
+   "text": "Let's lock the date for the conference talk.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 286184,
+   "endMs": 289143,
+   "text": "I propose August 12 at 2 pm for the main session.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 289719,
+   "endMs": 293299,
+   "text": "That works for me, but I need to confirm the room.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 3,
+   "label": "Speaker 4",
+   "startMs": 293731,
+   "endMs": 296972,
+   "text": "I'll email the venue now at someone@example.com.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 297557,
+   "endMs": 301536,
+   "text": "Remember, the abstract is due by July 10.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 301882,
+   "endMs": 304650,
+   "text": "I'll finish the abstract and send it by July 8.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 305007,
+   "endMs": 308075,
+   "text": "Should we book flights before or after the schedule is confirmed?",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 3,
+   "label": "Speaker 4",
+   "startMs": 308430,
+   "endMs": 311302,
+   "text": "Book after August 1 to avoid change fees.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 311701,
+   "endMs": 315048,
+   "text": "I'll set a reminder for August 1 at 9 am to book.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 315395,
+   "endMs": 319308,
+   "text": "We also need to reserve a hotel near the venue.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 319841,
+   "endMs": 324356,
+   "text": "I can call the hotel at 555-0123 tomorrow.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 3,
+   "label": "Speaker 4",
+   "startMs": 324807,
+   "endMs": 326655,
+   "text": "Do we have a budget for travel?",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 327133,
+   "endMs": 331308,
+   "text": "Yes, $2,500 total. That covers flights and lodging.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 331892,
+   "endMs": 336363,
+   "text": "I'll book my flight first and then share the itinerary.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 336848,
+   "endMs": 339327,
+   "text": "What about ground transportation from the airport?",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 3,
+   "label": "Speaker 4",
+   "startMs": 339719,
+   "endMs": 343427,
+   "text": "I'll look into shuttle options and report back by July 20.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 343971,
+   "endMs": 346987,
+   "text": "Let's aim to arrive by 10 am on August 12.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 347501,
+   "endMs": 351509,
+   "text": "That means an early flight. I'll check options.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 352074,
+   "endMs": 355981,
+   "text": "I'll draft the slides and send them for review by July 25.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 3,
+   "label": "Speaker 4",
+   "startMs": 356475,
+   "endMs": 359822,
+   "text": "Great. I'll book the room and confirm by July 15.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 360169,
+   "endMs": 361618,
+   "text": "Any other deadlines?",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 362037,
+   "endMs": 365148,
+   "text": "The final paper is due August 30. I'll handle that.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 365723,
+   "endMs": 369279,
+   "text": "I'll set up a shared folder for all documents.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 3,
+   "label": "Speaker 4",
+   "startMs": 369582,
+   "endMs": 372534,
+   "text": "I'll send the calendar invites once dates are final.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 372845,
+   "endMs": 378173,
+   "text": "Mm. Well I did meet uh uh uh uh someone from another project of yours on Wednesday evening it was",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 378617,
+   "endMs": 384627,
+   "text": "guys might actually have something in common 'cause she does, well, you know, stuff for the video coding and gesturing",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 384971,
+   "endMs": 386773,
+   "text": "Uh right, what am I writing. Uh",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 387227,
+   "endMs": 390552,
+   "text": ". Well uh no uh I will actually give her the the option. But um",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 390923,
+   "endMs": 398219,
+   "text": "it sounds like the kind of thing where, you know, I think it's quite useful when you're at that stage to see the different kinds of technologies people use",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 398721,
+   "endMs": 410521,
+   "text": ". Yeah, so I'll try and try and get Camtasia up and running so I can try it out when when when we've got her coming in. And we'll just",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 410961,
+   "endMs": 414808,
+   "text": "of do a run-through of proper pilot just to",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 415183,
+   "endMs": 416293,
+   "text": "so I can see",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 416761,
+   "endMs": 420604,
+   "text": "uh it starts and finishes when it's meant to and that sort of thing as well",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 420952,
+   "endMs": 428160,
+   "text": "yeah, I'll make sure make sure they can actually pick up the f um audio signal as well",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 428651,
+   "endMs": 441281,
+   "text": "uh it should be the yeah, the audio signal should be coming out the speakers once it's set up properly. So that should that should make that slightly easier.",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 441827,
+   "endMs": 448414,
+   "text": ", with the um the bleep was a hardware bleep originally. And so it comes from the P_C_, which is outside the sound-proof box",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 448781,
+   "endMs": 450316,
+   "text": "Oops. Well, you found that then",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 450713,
+   "endMs": 457987,
+   "text": "yeah, so they're fortunate have speakers o on the monitors inside the room. So as",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 458296,
+   "endMs": 467415,
+   "text": "is just gonna set up so the uh whatever the asterisk sound is on Windows is what gets played. So",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 467928,
+   "endMs": 474798,
+   "text": "so just change sound to whatever you like, just go through the Windows control panel.",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 475344,
+   "endMs": 478757,
+   "text": "Okay. So we want one you can pick up using Matlab or something, right",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 479105,
+   "endMs": 501985,
+   "text": "I'll have that running over the weekend. Um so la last week I tried it with a one kilo-hertz sound. Um and it was it c it could detect it, but it wasn't but but it wasn't very clear. Did it with ten kilo-hertz and it's just really clear, where you can tell",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 502503,
+   "endMs": 505329,
+   "text": "exactly where exactly where the beep is",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 505896,
+   "endMs": 529126,
+   "text": ". So yeah. So tha it's ju just a matter of um yeah, you just ba basically just play it, just play a ten kilo-hertz sound over the over the speech and then just um compare the two signals basically. Um so I've I've got a little script for doing it. So",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 529493,
+   "endMs": 531138,
+   "text": "you're gonna bank the script some place",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 531561,
+   "endMs": 532556,
+   "text": "us how to run it",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 533145,
+   "endMs": 534681,
+   "text": ", yep, not a problem",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 535034,
+   "endMs": 536125,
+   "text": ". 'Cause we won't know",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 536634,
+   "endMs": 538094,
+   "text": ". Right. Well that all sounds",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 538521,
+   "endMs": 543850,
+   "text": "um what else? you have altered the um task programme because uh to put the um little eye icon and the mouse",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 544446,
+   "endMs": 563584,
+   "text": "the one in just installed should have that now. Um we'll double we'll double-check and re-install on software on the on the um eye tracking machines. But yeah, it should uh should be updated without any. So",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 564125,
+   "endMs": 568978,
+   "text": "Rather than just a blob uh Ellen wanted something to look more like an eye so that you knew that was the eye",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 569568,
+   "endMs": 571423,
+   "text": "was like yeah, mm-hmm",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 571980,
+   "endMs": 587819,
+   "text": "Yeah, so so so we've got like uh a big circle with a white circle in the middle of it for an eye. And we got like a rectangle with two like rectangle buttons on it for a mouse.",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 588388,
+   "endMs": 592404,
+   "text": ". Very nice, very pretty. It doesn't get in the way of seeing what's underneath?",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 592717,
+   "endMs": 597240,
+   "text": "Uh no, they're they're they're the same size as the as the original",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 597621,
+   "endMs": 605511,
+   "text": ". But um so they uh yeah, I think the mouse is slightly bigger, but it's not, you know, it's",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 606092,
+   "endMs": 608581,
+   "text": ". Uh-huh. I c I can I can see where that's useful",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 609128,
+   "endMs": 615287,
+   "text": "ever ever gets to be a problem in the pilot I can easily reduce the",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 615610,
+   "endMs": 617013,
+   "text": "that's not too hard",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 617583,
+   "endMs": 622470,
+   "text": "it a reasonable size so that if they're looking at it we know they're looking at it though. So you has to be a a",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 622875,
+   "endMs": 625286,
+   "text": "target uh for the for the tracking purposes.",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 625669,
+   "endMs": 638108,
+   "text": ". Although if if you had a big thing and it was jiggling around like anybody's business, like real eye track traces, then you might find that a little bit disconcerting. I mean small things you kind of expect to jiggle around, right",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 638634,
+   "endMs": 646823,
+   "text": ". With large mm yeah, I suppose the larger more oscillation appears that um it's not w I mean uh it isn't it isn't it isn't that big. So",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 647215,
+   "endMs": 648273,
+   "text": "It'll look like it's",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 648720,
+   "endMs": 650354,
+   "text": ". Yeah, but well, that's all fine..",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 650717,
+   "endMs": 651897,
+   "text": "with the model builder.",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 652407,
+   "endMs": 657068,
+   "text": "Uh yes, he's produced an another version that doesn't uh have the overlap problem. You",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 657604,
+   "endMs": 659153,
+   "text": ". The polygons now don't",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 659455,
+   "endMs": 676700,
+   "text": ". Um Marloes discovered something strange about the orientation of parallelograms from when it was constructed to when it appears in the um actual task. But I think that might be something to do with the original configuration than the parts that weren't the same across the two. So I'll check that out uh to see if it really is a problem or not.",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 677279,
+   "endMs": 682780,
+   "text": "the parallelogram was appearing in a sort of as a mirror image of what it was like in the uh model builder",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 683336,
+   "endMs": 689406,
+   "text": "yeah. Just total it flipped uh in in a mirror image. Not rotated. So it wasn't anything to do with rotation",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 689849,
+   "endMs": 698370,
+   "text": "yeah, just the parallelogram. So uh entirely sure. Must be some way of how the vertices were described or uh defined in one way or compared to something else.",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 698838,
+   "endMs": 704831,
+   "text": "Right. Okay, so you your job in this is to um ensure that it actually is a bug and then pass it to Joe",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 705166,
+   "endMs": 713407,
+   "text": "? Okay. That makes sense. I mean the this geometry stuff is really tricky if you don't do the fold the boxes stuff in your head well, so I can imagine",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 713913,
+   "endMs": 715831,
+   "text": "I could get it backwards easily, you know",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 716163,
+   "endMs": 718999,
+   "text": ", and so it is just as well for w for you to check",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 719359,
+   "endMs": 731074,
+   "text": "the other thing we've done is uh looked at n not uh for this current experiment but for future, when we've got to build um bizarre parts like air-craft wings and and things, uh something like X_ fig uh can output the vertex points um for",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 731445,
+   "endMs": 737593,
+   "text": "the actual polygons in the first place. 'Cause the model builder um assumes that there's an existing set of of",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 738170,
+   "endMs": 739666,
+   "text": "need to draw 'em in something",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 740135,
+   "endMs": 741938,
+   "text": ". So you need to draw them in the",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 742381,
+   "endMs": 746273,
+   "text": ", I suggested you do that in X_ fig. Is that a reasonable thing to",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 746644,
+   "endMs": 753952,
+   "text": "you can you can do it in X_ fig, export them as S_V_G_, and you just get a",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 754411,
+   "endMs": 765821,
+   "text": "of X_Y_ coordinates. Um and then I'll just write in a little script that turns those X_Y_ coordinates into a part.",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 766417,
+   "endMs": 772542,
+   "text": "Yeah. So this is this falls down completely if Nijmegen can't run X_ fig. So you better check that with 'em, right",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 773115,
+   "endMs": 774907,
+   "text": "long as I've got something",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 775488,
+   "endMs": 780093,
+   "text": "Okay, but they may need help finding the something if they can't do X_ fig, I suppose",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 780395,
+   "endMs": 792429,
+   "text": ", yeah. So I'll als I'll also have a look have a look at that. But the there's there must be plenty of Windows things for th that I",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 792911,
+   "endMs": 794795,
+   "text": "it must be a some sort of",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 795393,
+   "endMs": 796072,
+   "text": "though? I mean well",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 796477,
+   "endMs": 804113,
+   "text": "know Adobe and things have faculties that do it. But obviously they're like a few hundred",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 804581,
+   "endMs": 814579,
+   "text": ". Um so, oth but other I I'd b I'd be very surprised if there wasn't a free package for doing it. Um",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 814971,
+   "endMs": 819669,
+   "text": "ha I have a feeling that the um Amaya, the W_ three C_",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 820174,
+   "endMs": 824578,
+   "text": "it. Have a feeling that that can actually edit S_V_G_",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 824903,
+   "endMs": 839094,
+   "text": ". So I wouldn't do any any work to find out what'll output S_V_G_. Just ask them, look, you know say we you need something that does S_V_G_ and then um if they if they come back and say ha, then y you may need to poodle around a bit looking for something. But",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 839551,
+   "endMs": 840921,
+   "text": "know, let them let them say",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 841424,
+   "endMs": 844585,
+   "text": "they've got a problem before you um spend time trying to figure",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 845118,
+   "endMs": 853862,
+   "text": "an immediate problem anyway. But I thought it was worth before Joe disappears just checking that the model builder's not restricted to just doing the tamgrams. Or something",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 854212,
+   "endMs": 855987,
+   "text": ". So uh no it does look like it's uh",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 856503,
+   "endMs": 868329,
+   "text": "I can imagine there being uh shapes that you could construct in S_V_G_ format that would fox the model builder in some way. I don't know, I mean it 'cause you don't have specs about what sorts of shapes are allowed, right?",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 868757,
+   "endMs": 873130,
+   "text": "Good evening everyone. Let's start with the facilities committee meeting for March 15.",
+   "src": "llm:llm_k4_01"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 873526,
+   "endMs": 878951,
+   "text": "I reviewed the budget and we have $4,200 left for minor repairs this quarter.",
+   "src": "llm:llm_k4_01"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 879340,
+   "endMs": 887701,
+   "text": "That's not much. The gym floor needs resurfacing and that alone costs $10,000.",
+   "src": "llm:llm_k4_01"
+  },
+  {
+   "speakerId": 3,
+   "label": "Speaker 4",
+   "startMs": 888188,
+   "endMs": 891283,
+   "text": "We could apply for a grant. The deadline is April 1.",
+   "src": "llm:llm_k4_01"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 891657,
+   "endMs": 895733,
+   "text": "Good idea. Sarah, can you draft the grant application by March 25?",
+   "src": "llm:llm_k4_01"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 896156,
+   "endMs": 900679,
+   "text": "Sure, I'll send a draft to someone@example.com by 5 pm that day.",
+   "src": "llm:llm_k4_01"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 901269,
+   "endMs": 907779,
+   "text": "Also, the HVAC system in Building B is making a strange noise again.",
+   "src": "llm:llm_k4_01"
+  },
+  {
+   "speakerId": 3,
+   "label": "Speaker 4",
+   "startMs": 908288,
+   "endMs": 917061,
+   "text": "I heard it too. We should call the technician at 555-123-4567.",
+   "src": "llm:llm_k4_01"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 917498,
+   "endMs": 921547,
+   "text": "Let's schedule that for March 20 at 10 am. Mike, can you confirm?",
+   "src": "llm:llm_k4_01"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 921899,
+   "endMs": 925147,
+   "text": "Yes, I'll call and confirm by tomorrow.",
+   "src": "llm:llm_k4_01"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 925471,
+   "endMs": 928392,
+   "text": "What about the leaking roof in the library? That's urgent.",
+   "src": "llm:llm_k4_01"
+  },
+  {
+   "speakerId": 3,
+   "label": "Speaker 4",
+   "startMs": 928944,
+   "endMs": 933087,
+   "text": "I already got an estimate. It's $2,800 to fix.",
+   "src": "llm:llm_k4_01"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 933518,
+   "endMs": 937343,
+   "text": "We can use the remaining budget for that. But we need approval from the board.",
+   "src": "llm:llm_k4_01"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 937769,
+   "endMs": 944331,
+   "text": "The next board meeting is on March 22. We should add it to the agenda.",
+   "src": "llm:llm_k4_01"
+  },
+  {
+   "speakerId": 3,
+   "label": "Speaker 4",
+   "startMs": 944853,
+   "endMs": 947254,
+   "text": "I'll email the board secretary today.",
+   "src": "llm:llm_k4_01"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 947817,
+   "endMs": 951966,
+   "text": "Great. Also, remember to submit your facilities reports by March 30.",
+   "src": "llm:llm_k4_01"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 952535,
+   "endMs": 955753,
+   "text": "Will do. I'll also check on the playground equipment inspection.",
+   "src": "llm:llm_k4_01"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 956237,
+   "endMs": 962836,
+   "text": "That inspection is due April 5. I'll coordinate with the inspector.",
+   "src": "llm:llm_k4_01"
+  },
+  {
+   "speakerId": 3,
+   "label": "Speaker 4",
+   "startMs": 963185,
+   "endMs": 968175,
+   "text": "One more thing: the paint in the cafeteria is peeling. We should address that over summer.",
+   "src": "llm:llm_k4_01"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 968604,
+   "endMs": 972263,
+   "text": "Agreed. Let's add it to the summer projects list. Meeting adjourned.",
+   "src": "llm:llm_k4_01"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 972590,
+   "endMs": 976046,
+   "text": "Um no, but as long as they're solid polygons it should be alright.",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 976644,
+   "endMs": 980084,
+   "text": "Um right, it doesn't matter whether they're um convex or concave in",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 980544,
+   "endMs": 985676,
+   "text": "well uh uh hopefully that's not what the parallelogram problem is. Because it it does have sort of",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 986084,
+   "endMs": 992833,
+   "text": "I'll I'll create a c I'll create a convex part um just so next week um",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 993238,
+   "endMs": 994465,
+   "text": "to be a convex",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 994966,
+   "endMs": 1000711,
+   "text": "part that I was that I was I was playing with. So it it handled",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1001034,
+   "endMs": 1002411,
+   "text": "of it was convex",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1002994,
+   "endMs": 1012064,
+   "text": "it didn't have any self-intersections, so that might be a problem. So I'll just have to have check that. But",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1012627,
+   "endMs": 1014735,
+   "text": "Would we want by self-intersection you mean",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1015225,
+   "endMs": 1016336,
+   "text": "Yeah, by by a",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1016770,
+   "endMs": 1020760,
+   "text": "a part of it crosses over itself. Um s",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1021223,
+   "endMs": 1026904,
+   "text": "uh we no, we'll only be working as I say with sort of solid obvious polygons and as parts. 'Cause they'll",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1027393,
+   "endMs": 1030114,
+   "text": "have a central point anyway for for rotation",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1030448,
+   "endMs": 1035195,
+   "text": "here, I'll draw here, if I can find the right end of the pen. Y do you mean something like that",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1035647,
+   "endMs": 1037360,
+   "text": "sort of thing. Yeah",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1037687,
+   "endMs": 1039922,
+   "text": ". A and you can rule out something like that, right",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1040308,
+   "endMs": 1042918,
+   "text": "we're I would consider that two parts, yep",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1043449,
+   "endMs": 1046904,
+   "text": ". Um I mean you know, some f rainy day you might wanna think about",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1047406,
+   "endMs": 1048651,
+   "text": "Well, I don't know. I mean",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1049226,
+   "endMs": 1050213,
+   "text": "fix it if it if",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1050711,
+   "endMs": 1053221,
+   "text": "out those parts it's not urgent now. I think",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1053664,
+   "endMs": 1084215,
+   "text": ", so for now we'll just just assume that non-interse non-intersecting um and um yeah, and then there's this at the moment the e the S_V_G_ stuff can output ones which aren't closed polygons. But um ones ones you ones that actually had turn up into parts list uh it creates a closed polygon by linking the l end",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1084721,
+   "endMs": 1095107,
+   "text": ", yeah, so as long as long as they're yeah, so so so as long as they're they're drawn well enough, it should be alright. So",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1095633,
+   "endMs": 1101538,
+   "text": ", suppose let Nijmegen uh find their find their own S_V_G_",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1102041,
+   "endMs": 1104007,
+   "text": "and then we'll see if there's any",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1104324,
+   "endMs": 1109902,
+   "text": "if they have trouble, you know, half an hour googling and helping helping them is probably worthwhile. 'Cause",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1110302,
+   "endMs": 1116520,
+   "text": "people I mean it actually I would e I wouldn't expect them to have any trouble finding something 'cause J_P_ is quite",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1116851,
+   "endMs": 1127881,
+   "text": "be worth just checking what software they are using 'cause it might crea it might create outputs slightly different from X_ fig",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1128309,
+   "endMs": 1136791,
+   "text": ", you let's um encourage them not to use um any software that might have idiosyncratic ideas about what S_V_G_ is. She says delicately. I",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1137251,
+   "endMs": 1140094,
+   "text": "version of S_V_G_ or something. Yes uh-huh",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1140597,
+   "endMs": 1142478,
+   "text": "ooh, that I wasn't gonna say. I",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1142791,
+   "endMs": 1147382,
+   "text": "I have no idea whether they have idiosyncratic S_V_G_ output or whether",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1147723,
+   "endMs": 1153242,
+   "text": "record could uh on some of the other standards has not there have been slightly strange things about it. So",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1153800,
+   "endMs": 1157082,
+   "text": "Um but in my uh you know, I mean, they sh that should be if",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1157493,
+   "endMs": 1172839,
+   "text": "That should that should be fun. Yeah, I think it does S_V_J_ uh S_V_J_ output. Um so I'll I ca I can easy double-check if uh Nijmegen can't find anything",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1173360,
+   "endMs": 1181255,
+   "text": "Um yeah. I haven't looked through other mail. I did see something from Marloes. Is there anything they're waiting on from us that is a problem or i they",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1181575,
+   "endMs": 1183141,
+   "text": "reasonably happy at the moment",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1183587,
+   "endMs": 1193421,
+   "text": "I think they've um they're not waiting anything from us. Uh they've dumped the pilot, the pilot studies that they generated based on the task with their English participants, or English speaking",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1193899,
+   "endMs": 1195880,
+   "text": "they haven't done anything with it other than",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1196303,
+   "endMs": 1198590,
+   "text": ", they dumped it on the mm B_S_C_",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1199160,
+   "endMs": 1202843,
+   "text": "server. But I've moved well, I haven't moved it, I've copied it onto the",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1203396,
+   "endMs": 1204656,
+   "text": "okay. You know, we're not",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1205134,
+   "endMs": 1209195,
+   "text": "that much space if it's just for interim. And they have to get out to us some way",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1209510,
+   "endMs": 1219196,
+   "text": ". Um uh we had a uh brief discussion just before I left about uh this idea of exchanging data by fire-wire drive and I do I don't know if that ever got resolved. But",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1219509,
+   "endMs": 1224436,
+   "text": "you know, that's not that's not fast enough for little things like this. So I think B_S_C_W_",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1224808,
+   "endMs": 1226368,
+   "text": "is the right way to exchange",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1226942,
+   "endMs": 1229369,
+   "text": "these. We just have to wipe this stuff off and keep",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1229889,
+   "endMs": 1231402,
+   "text": "separate copies after that.",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1231968,
+   "endMs": 1237568,
+   "text": "And I've uh sent a thing off to Marloes talk trying to encourage her again to register for the C_S_V_ and",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1237974,
+   "endMs": 1239328,
+   "text": "uh and what to the",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1239729,
+   "endMs": 1245087,
+   "text": "C_V_S_ and uh wha what to do and uh which bit of software I use that seems to be quite easy and",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1245521,
+   "endMs": 1247935,
+   "text": ", so you're managing that okay, and you haven't",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1248470,
+   "endMs": 1250114,
+   "text": "run into C_V_S_ before",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1250587,
+   "endMs": 1252803,
+   "text": ", as in yes, it's new, and no, I",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1253317,
+   "endMs": 1254781,
+   "text": "Well that's that's reassuring",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1255268,
+   "endMs": 1256555,
+   "text": "sitting on the next desk",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1256985,
+   "endMs": 1260862,
+   "text": "I am just using it through um a Windows bolt-on sort of piece of software.",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1261335,
+   "endMs": 1267782,
+   "text": "Yeah, but other than that that was easy enough to install though, wasn't it. It was",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1268097,
+   "endMs": 1270012,
+   "text": "yeah, straight-forward and then you",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1270607,
+   "endMs": 1271939,
+   "text": "the stuff out the",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1272296,
+   "endMs": 1273987,
+   "text": "off the Wiki. So",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1274554,
+   "endMs": 1277461,
+   "text": "right click things in in Windows Explorer. That's it.",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1277770,
+   "endMs": 1284261,
+   "text": "Yeah. Well, she'll have to u use the C_V_S_ eventually 'cause we don't really have a good way of doing this otherwise. But",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1284761,
+   "endMs": 1307115,
+   "text": "Yeah. Yeah, I mean uh also double-checked in that we're not gonna w could access the C_V_S_ from home when I was working from home last last week. Um on Thursday I managed to managed to get in and just just check the stuff and make sure it was all",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1307683,
+   "endMs": 1318013,
+   "text": "sure th make sure ma make sure I could access it. So they shouldn't have any trouble accessing it once they've got the log-ins",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1318507,
+   "endMs": 1320739,
+   "text": "it, we'll never see him here again. Watch",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1321257,
+   "endMs": 1322983,
+   "text": "computer at home as well, right",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1323479,
+   "endMs": 1330033,
+   "text": "Right, and what about um the project as a whole? Is there anything that Ruud or anybody is after that we aren't supplying",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1330591,
+   "endMs": 1331592,
+   "text": "? Not at the moment",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1332166,
+   "endMs": 1340430,
+   "text": "the moment. The only thing that's been going around is the version of the flier. I don't know what real purpose of uh these little folded up A_ four fliers. Uh there's",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1340907,
+   "endMs": 1343019,
+   "text": "the to the success of a project. So",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1343466,
+   "endMs": 1346912,
+   "text": "uh are they just for distribution at conferences and things? Or do they uh",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1347485,
+   "endMs": 1351686,
+   "text": "Y uh yeah, and general places. But yeah, I wouldn't worry too much about it",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1352078,
+   "endMs": 1354440,
+   "text": "it there's that's what's circulating",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1354992,
+   "endMs": 1356763,
+   "text": "group as a whole at the moment",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1357069,
+   "endMs": 1360850,
+   "text": ". Um I've sorted out uh travel et cetera to Munich for",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1361182,
+   "endMs": 1364998,
+   "text": "for Ellen, John and myself. And we're all off on the fourteenth of December",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1365486,
+   "endMs": 1367056,
+   "text": ". Coming back on the Friday",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1367640,
+   "endMs": 1373808,
+   "text": "He'll be useful for the W_P_ seven stuff. So Well while you do that I'll be trained in how to hire people. So",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1374149,
+   "endMs": 1377159,
+   "text": "That's a so that's How to hire or how to interview, is that that uh",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1377705,
+   "endMs": 1383562,
+   "text": "So is there anything else? What have you got on for the rest of the week besides getting this stuff up and running again?",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1384058,
+   "endMs": 1404940,
+   "text": "Uh well on once uh once I've tried out the Camtasia stuff, I'll see if the if there's any problems, gonna tr gonna try and fix them. If there isn't any problems, next time I'm working on this uh G_D_F_ stuff um",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1405245,
+   "endMs": 1423348,
+   "text": "so I've I've I pu uh put on a D_T_D_ and a sample X_M_L_ file on the Wiki for the G_D_F_. So it's ba based on some stuff you put on there on the G_D_F_ specification",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1423779,
+   "endMs": 1428512,
+   "text": ". So are you concerned about it that I should be looking at it or you happy with it? I mean I sort",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1429065,
+   "endMs": 1431754,
+   "text": "of wrote the initial draft of it, I suppose. So",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1432103,
+   "endMs": 1452533,
+   "text": "Yeah, I mean with I cha I changed a couple of things from your original draft. Um so there's not uh there's no longer a separate thing for creating new parts. So just put a start and end time on each part. Uh so",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1452884,
+   "endMs": 1454190,
+   "text": "the you you you had",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1454643,
+   "endMs": 1465719,
+   "text": "a you had a thing call I think it's mould or so or something that you said which is sort of to create a new part. There's",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1466220,
+   "endMs": 1471312,
+   "text": "Thanks for coming out. Let's wrap up the punch list for the Green Valley project by March 22.",
+   "src": "llm:llm_k4_02"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1471911,
+   "endMs": 1475636,
+   "text": "I noticed the exterior doors on the north side are still missing hardware.",
+   "src": "llm:llm_k4_02"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1475993,
+   "endMs": 1483250,
+   "text": "Right, and the drywall in unit 204 has a visible seam that needs sanding.",
+   "src": "llm:llm_k4_02"
+  },
+  {
+   "speakerId": 3,
+   "label": "Speaker 4",
+   "startMs": 1483833,
+   "endMs": 1487937,
+   "text": "I can send the drywall crew back on Monday at 8 am to fix that.",
+   "src": "llm:llm_k4_02"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1488262,
+   "endMs": 1492583,
+   "text": "Good. Also, the HVAC filters need to be replaced before we test the system.",
+   "src": "llm:llm_k4_02"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1493164,
+   "endMs": 1497190,
+   "text": "I'll order those filters today. Should arrive by Thursday, March 20.",
+   "src": "llm:llm_k4_02"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1497786,
+   "endMs": 1502979,
+   "text": "What about the landscaping? The sod in the courtyard is patchy.",
+   "src": "llm:llm_k4_02"
+  },
+  {
+   "speakerId": 3,
+   "label": "Speaker 4",
+   "startMs": 1503363,
+   "endMs": 1506785,
+   "text": "We can reseed that area next week. I'll add it to the list.",
+   "src": "llm:llm_k4_02"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1507226,
+   "endMs": 1511870,
+   "text": "Make sure the irrigation timer is set correctly. Last time it was off by 2 hours.",
+   "src": "llm:llm_k4_02"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1512218,
+   "endMs": 1515975,
+   "text": "I'll check it at 3:30 pm tomorrow and adjust if needed.",
+   "src": "llm:llm_k4_02"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1516336,
+   "endMs": 1521755,
+   "text": "The electrical panel labels are still missing in the main corridor.",
+   "src": "llm:llm_k4_02"
+  },
+  {
+   "speakerId": 3,
+   "label": "Speaker 4",
+   "startMs": 1522112,
+   "endMs": 1526729,
+   "text": "I'll print and install those labels by end of day Friday, March 21.",
+   "src": "llm:llm_k4_02"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1527159,
+   "endMs": 1531097,
+   "text": "Also, the fire extinguishers need annual tags. Can you handle that?",
+   "src": "llm:llm_k4_02"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1531460,
+   "endMs": 1536368,
+   "text": "Yes, I'll call the vendor. Their number is 555-0123.",
+   "src": "llm:llm_k4_02"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1536813,
+   "endMs": 1542706,
+   "text": "I saw a crack in the sidewalk near the entrance. It's a trip hazard.",
+   "src": "llm:llm_k4_02"
+  },
+  {
+   "speakerId": 3,
+   "label": "Speaker 4",
+   "startMs": 1543247,
+   "endMs": 1546419,
+   "text": "I'll have the concrete sub repair it on Tuesday morning.",
+   "src": "llm:llm_k4_02"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1546986,
+   "endMs": 1552752,
+   "text": "Great. Please email me the updated schedule at sarah.jones@example.com by 5 pm today.",
+   "src": "llm:llm_k4_02"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1553233,
+   "endMs": 1555817,
+   "text": "Will do. I'll also copy the project manager.",
+   "src": "llm:llm_k4_02"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1556352,
+   "endMs": 1562419,
+   "text": "One more thing: the windows in the east wing still have stickers on them.",
+   "src": "llm:llm_k4_02"
+  },
+  {
+   "speakerId": 3,
+   "label": "Speaker 4",
+   "startMs": 1563002,
+   "endMs": 1566534,
+   "text": "I'll have the cleaning crew remove those tomorrow at 7 am.",
+   "src": "llm:llm_k4_02"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1567099,
+   "endMs": 1571833,
+   "text": "Perfect. Let's meet again on March 25 at 9 am to verify everything.",
+   "src": "llm:llm_k4_02"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1572282,
+   "endMs": 1574504,
+   "text": "Sounds good. I'll bring the final checklist.",
+   "src": "llm:llm_k4_02"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1574881,
+   "endMs": 1580857,
+   "text": "And I'll coordinate with the subcontractors to ensure all items are done.",
+   "src": "llm:llm_k4_02"
+  },
+  {
+   "speakerId": 3,
+   "label": "Speaker 4",
+   "startMs": 1581318,
+   "endMs": 1585159,
+   "text": "I'll update the punch list app so we can track progress in real time.",
+   "src": "llm:llm_k4_02"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1585510,
+   "endMs": 1588152,
+   "text": "Thanks, everyone. Let's make this a smooth closeout.",
+   "src": "llm:llm_k4_02"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1588725,
+   "endMs": 1603487,
+   "text": "to create a new part. Um but I th uh I've I gave each part a start time and an end time um so you can see when the parts were created. So",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1604022,
+   "endMs": 1608930,
+   "text": "so I'm not not sure if you wanna keep the mould or not. Uh",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1609471,
+   "endMs": 1614107,
+   "text": "Um I'll have to look. I can't remember um how this works now 'cause it was a while ago.",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1614544,
+   "endMs": 1621097,
+   "text": "Yeah, but it's it's just the G_D_F_ specification page on the uh on the Wiki.",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1621594,
+   "endMs": 1641390,
+   "text": "I've uh I mean I'll try try to put in justification for for the change that I made uh on the page. So um but I've I've sent it out for review so that s anyone who is gonna using the format can have a look at it",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1641789,
+   "endMs": 1642770,
+   "text": "Yeah, and you'll get",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1643106,
+   "endMs": 1645357,
+   "text": "nothing back unless I look at it, right? So",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1645755,
+   "endMs": 1680087,
+   "text": "i best for for us for me to do that. I i um yeah, i I mean it's really good that you're y um putting things out for for review and saying like why for stuff. But um we don't we also don't want um to burn too much of your time recording stuff that that nobody's ever gonna look at necessarily. So I mean this this might be a good case for or it might uh or it might be that you should just like, you know, talk to me about this stuff if I happen to be around at the time that you're doing it and not y so i if the writing stuff down on the Wiki gets to be too high a proportion of things, then then you don't necessarily wanna do it. You do",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1680516,
+   "endMs": 1681550,
+   "text": "you know what I mean",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1681899,
+   "endMs": 1682996,
+   "text": "to have the records",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1683398,
+   "endMs": 1694708,
+   "text": "and that's really important, especially in in big dispersed groups, but this is kind of a smaller group. Um so it you know, we can do things more informally where f you feel the Wikis are getting in the way of things",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1695158,
+   "endMs": 1717662,
+   "text": ". Well the ones that this stuff, I mean, is it's helpful. It was helpful for me to putting it up on the Wiki 'cause I could actually thin think about it as I put it up and say well this is this is why and th this is why I wanna do things this way",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1718202,
+   "endMs": 1722208,
+   "text": "well if it aids you in thinking to write it down, then definitely write it down",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1722513,
+   "endMs": 1724203,
+   "text": ", we want clear thinking. Um",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1724765,
+   "endMs": 1730596,
+   "text": "can't actually remember uh i how it worked with the the moulds. I mean I w I wanted to make sure that um",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1730977,
+   "endMs": 1733298,
+   "text": "No, I can't even remember. So I'll I'll look",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1733734,
+   "endMs": 1735057,
+   "text": "but uh I'm sure it's fine",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1735513,
+   "endMs": 1737091,
+   "text": "just my memory of things.",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1737498,
+   "endMs": 1741579,
+   "text": "Uh what el uh well I'll have to get to grips with cra Camtasia uh properly",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1742177,
+   "endMs": 1748680,
+   "text": "to generate a little sort of introductory video I suppose uh for instructional purposes at the beginning of the experiment",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1749198,
+   "endMs": 1750900,
+   "text": "people will be able to see",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1751239,
+   "endMs": 1754989,
+   "text": "so that the p you know, example movements uh and things like that will be",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1755373,
+   "endMs": 1766037,
+   "text": "Yeah. So um is that gonna have a voice-over or is it we had discussions before you started about whether it should be completely silent so that they could use in case we ever wanted to do this in",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1766622,
+   "endMs": 1767861,
+   "text": ". And uh and so, you know",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1768299,
+   "endMs": 1779354,
+   "text": ", you could just have sort of well the I think we discussed having it with an English voice-over or having it with no voice-over and then having it w just with cartoon noises or something like or you",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1779831,
+   "endMs": 1781003,
+   "text": "before me. So uh",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1781462,
+   "endMs": 1782592,
+   "text": "I may be imagining",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1783112,
+   "endMs": 1786567,
+   "text": "uh well I kn I know on Camtasia",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1787071,
+   "endMs": 1794271,
+   "text": ", if you got a ca if you've got a Camtasia project, you can have the video and audio stored",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1794735,
+   "endMs": 1797002,
+   "text": "Oh, so we could produce a Dutch voice-over",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1797425,
+   "endMs": 1798651,
+   "text": ". So so we just",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1799051,
+   "endMs": 1808635,
+   "text": "ended the just ended the the Dutch stream, yeah, the video and our audio. And then they can easy create",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1809179,
+   "endMs": 1816344,
+   "text": "th I don't think I think it'd be more sensible just to do the non the the video part of it first and then you add the voice-over afterwards",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1816848,
+   "endMs": 1818850,
+   "text": "than trying to do all at once. You",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1819438,
+   "endMs": 1823880,
+   "text": "is um uh i if we do a voice-over uh does that affect the language that the people",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1824193,
+   "endMs": 1827375,
+   "text": "with the voice, you know. If you start talking about have",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1827893,
+   "endMs": 1831320,
+   "text": ", talking about the parts or just naming them or anything like that",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1831859,
+   "endMs": 1835042,
+   "text": "I think maybe that was another reason for um just having",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1835344,
+   "endMs": 1837113,
+   "text": ". Or did no n no noise",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1837605,
+   "endMs": 1839206,
+   "text": "in fact I think is probably uh",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1839566,
+   "endMs": 1841430,
+   "text": ", you know, you got it or I don't know",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1841969,
+   "endMs": 1847863,
+   "text": "actually not even the sound effects 'cause otherwise they'll expect that in the real experiment and that doesn't happen",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1848194,
+   "endMs": 1854539,
+   "text": "and it breaks and they don't hear this crash and they go oh, what's, you know what's happened. Is that really all what happened. Yeah, it's",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1855099,
+   "endMs": 1859565,
+   "text": "way to make sure that they actually notice the thing you're trying to explain to them if there's no",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1860107,
+   "endMs": 1879954,
+   "text": "uh one one thing that Camtasia can do, you can have little videos when other haven't gotten got any cameras for doing that. But you could like have videos of people click on the mouses and sorta or whatever else, mm-hmm.",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1880275,
+   "endMs": 1883442,
+   "text": "Or or you could just point to you know, have b great big arrow",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1883962,
+   "endMs": 1885678,
+   "text": "points at the two pieces that broke.",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1886154,
+   "endMs": 1887945,
+   "text": ", you can generate call-outs",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1888346,
+   "endMs": 1894162,
+   "text": "The might yeah, I'm sure there must be a way of putting big arrows ov or",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1894757,
+   "endMs": 1898737,
+   "text": ". So you gonna clear or r however you do this with Ellen, right? 'Cause she's the",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1899283,
+   "endMs": 1900834,
+   "text": "one that has thoughts about the",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1901273,
+   "endMs": 1906745,
+   "text": ". Yes, but uh or in our discussion we haven't mentioned uh it was assumed there'd be a voice over. But",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1907166,
+   "endMs": 1908199,
+   "text": "there was a question",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1908609,
+   "endMs": 1915223,
+   "text": "I'll do that. Mm-hmm. Yes, 'cause we've got to think of the instructions and sort of basic introduction to it all as well. So",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1915717,
+   "endMs": 1921652,
+   "text": "Actually I I did email Nijmegen to ask if they'd had a set of instructions they'd given their participants",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1921996,
+   "endMs": 1923291,
+   "text": "I bet Marloes just",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1923621,
+   "endMs": 1927100,
+   "text": "probably I s I suspect so because I haven't had a reply back",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1927624,
+   "endMs": 1929314,
+   "text": "Ah I think it's really up to us to",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1929890,
+   "endMs": 1932650,
+   "text": ". Yeah, too too uh it was just in case they had",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1933001,
+   "endMs": 1937331,
+   "text": "give 'em the specification, you know, 'cause that's in too high-falutin a language",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1937747,
+   "endMs": 1940853,
+   "text": "um oh, i it can't be that hard to generate something that says",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1941290,
+   "endMs": 1944704,
+   "text": "No, that should be a problem. I'll be straight-forward enough, I think.",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1945288,
+   "endMs": 1955317,
+   "text": "Oh um uh on my holidays we encountered a children's toyshop where there we there were tamgrams. And my son reminded me that he ca hasn't been able to find his tamgram set in a while",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1955784,
+   "endMs": 1957427,
+   "text": "Alright, you want take it back",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1957771,
+   "endMs": 1959154,
+   "text": "not if you guys are using",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1959488,
+   "endMs": 1964230,
+   "text": ", it's i well b actually, I could probably just photo-copy the manual. And",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1964640,
+   "endMs": 1966756,
+   "text": "so tactile to have the little metal bits",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1967353,
+   "endMs": 1968361,
+   "text": "you if you're using",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1968908,
+   "endMs": 1971460,
+   "text": "it, keep it. He's got plenty of toys. If you're not",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1971785,
+   "endMs": 1972959,
+   "text": "if you're not using it",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1973455,
+   "endMs": 1974706,
+   "text": ", then I'll take it back.",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1975024,
+   "endMs": 1980215,
+   "text": ". Right. Uh oh I've hopefully well, I won't hopefully need it for more than another week or two anyway. So",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1980516,
+   "endMs": 1981560,
+   "text": "you can hold off",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1982013,
+   "endMs": 1983574,
+   "text": "the lad has plenty of toys",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1984144,
+   "endMs": 1985775,
+   "text": ". Um I I was looking at",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1986126,
+   "endMs": 1991354,
+   "text": "the the complexity sort of uh aspect of the tamgrams in that uh booklet. It's not quite that they just",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1991817,
+   "endMs": 1994846,
+   "text": ". It's that they kind of have pages of similar um types",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1995339,
+   "endMs": 1996701,
+   "text": "Oh, similar types, uh-huh",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1997292,
+   "endMs": 2004614,
+   "text": ". So one page will have sort of parts that are kind of similar to each other and then you move over and there's a different almost type of design or style",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2005121,
+   "endMs": 2007389,
+   "text": "Let's lock the date for the conference talk.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2007825,
+   "endMs": 2010784,
+   "text": "I propose August 12 at 2 pm for the main session.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 2011115,
+   "endMs": 2014695,
+   "text": "That works for me, but I need to confirm the room.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 3,
+   "label": "Speaker 4",
+   "startMs": 2015211,
+   "endMs": 2018451,
+   "text": "I'll email the venue now at someone@example.com.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 2019048,
+   "endMs": 2023027,
+   "text": "Remember, the abstract is due by July 10.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2023509,
+   "endMs": 2026277,
+   "text": "I'll finish the abstract and send it by July 8.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2026644,
+   "endMs": 2029712,
+   "text": "Should we book flights before or after the schedule is confirmed?",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 3,
+   "label": "Speaker 4",
+   "startMs": 2030285,
+   "endMs": 2033157,
+   "text": "Book after August 1 to avoid change fees.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2033510,
+   "endMs": 2036857,
+   "text": "I'll set a reminder for August 1 at 9 am to book.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 2037334,
+   "endMs": 2041247,
+   "text": "We also need to reserve a hotel near the venue.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2041648,
+   "endMs": 2046163,
+   "text": "I can call the hotel at 555-0123 tomorrow.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 3,
+   "label": "Speaker 4",
+   "startMs": 2046484,
+   "endMs": 2048332,
+   "text": "Do we have a budget for travel?",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2048891,
+   "endMs": 2053066,
+   "text": "Yes, $2,500 total. That covers flights and lodging.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 2053471,
+   "endMs": 2057942,
+   "text": "I'll book my flight first and then share the itinerary.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2058293,
+   "endMs": 2060772,
+   "text": "What about ground transportation from the airport?",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 3,
+   "label": "Speaker 4",
+   "startMs": 2061297,
+   "endMs": 2065006,
+   "text": "I'll look into shuttle options and report back by July 20.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2065439,
+   "endMs": 2068455,
+   "text": "Let's aim to arrive by 10 am on August 12.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 2068756,
+   "endMs": 2072764,
+   "text": "That means an early flight. I'll check options.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2073189,
+   "endMs": 2077096,
+   "text": "I'll draft the slides and send them for review by July 25.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 3,
+   "label": "Speaker 4",
+   "startMs": 2077436,
+   "endMs": 2080783,
+   "text": "Great. I'll book the room and confirm by July 15.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2081132,
+   "endMs": 2082581,
+   "text": "Any other deadlines?",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2082882,
+   "endMs": 2085994,
+   "text": "The final paper is due August 30. I'll handle that.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 2086557,
+   "endMs": 2090113,
+   "text": "I'll set up a shared folder for all documents.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 3,
+   "label": "Speaker 4",
+   "startMs": 2090685,
+   "endMs": 2093637,
+   "text": "I'll send the calendar invites once dates are final.",
+   "src": "llm:llm_k4_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2094160,
+   "endMs": 2096757,
+   "text": ". Uh so it's not quite as progressive in complexity as uh",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2097302,
+   "endMs": 2100566,
+   "text": "Right. So um how you gonna get your complexity ratings? Google",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2101074,
+   "endMs": 2102808,
+   "text": "Is there a big tamgram community",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2103291,
+   "endMs": 2107210,
+   "text": "that ranks these things? Like, you know, that's just one booklet that came with one",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2107630,
+   "endMs": 2109155,
+   "text": ". Uh I'll try I'll try",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2109600,
+   "endMs": 2111018,
+   "text": ". You never know what's what's",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2111340,
+   "endMs": 2112582,
+   "text": "when you look at these things?",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2113048,
+   "endMs": 2119856,
+   "text": "Well uh um I'm hoping the Dutch input will allow us to p sort of have a rough idea of what was the of a suitable complexity",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2120349,
+   "endMs": 2125815,
+   "text": ". But that still won't tell you well how many tamgrams are there that they're using? Fifteen or something. No",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2126322,
+   "endMs": 2130785,
+   "text": ", not even that. They've of this relevant type to what we're wanting to use, probably three",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2131088,
+   "endMs": 2137278,
+   "text": "so that's not gonna tell you anything about relative complexity. That's just gonna tell you where in the span you wanna be",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2137608,
+   "endMs": 2139636,
+   "text": "need some kinda scale for these things",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2140195,
+   "endMs": 2141032,
+   "text": "uh if you look",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2141449,
+   "endMs": 2142752,
+   "text": "at 'em, do you just know?",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2143191,
+   "endMs": 2144667,
+   "text": ". Well I don't. I'm not",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2144980,
+   "endMs": 2146949,
+   "text": "would either. What about him? I if h",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 2147535,
+   "endMs": 2149256,
+   "text": "No, I'm an af afraid",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2149689,
+   "endMs": 2151072,
+   "text": "Geometry. I mean, you know",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2151418,
+   "endMs": 2155111,
+   "text": ". Can you tell just by looking at these how hard people find them? Or",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 2155431,
+   "endMs": 2157085,
+   "text": "I wouldn't know. No",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2157452,
+   "endMs": 2161549,
+   "text": "and see if there is uh if there are some sort of ranking sites or whatever",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2161866,
+   "endMs": 2171941,
+   "text": "is Psychology already uses tamgrams that's still around? Mean, people have been using tamgrams for ages. So there must be somebody with a folk wisdom you can contact.",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2172379,
+   "endMs": 2174887,
+   "text": "I'll try and find out. I don't know off off hand",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2175289,
+   "endMs": 2177841,
+   "text": "know ancient papers. So like late eighties.",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2178382,
+   "endMs": 2180945,
+   "text": ". B um I've not encountered them.",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2181387,
+   "endMs": 2183021,
+   "text": "Oh. So we're very old-fashioned.",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2183355,
+   "endMs": 2187695,
+   "text": "Mm well or maybe they just don't use mm anything like that I suppose for",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2188086,
+   "endMs": 2190954,
+   "text": "Well there was stuff in the seventies and the eighties, right? So",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2191338,
+   "endMs": 2194017,
+   "text": "But I'm not sure if anything's happened since",
+   "src": "ami:EN2009b:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2194352,
+   "endMs": 2199169,
+   "text": "then. Right. Well, the old the old tasks are the best. So I'm not gonna let that worry me. Um",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2199526,
+   "endMs": 2215901,
+   "text": "So uh sorry, that was k I think a big diversion, and we were talking about what you were gonna do next after all this stuff was up and the I was gonna look at the G_D_F_ spec. Are the rest of the y uh are is the rest of what you're to do with that software fairly clear? 'Cause this is about the analysis",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2216310,
+   "endMs": 2217739,
+   "text": "only need Robin, right",
+   "src": "ami:EN2009b:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 2218131,
+   "endMs": 2238223,
+   "text": "analysis we need to get out of the G_D_F_ format. Um so I'm gonna c basically I've got a the gest analyser's the base the basis for uh um ASCII to G_D_F_ converter. Um so what I'm gonna",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 2238734,
+   "endMs": 2257882,
+   "text": "create an output uh a G_D_F_ output part to it. Um 'cause at the moment uh only outputs the video. Um but it does have internal structures will just make it easy to do the the X_M_L_",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 2258364,
+   "endMs": 2270960,
+   "text": "so that's that's what I'm gonna look at. And then once I've done that I can look at the whatever analysis we need to get done out of the G_D_F_.",
+   "src": "ami:EN2009b:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2271452,
+   "endMs": 2275433,
+   "text": "Yeah, 'cause there were all these issues about how you calculate eye-eye lag and",
+   "src": "ami:EN2009b:B"
+  }
+ ],
+ "text": "Uh yeah. So we've moved over and onto the other eye link. So was that um the need for people to back up their data personally was made sufficiently clear to lab users. Um I mean I guess She did admit it right, okay. As long as she admits fine. I I'm just thinking, you know, sometimes when there's a a process error like that, you think oh, then there's something we should change. Like make the sign in bigger red letters. But I in the our case, I don't think there's anything more we can do really Um well, I doubt anybody'll do that again 'cause that'll get around. So we've got the mailing lists out now, isn't isn't it know about it now. , there was a mailing list before went through it, deleted the people that were have gone or or whatever and replaced them. So the the list is now updated. so everyone on that list has now being reminded. Yeah, don't anything sensitive on yeah, don't store anything you you care about on the machines we don't know so there's every chance of this falling over again if it's a hardware thing, right much we can do about that apart from yeah, I mean I di I di I did do hard dri hard drive check um check, and it says there's no uh there's no problems, but something caused it to go wrong in the first place we don't know, we don't know. We'll just hope that all this is just a software thing that we can just fix like that and that'll be it. Yeah. So how long does this put you back for? Is it you know. How much cause? D is this a day? Two . We're doing a bit. See last ? Day and a bit by the time everything then it'll be hopefully no more than, I don't know what, twenty minutes today to Yeah, I mean there's there's so what we try and get done today, yeah, get get Windows back on there. Try and get Camtasia on there and get that tested out, and then that will think that's everything we need f before we can before you can start running the experiments, isn't it . And I saw uh a bunch of stuff about software updates. That's to this problem, right . You mean from was that didn't read 'em. I saw like five messages go back and forth. Maybe they were under the wrong subject header. over last week. Joe has uh produced another version of the uh model builder and . Uh well that wa that was Ruud well a few weeks ago. But yeah So it's unrelated, it's not that And was r was running. 'Cause Frank did all that because he then had an experiment. So he's run an experiment and it's uh i uh did he get his data in? Or is this put his schedule back? Uh he's he's done his and got . And he backs up anyway Right. Um well unfortunate, but it sounds like um you guys are well placed for dealing with it. So better you than me yeah. No, I have to manage to get at things working on on Monday. So that that everything went down like on the Tuesday morning. Um so my m I should get everything working on the um, yeah, on Monday, so sure that the J_C_T_ is actually working, collaborating collaborating between the two machines . Um I had dinner I wasn't actually at dinner but I d have the eye tracker stuff working, 'cause it was just me running roun running round the lab. Um still have to once it's re-installed have to actually do a proper p head and mouth and stuff to to but it loo it looks like it was doing all the calibration and drift correction things that s Ellen was wanting on it. So that don't think there's anything to add to the software for that part . So I've got a new um trainee who might need amusement at some point. So if you need to borrow a head that talks that doesn't necessarily need to do much else, I'll th I'll ask her if she'd mind coming down and helping you out for uh a while. But I guess Ellen was gonna be your the , but she's not around. So uh Yeah. So um uh mine is well, she's actually climbing Ben Nevis today, I think. But uh she'll be uh back tomorrow. Her name's Nynke. Did you guys meet her? Don't think so. Mm. i find amusing to look at. So um I I'll I'll see if if she'd be willing to Let's lock the date for the conference talk. I propose August 12 at 2 pm for the main session. That works for me, but I need to confirm the room. I'll email the venue now at someone@example.com. Remember, the abstract is due by July 10. I'll finish the abstract and send it by July 8. Should we book flights before or after the schedule is confirmed? Book after August 1 to avoid change fees. I'll set a reminder for August 1 at 9 am to book. We also need to reserve a hotel near the venue. I can call the hotel at 555-0123 tomorrow. Do we have a budget for travel? Yes, $2,500 total. That covers flights and lodging. I'll book my flight first and then share the itinerary. What about ground transportation from the airport? I'll look into shuttle options and report back by July 20. Let's aim to arrive by 10 am on August 12. That means an early flight. I'll check options. I'll draft the slides and send them for review by July 25. Great. I'll book the room and confirm by July 15. Any other deadlines? The final paper is due August 30. I'll handle that. I'll set up a shared folder for all documents. I'll send the calendar invites once dates are final. Mm. Well I did meet uh uh uh uh someone from another project of yours on Wednesday evening it was guys might actually have something in common 'cause she does, well, you know, stuff for the video coding and gesturing Uh right, what am I writing. Uh . Well uh no uh I will actually give her the the option. But um it sounds like the kind of thing where, you know, I think it's quite useful when you're at that stage to see the different kinds of technologies people use . Yeah, so I'll try and try and get Camtasia up and running so I can try it out when when when we've got her coming in. And we'll just of do a run-through of proper pilot just to so I can see uh it starts and finishes when it's meant to and that sort of thing as well yeah, I'll make sure make sure they can actually pick up the f um audio signal as well uh it should be the yeah, the audio signal should be coming out the speakers once it's set up properly. So that should that should make that slightly easier. , with the um the bleep was a hardware bleep originally. And so it comes from the P_C_, which is outside the sound-proof box Oops. Well, you found that then yeah, so they're fortunate have speakers o on the monitors inside the room. So as is just gonna set up so the uh whatever the asterisk sound is on Windows is what gets played. So so just change sound to whatever you like, just go through the Windows control panel. Okay. So we want one you can pick up using Matlab or something, right I'll have that running over the weekend. Um so la last week I tried it with a one kilo-hertz sound. Um and it was it c it could detect it, but it wasn't but but it wasn't very clear. Did it with ten kilo-hertz and it's just really clear, where you can tell exactly where exactly where the beep is . So yeah. So tha it's ju just a matter of um yeah, you just ba basically just play it, just play a ten kilo-hertz sound over the over the speech and then just um compare the two signals basically. Um so I've I've got a little script for doing it. So you're gonna bank the script some place us how to run it , yep, not a problem . 'Cause we won't know . Right. Well that all sounds um what else? you have altered the um task programme because uh to put the um little eye icon and the mouse the one in just installed should have that now. Um we'll double we'll double-check and re-install on software on the on the um eye tracking machines. But yeah, it should uh should be updated without any. So Rather than just a blob uh Ellen wanted something to look more like an eye so that you knew that was the eye was like yeah, mm-hmm Yeah, so so so we've got like uh a big circle with a white circle in the middle of it for an eye. And we got like a rectangle with two like rectangle buttons on it for a mouse. . Very nice, very pretty. It doesn't get in the way of seeing what's underneath? Uh no, they're they're they're the same size as the as the original . But um so they uh yeah, I think the mouse is slightly bigger, but it's not, you know, it's . Uh-huh. I c I can I can see where that's useful ever ever gets to be a problem in the pilot I can easily reduce the that's not too hard it a reasonable size so that if they're looking at it we know they're looking at it though. So you has to be a a target uh for the for the tracking purposes. . Although if if you had a big thing and it was jiggling around like anybody's business, like real eye track traces, then you might find that a little bit disconcerting. I mean small things you kind of expect to jiggle around, right . With large mm yeah, I suppose the larger more oscillation appears that um it's not w I mean uh it isn't it isn't it isn't that big. So It'll look like it's . Yeah, but well, that's all fine.. with the model builder. Uh yes, he's produced an another version that doesn't uh have the overlap problem. You . The polygons now don't . Um Marloes discovered something strange about the orientation of parallelograms from when it was constructed to when it appears in the um actual task. But I think that might be something to do with the original configuration than the parts that weren't the same across the two. So I'll check that out uh to see if it really is a problem or not. the parallelogram was appearing in a sort of as a mirror image of what it was like in the uh model builder yeah. Just total it flipped uh in in a mirror image. Not rotated. So it wasn't anything to do with rotation yeah, just the parallelogram. So uh entirely sure. Must be some way of how the vertices were described or uh defined in one way or compared to something else. Right. Okay, so you your job in this is to um ensure that it actually is a bug and then pass it to Joe ? Okay. That makes sense. I mean the this geometry stuff is really tricky if you don't do the fold the boxes stuff in your head well, so I can imagine I could get it backwards easily, you know , and so it is just as well for w for you to check the other thing we've done is uh looked at n not uh for this current experiment but for future, when we've got to build um bizarre parts like air-craft wings and and things, uh something like X_ fig uh can output the vertex points um for the actual polygons in the first place. 'Cause the model builder um assumes that there's an existing set of of need to draw 'em in something . So you need to draw them in the , I suggested you do that in X_ fig. Is that a reasonable thing to you can you can do it in X_ fig, export them as S_V_G_, and you just get a of X_Y_ coordinates. Um and then I'll just write in a little script that turns those X_Y_ coordinates into a part. Yeah. So this is this falls down completely if Nijmegen can't run X_ fig. So you better check that with 'em, right long as I've got something Okay, but they may need help finding the something if they can't do X_ fig, I suppose , yeah. So I'll als I'll also have a look have a look at that. But the there's there must be plenty of Windows things for th that I it must be a some sort of though? I mean well know Adobe and things have faculties that do it. But obviously they're like a few hundred . Um so, oth but other I I'd b I'd be very surprised if there wasn't a free package for doing it. Um ha I have a feeling that the um Amaya, the W_ three C_ it. Have a feeling that that can actually edit S_V_G_ . So I wouldn't do any any work to find out what'll output S_V_G_. Just ask them, look, you know say we you need something that does S_V_G_ and then um if they if they come back and say ha, then y you may need to poodle around a bit looking for something. But know, let them let them say they've got a problem before you um spend time trying to figure an immediate problem anyway. But I thought it was worth before Joe disappears just checking that the model builder's not restricted to just doing the tamgrams. Or something . So uh no it does look like it's uh I can imagine there being uh shapes that you could construct in S_V_G_ format that would fox the model builder in some way. I don't know, I mean it 'cause you don't have specs about what sorts of shapes are allowed, right? Good evening everyone. Let's start with the facilities committee meeting for March 15. I reviewed the budget and we have $4,200 left for minor repairs this quarter. That's not much. The gym floor needs resurfacing and that alone costs $10,000. We could apply for a grant. The deadline is April 1. Good idea. Sarah, can you draft the grant application by March 25? Sure, I'll send a draft to someone@example.com by 5 pm that day. Also, the HVAC system in Building B is making a strange noise again. I heard it too. We should call the technician at 555-123-4567. Let's schedule that for March 20 at 10 am. Mike, can you confirm? Yes, I'll call and confirm by tomorrow. What about the leaking roof in the library? That's urgent. I already got an estimate. It's $2,800 to fix. We can use the remaining budget for that. But we need approval from the board. The next board meeting is on March 22. We should add it to the agenda. I'll email the board secretary today. Great. Also, remember to submit your facilities reports by March 30. Will do. I'll also check on the playground equipment inspection. That inspection is due April 5. I'll coordinate with the inspector. One more thing: the paint in the cafeteria is peeling. We should address that over summer. Agreed. Let's add it to the summer projects list. Meeting adjourned. Um no, but as long as they're solid polygons it should be alright. Um right, it doesn't matter whether they're um convex or concave in well uh uh hopefully that's not what the parallelogram problem is. Because it it does have sort of I'll I'll create a c I'll create a convex part um just so next week um to be a convex part that I was that I was I was playing with. So it it handled of it was convex it didn't have any self-intersections, so that might be a problem. So I'll just have to have check that. But Would we want by self-intersection you mean Yeah, by by a a part of it crosses over itself. Um s uh we no, we'll only be working as I say with sort of solid obvious polygons and as parts. 'Cause they'll have a central point anyway for for rotation here, I'll draw here, if I can find the right end of the pen. Y do you mean something like that sort of thing. Yeah . A and you can rule out something like that, right we're I would consider that two parts, yep . Um I mean you know, some f rainy day you might wanna think about Well, I don't know. I mean fix it if it if out those parts it's not urgent now. I think , so for now we'll just just assume that non-interse non-intersecting um and um yeah, and then there's this at the moment the e the S_V_G_ stuff can output ones which aren't closed polygons. But um ones ones you ones that actually had turn up into parts list uh it creates a closed polygon by linking the l end , yeah, so as long as long as they're yeah, so so so as long as they're they're drawn well enough, it should be alright. So , suppose let Nijmegen uh find their find their own S_V_G_ and then we'll see if there's any if they have trouble, you know, half an hour googling and helping helping them is probably worthwhile. 'Cause people I mean it actually I would e I wouldn't expect them to have any trouble finding something 'cause J_P_ is quite be worth just checking what software they are using 'cause it might crea it might create outputs slightly different from X_ fig , you let's um encourage them not to use um any software that might have idiosyncratic ideas about what S_V_G_ is. She says delicately. I version of S_V_G_ or something. Yes uh-huh ooh, that I wasn't gonna say. I I have no idea whether they have idiosyncratic S_V_G_ output or whether record could uh on some of the other standards has not there have been slightly strange things about it. So Um but in my uh you know, I mean, they sh that should be if That should that should be fun. Yeah, I think it does S_V_J_ uh S_V_J_ output. Um so I'll I ca I can easy double-check if uh Nijmegen can't find anything Um yeah. I haven't looked through other mail. I did see something from Marloes. Is there anything they're waiting on from us that is a problem or i they reasonably happy at the moment I think they've um they're not waiting anything from us. Uh they've dumped the pilot, the pilot studies that they generated based on the task with their English participants, or English speaking they haven't done anything with it other than , they dumped it on the mm B_S_C_ server. But I've moved well, I haven't moved it, I've copied it onto the okay. You know, we're not that much space if it's just for interim. And they have to get out to us some way . Um uh we had a uh brief discussion just before I left about uh this idea of exchanging data by fire-wire drive and I do I don't know if that ever got resolved. But you know, that's not that's not fast enough for little things like this. So I think B_S_C_W_ is the right way to exchange these. We just have to wipe this stuff off and keep separate copies after that. And I've uh sent a thing off to Marloes talk trying to encourage her again to register for the C_S_V_ and uh and what to the C_V_S_ and uh wha what to do and uh which bit of software I use that seems to be quite easy and , so you're managing that okay, and you haven't run into C_V_S_ before , as in yes, it's new, and no, I Well that's that's reassuring sitting on the next desk I am just using it through um a Windows bolt-on sort of piece of software. Yeah, but other than that that was easy enough to install though, wasn't it. It was yeah, straight-forward and then you the stuff out the off the Wiki. So right click things in in Windows Explorer. That's it. Yeah. Well, she'll have to u use the C_V_S_ eventually 'cause we don't really have a good way of doing this otherwise. But Yeah. Yeah, I mean uh also double-checked in that we're not gonna w could access the C_V_S_ from home when I was working from home last last week. Um on Thursday I managed to managed to get in and just just check the stuff and make sure it was all sure th make sure ma make sure I could access it. So they shouldn't have any trouble accessing it once they've got the log-ins it, we'll never see him here again. Watch computer at home as well, right Right, and what about um the project as a whole? Is there anything that Ruud or anybody is after that we aren't supplying ? Not at the moment the moment. The only thing that's been going around is the version of the flier. I don't know what real purpose of uh these little folded up A_ four fliers. Uh there's the to the success of a project. So uh are they just for distribution at conferences and things? Or do they uh Y uh yeah, and general places. But yeah, I wouldn't worry too much about it it there's that's what's circulating group as a whole at the moment . Um I've sorted out uh travel et cetera to Munich for for Ellen, John and myself. And we're all off on the fourteenth of December . Coming back on the Friday He'll be useful for the W_P_ seven stuff. So Well while you do that I'll be trained in how to hire people. So That's a so that's How to hire or how to interview, is that that uh So is there anything else? What have you got on for the rest of the week besides getting this stuff up and running again? Uh well on once uh once I've tried out the Camtasia stuff, I'll see if the if there's any problems, gonna tr gonna try and fix them. If there isn't any problems, next time I'm working on this uh G_D_F_ stuff um so I've I've I pu uh put on a D_T_D_ and a sample X_M_L_ file on the Wiki for the G_D_F_. So it's ba based on some stuff you put on there on the G_D_F_ specification . So are you concerned about it that I should be looking at it or you happy with it? I mean I sort of wrote the initial draft of it, I suppose. So Yeah, I mean with I cha I changed a couple of things from your original draft. Um so there's not uh there's no longer a separate thing for creating new parts. So just put a start and end time on each part. Uh so the you you you had a you had a thing call I think it's mould or so or something that you said which is sort of to create a new part. There's Thanks for coming out. Let's wrap up the punch list for the Green Valley project by March 22. I noticed the exterior doors on the north side are still missing hardware. Right, and the drywall in unit 204 has a visible seam that needs sanding. I can send the drywall crew back on Monday at 8 am to fix that. Good. Also, the HVAC filters need to be replaced before we test the system. I'll order those filters today. Should arrive by Thursday, March 20. What about the landscaping? The sod in the courtyard is patchy. We can reseed that area next week. I'll add it to the list. Make sure the irrigation timer is set correctly. Last time it was off by 2 hours. I'll check it at 3:30 pm tomorrow and adjust if needed. The electrical panel labels are still missing in the main corridor. I'll print and install those labels by end of day Friday, March 21. Also, the fire extinguishers need annual tags. Can you handle that? Yes, I'll call the vendor. Their number is 555-0123. I saw a crack in the sidewalk near the entrance. It's a trip hazard. I'll have the concrete sub repair it on Tuesday morning. Great. Please email me the updated schedule at sarah.jones@example.com by 5 pm today. Will do. I'll also copy the project manager. One more thing: the windows in the east wing still have stickers on them. I'll have the cleaning crew remove those tomorrow at 7 am. Perfect. Let's meet again on March 25 at 9 am to verify everything. Sounds good. I'll bring the final checklist. And I'll coordinate with the subcontractors to ensure all items are done. I'll update the punch list app so we can track progress in real time. Thanks, everyone. Let's make this a smooth closeout. to create a new part. Um but I th uh I've I gave each part a start time and an end time um so you can see when the parts were created. So so I'm not not sure if you wanna keep the mould or not. Uh Um I'll have to look. I can't remember um how this works now 'cause it was a while ago. Yeah, but it's it's just the G_D_F_ specification page on the uh on the Wiki. I've uh I mean I'll try try to put in justification for for the change that I made uh on the page. So um but I've I've sent it out for review so that s anyone who is gonna using the format can have a look at it Yeah, and you'll get nothing back unless I look at it, right? So i best for for us for me to do that. I i um yeah, i I mean it's really good that you're y um putting things out for for review and saying like why for stuff. But um we don't we also don't want um to burn too much of your time recording stuff that that nobody's ever gonna look at necessarily. So I mean this this might be a good case for or it might uh or it might be that you should just like, you know, talk to me about this stuff if I happen to be around at the time that you're doing it and not y so i if the writing stuff down on the Wiki gets to be too high a proportion of things, then then you don't necessarily wanna do it. You do you know what I mean to have the records and that's really important, especially in in big dispersed groups, but this is kind of a smaller group. Um so it you know, we can do things more informally where f you feel the Wikis are getting in the way of things . Well the ones that this stuff, I mean, is it's helpful. It was helpful for me to putting it up on the Wiki 'cause I could actually thin think about it as I put it up and say well this is this is why and th this is why I wanna do things this way well if it aids you in thinking to write it down, then definitely write it down , we want clear thinking. Um can't actually remember uh i how it worked with the the moulds. I mean I w I wanted to make sure that um No, I can't even remember. So I'll I'll look but uh I'm sure it's fine just my memory of things. Uh what el uh well I'll have to get to grips with cra Camtasia uh properly to generate a little sort of introductory video I suppose uh for instructional purposes at the beginning of the experiment people will be able to see so that the p you know, example movements uh and things like that will be Yeah. So um is that gonna have a voice-over or is it we had discussions before you started about whether it should be completely silent so that they could use in case we ever wanted to do this in . And uh and so, you know , you could just have sort of well the I think we discussed having it with an English voice-over or having it with no voice-over and then having it w just with cartoon noises or something like or you before me. So uh I may be imagining uh well I kn I know on Camtasia , if you got a ca if you've got a Camtasia project, you can have the video and audio stored Oh, so we could produce a Dutch voice-over . So so we just ended the just ended the the Dutch stream, yeah, the video and our audio. And then they can easy create th I don't think I think it'd be more sensible just to do the non the the video part of it first and then you add the voice-over afterwards than trying to do all at once. You is um uh i if we do a voice-over uh does that affect the language that the people with the voice, you know. If you start talking about have , talking about the parts or just naming them or anything like that I think maybe that was another reason for um just having . Or did no n no noise in fact I think is probably uh , you know, you got it or I don't know actually not even the sound effects 'cause otherwise they'll expect that in the real experiment and that doesn't happen and it breaks and they don't hear this crash and they go oh, what's, you know what's happened. Is that really all what happened. Yeah, it's way to make sure that they actually notice the thing you're trying to explain to them if there's no uh one one thing that Camtasia can do, you can have little videos when other haven't gotten got any cameras for doing that. But you could like have videos of people click on the mouses and sorta or whatever else, mm-hmm. Or or you could just point to you know, have b great big arrow points at the two pieces that broke. , you can generate call-outs The might yeah, I'm sure there must be a way of putting big arrows ov or . So you gonna clear or r however you do this with Ellen, right? 'Cause she's the one that has thoughts about the . Yes, but uh or in our discussion we haven't mentioned uh it was assumed there'd be a voice over. But there was a question I'll do that. Mm-hmm. Yes, 'cause we've got to think of the instructions and sort of basic introduction to it all as well. So Actually I I did email Nijmegen to ask if they'd had a set of instructions they'd given their participants I bet Marloes just probably I s I suspect so because I haven't had a reply back Ah I think it's really up to us to . Yeah, too too uh it was just in case they had give 'em the specification, you know, 'cause that's in too high-falutin a language um oh, i it can't be that hard to generate something that says No, that should be a problem. I'll be straight-forward enough, I think. Oh um uh on my holidays we encountered a children's toyshop where there we there were tamgrams. And my son reminded me that he ca hasn't been able to find his tamgram set in a while Alright, you want take it back not if you guys are using , it's i well b actually, I could probably just photo-copy the manual. And so tactile to have the little metal bits you if you're using it, keep it. He's got plenty of toys. If you're not if you're not using it , then I'll take it back. . Right. Uh oh I've hopefully well, I won't hopefully need it for more than another week or two anyway. So you can hold off the lad has plenty of toys . Um I I was looking at the the complexity sort of uh aspect of the tamgrams in that uh booklet. It's not quite that they just . It's that they kind of have pages of similar um types Oh, similar types, uh-huh . So one page will have sort of parts that are kind of similar to each other and then you move over and there's a different almost type of design or style Let's lock the date for the conference talk. I propose August 12 at 2 pm for the main session. That works for me, but I need to confirm the room. I'll email the venue now at someone@example.com. Remember, the abstract is due by July 10. I'll finish the abstract and send it by July 8. Should we book flights before or after the schedule is confirmed? Book after August 1 to avoid change fees. I'll set a reminder for August 1 at 9 am to book. We also need to reserve a hotel near the venue. I can call the hotel at 555-0123 tomorrow. Do we have a budget for travel? Yes, $2,500 total. That covers flights and lodging. I'll book my flight first and then share the itinerary. What about ground transportation from the airport? I'll look into shuttle options and report back by July 20. Let's aim to arrive by 10 am on August 12. That means an early flight. I'll check options. I'll draft the slides and send them for review by July 25. Great. I'll book the room and confirm by July 15. Any other deadlines? The final paper is due August 30. I'll handle that. I'll set up a shared folder for all documents. I'll send the calendar invites once dates are final. . Uh so it's not quite as progressive in complexity as uh Right. So um how you gonna get your complexity ratings? Google Is there a big tamgram community that ranks these things? Like, you know, that's just one booklet that came with one . Uh I'll try I'll try . You never know what's what's when you look at these things? Well uh um I'm hoping the Dutch input will allow us to p sort of have a rough idea of what was the of a suitable complexity . But that still won't tell you well how many tamgrams are there that they're using? Fifteen or something. No , not even that. They've of this relevant type to what we're wanting to use, probably three so that's not gonna tell you anything about relative complexity. That's just gonna tell you where in the span you wanna be need some kinda scale for these things uh if you look at 'em, do you just know? . Well I don't. I'm not would either. What about him? I if h No, I'm an af afraid Geometry. I mean, you know . Can you tell just by looking at these how hard people find them? Or I wouldn't know. No and see if there is uh if there are some sort of ranking sites or whatever is Psychology already uses tamgrams that's still around? Mean, people have been using tamgrams for ages. So there must be somebody with a folk wisdom you can contact. I'll try and find out. I don't know off off hand know ancient papers. So like late eighties. . B um I've not encountered them. Oh. So we're very old-fashioned. Mm well or maybe they just don't use mm anything like that I suppose for Well there was stuff in the seventies and the eighties, right? So But I'm not sure if anything's happened since then. Right. Well, the old the old tasks are the best. So I'm not gonna let that worry me. Um So uh sorry, that was k I think a big diversion, and we were talking about what you were gonna do next after all this stuff was up and the I was gonna look at the G_D_F_ spec. Are the rest of the y uh are is the rest of what you're to do with that software fairly clear? 'Cause this is about the analysis only need Robin, right analysis we need to get out of the G_D_F_ format. Um so I'm gonna c basically I've got a the gest analyser's the base the basis for uh um ASCII to G_D_F_ converter. Um so what I'm gonna create an output uh a G_D_F_ output part to it. Um 'cause at the moment uh only outputs the video. Um but it does have internal structures will just make it easy to do the the X_M_L_ so that's that's what I'm gonna look at. And then once I've done that I can look at the whatever analysis we need to get done out of the G_D_F_. Yeah, 'cause there were all these issues about how you calculate eye-eye lag and",
+ "words": 6342,
+ "turns": 426,
+ "speech_s": 2083.401
+}

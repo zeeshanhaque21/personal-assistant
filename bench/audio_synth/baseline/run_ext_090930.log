@@ -1,0 +1,55 @@
+device adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp battery=449 tenths-C thermal_status=0 (advisory only: accuracy run)
+staged conv_005_a (11021230 bytes)
+=== conv_005_a ===
+staged conv_005_a (present, 11021230 bytes)
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+attempt 1: reinstalled wall 92s battery=451 soc=46.6 thermal=0 cpus=-
+retrying conv_005_a after a killed attempt
+staged conv_005_a (present, 11021230 bytes)
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+Failed to write while dumping service package: Broken pipe
+attempt 2: deadline wall 146s battery=447 soc=43.2 thermal=0 cpus=0-3
+lock budget exhausted - not retrying
+conv_005_a FAILED (see /Users/zeeshanhaque/Projects/ai-tools/personal-assistant/bench/audio_synth/baseline/runs/20260927-091152/status.tsv)
+results in /Users/zeeshanhaque/Projects/ai-tools/personal-assistant/bench/audio_synth/baseline/runs/20260927-091152
+total 48
+drwxr-xr-x@ 4 zeeshanhaque  staff    128 Sep 27 09:16 .
+drwxr-xr-x@ 8 zeeshanhaque  staff    256 Sep 27 09:11 ..
+-rw-r--r--@ 1 zeeshanhaque  staff  16502 Sep 27 09:16 conv_005_a.logcat
+-rw-r--r--@ 1 zeeshanhaque  staff    145 Sep 27 09:16 status.tsv
+skip conv_005_a: no conv_005_a.json in /Users/zeeshanhaque/Projects/ai-tools/personal-assistant/bench/audio_synth/baseline/runs/20260927-091152
+skip conv_005_b: no conv_005_b.json in /Users/zeeshanhaque/Projects/ai-tools/personal-assistant/bench/audio_synth/baseline/runs/20260927-091152
+skip conv_005_c: no conv_005_c.json in /Users/zeeshanhaque/Projects/ai-tools/personal-assistant/bench/audio_synth/baseline/runs/20260927-091152
+skip conv_030_a: no conv_030_a.json in /Users/zeeshanhaque/Projects/ai-tools/personal-assistant/bench/audio_synth/baseline/runs/20260927-091152
+skip conv_030_b: no conv_030_b.json in /Users/zeeshanhaque/Projects/ai-tools/personal-assistant/bench/audio_synth/baseline/runs/20260927-091152
+skip conv_030_c: no conv_030_c.json in /Users/zeeshanhaque/Projects/ai-tools/personal-assistant/bench/audio_synth/baseline/runs/20260927-091152
+skip conv_060_a: no conv_060_a.json in /Users/zeeshanhaque/Projects/ai-tools/personal-assistant/bench/audio_synth/baseline/runs/20260927-091152
+skip conv_060_b: no conv_060_b.json in /Users/zeeshanhaque/Projects/ai-tools/personal-assistant/bench/audio_synth/baseline/runs/20260927-091152
+skip conv_180_a: no conv_180_a.json in /Users/zeeshanhaque/Projects/ai-tools/personal-assistant/bench/audio_synth/baseline/runs/20260927-091152
+stamp 20260927-091152
+serial adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp
+package app.amarnote
+    versionName=0.1.0
+    lastUpdateTime=2026-09-27 09:13:31
+files conv_005_a
+SM-N975U1
+1 file(s) failed (see /Users/zeeshanhaque/Projects/ai-tools/personal-assistant/bench/audio_synth/baseline/runs/20260927-091152/status.tsv)

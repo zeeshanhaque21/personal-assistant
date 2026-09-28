@@ -1,0 +1,21 @@
+{
+ "gallery_version": "1.0.19",
+ "model": "Gemma-4-E4B-it",
+ "task_id": "llm_agent_chat",
+ "serial": "adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp",
+ "cases_file": "/Users/zeeshanhaque/Projects/ai-tools/personal-assistant/bench/actions/cases.jsonl",
+ "ids_file": null,
+ "prompts_file": "bench/gallery/selected_prompts.jsonl",
+ "gallery_max_tokens": null,
+ "enable_email": false,
+ "n_cases": 1,
+ "context_budget_tokens": 2675,
+ "per_case_timeout_s": 600,
+ "slice_size": 6,
+ "deadline_s": 1080,
+ "cold_start_every_case": true,
+ "ap_temp_max_c": 45.0,
+ "thermal_killed_ids": [],
+ "thermal_retries": 2,
+ "slices_run": 1
+}

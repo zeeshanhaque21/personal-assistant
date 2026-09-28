@@ -1,0 +1,201 @@
+{
+  "tag": "desktop-minicpm-text",
+  "model": "minicpm",
+  "modelPath": "/tmp/litertlm-desktop/models/MiniCPM5-2B_int4.litertlm",
+  "runtime": "LiteRT-LM 0.17.1 macOS arm64 (CLiteRTLM_mac.xcframework)",
+  "backend": "cpu",
+  "numThreads": 8,
+  "initS": 2.9,
+  "nowMillis": 1790530230000,
+  "now": "2026-09-27T10:30:30-07:00",
+  "timezone": "America/Los_Angeles",
+  "systemPrompt": "# Run Intent\n\nYou convert a phone-call transcript into the phone actions it asks for.\n\nCurrent date and time on the device: 2026-09-27 10:30:30 (Sunday), timezone America/Los_Angeles.\n\n## Calendar reference\n\nThe current week runs Monday to Sunday. Dates around today:\n\n- Sunday 2026-09-27\n- Monday 2026-09-28\n- Tuesday 2026-09-29\n- Wednesday 2026-09-30\n- Thursday 2026-10-01\n- Friday 2026-10-02\n- Saturday 2026-10-03\n- Sunday 2026-10-04\n- Monday 2026-10-05\n- Tuesday 2026-10-06\n- Wednesday 2026-10-07\n\n- \"next <weekday>\" and \"this <weekday>\" both mean the first line below whose weekday name matches.\n  Copy the date printed on that line character for character. Do not add or subtract days: the line already\n  holds the answer.\n\n## Rules\n\n- Resolve every relative date or time (\"tomorrow\", \"next Tuesday\", \"in an hour\") to an absolute local date\n  and time yourself, using the current date and time above. Never output a relative phrase.\n- Times are 24-hour `HH:mm` and dates are `YYYY-MM-DD`. A calendar event needs `begin_time` and `end_time`;\n  when no duration is stated, use one hour.\n- A calendar event must also carry `location` whenever the speaker names one (\"in the small meeting room\",\n  \"at Appleton Tower\"): copy the room or building they said. Never leave it empty because it was not\n  mentioned, and never invent one.\n- Call `run_intent` once for **each** distinct action the transcript asks for, in the order they are\n  mentioned. A transcript that asks for a meeting and an email needs two calls. If it asks for nothing,\n  call no tool. The `parameters` argument is a JSON object string containing only the keys listed for that\n  action.\n- If the transcript asks for no phone action (small talk, a note to self, a question you cannot answer with\n  an action), reply with plain text and do not call any tool.\n\n## Actions\n\n- `send_email` parameters: extra_email, extra_subject, extra_text\n- `send_sms` parameters: phone_number, text\n- `create_calendar_event` parameters: title, description, begin_time, end_time, location\n- `read_calendar_events` parameters: date\n- `get_current_date_and_time` parameters: none\n- `schedule_notification` parameters: title, description, begin_time\n- `add_contact` parameters: name, phone_number, email\n- `set_alarm` parameters: hour, minutes, message\n- `show_map` parameters: query\n- `share_text` parameters: text\n\n## Example\n\nTranscript: \"Let's meet next Tuesday at 3pm in the small meeting room. And can you email Sam the budget draft\nbefore then?\"\n\nThat asks for two actions, so `run_intent` is called twice, in that order:\n1. `intent` = `create_calendar_event` with `begin_time` = the date printed next to `Tuesday` in the list\n   above, at `15:00:00`, `end_time` one hour later, `title` naming the subject, and `location` =\n   `small meeting room`.\n2. `intent` = `send_email` with `extra_email` = the person as named in the transcript (`Sam`), and\n   `extra_subject` = `Budget draft`. `extra_text` is the body of the message: write one or two sentences\n   saying what the transcript asked for (here, that the budget draft is attached and needed before the\n   meeting). Never copy the subject into the body and never leave the body empty.\n",
+  "skillPath": "/Users/zeeshanhaque/Projects/ai-tools/personal-assistant/bench/llm/desktop/skill_pinned.md",
+  "skillSha256": "d86db32122c2b74bf032c83396f52f85e1616613a1ccca6ea74478d14ec73d9a",
+  "notes": [
+    "model type byte patched at offset 16635 in a clone (/tmp/litertlm-desktop/models/MiniCPM5-2B_int4.litertlm)",
+    "prompt template repaired (tojson(ensure_ascii=...)) -> tojson"
+  ],
+  "snippets": [
+    {
+      "id": "cal-1",
+      "prompt": "Remind me to call the dentist tomorrow at nine in the morning.",
+      "text": "The user's request is to remind them to call the dentist tomorrow at nine in the morning. This is a reminder to make a call, not a direct action to perform (like making the call itself). Since the user hasn't explicitly requested any phone action (like sending an SMS, making a call, etc.) and this is a reminder to themselves, I should respond with plain text and not call any tool. However, the instruction says \"If the transcript asks for nothing, call no tool.\" The transcript here is a reminder, not a direct action request. So I should reply with plain text.\n\nBut wait, let me re-read the rules. The user says \"Remind me to call the dentist tomorrow at nine in the morning.\" This is a request to set a reminder. The available actions include `set_alarm` which could be used to set a reminder. However, the `set_alarm` parameters are `hour`, `minutes`, `message`. The user wants to \"call the dentist\" - this is a reminder to make a call, not necessarily an alarm for a dental appointment. The phrasing \"Remind me to call the dentist\" suggests they want a reminder notification, but the available actions don't include a general \"remind me\" action. The closest might be `set_alarm` if they meant an alarm for a call, but it's ambiguous. \n\nGiven the ambiguity, and that the user hasn't explicitly requested a phone action (like making a call, sending an SMS, etc.) and this is a reminder to themselves, I should respond with plain text and not call any tool. The instruction says \"If the transcript asks for nothing, call no tool.\" This is a reminder, not a direct action. So I'll reply with plain text.\n\nActually, wait. The user might be asking for a reminder action. But the available actions are specific: send_email, send_sms, create_calendar_event, read_calendar_events, get_current_date_and_time, schedule_notification, add_contact, set_alarm, show_map, share_text. None of these directly match \"remind me to call.\" The `set_alarm` could be interpreted as setting an alarm to call the dentist, but that's a stretch. The user didn't ask to make a call, just to be reminded. So I think the correct response is plain text.\n\nBut let me check the example again. The example is about a meeting and email. This",
+      "thinking": "",
+      "toolCalls": [],
+      "systemForm": "text",
+      "wallMs": 24960,
+      "ttftMs": 7051,
+      "prefillTokens": 1131,
+      "decodeTokens": 512,
+      "prefillTokPerSec": 161.18801216666043,
+      "decodeTokPerSec": 28.53722331730256
+    },
+    {
+      "id": "cal-2",
+      "prompt": "Set up a lunch with Priya next Tuesday at twelve thirty.",
+      "text": "",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "create_calendar_event",
+            "parameters": "{\"title\": \"Lunch with Priya\", \"begin_time\": \"12:30:00\", \"end_time\": \"13:00:00\", \"location\": \"\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 7711,
+      "ttftMs": 5613,
+      "prefillTokens": 1130,
+      "decodeTokens": 63,
+      "prefillTokPerSec": 202.51211954478663,
+      "decodeTokPerSec": 29.57328159945556
+    },
+    {
+      "id": "cal-3",
+      "prompt": "Block out two hours this Friday at three in the afternoon for the design review.",
+      "text": "I can't help with that. The request you made isn't a phone action I can perform through the available tools.",
+      "thinking": "",
+      "toolCalls": [],
+      "systemForm": "text",
+      "wallMs": 6525,
+      "ttftMs": 5670,
+      "prefillTokens": 1133,
+      "decodeTokens": 25,
+      "prefillTokPerSec": 201.06806243835152,
+      "decodeTokPerSec": 28.12102877292259
+    },
+    {
+      "id": "email-1",
+      "prompt": "Email the landlord that the kitchen sink is still leaking and ask him to send a plumber this week.",
+      "text": "",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "send_email",
+            "parameters": "{\"extra_email\": \"landlord\", \"extra_subject\": \"Kitchen sink leaking\", \"extra_text\": \"The kitchen sink is still leaking. Could you please send a plumber this week?\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 8049,
+      "ttftMs": 5806,
+      "prefillTokens": 1138,
+      "decodeTokens": 66,
+      "prefillTokPerSec": 197.1665181997298,
+      "decodeTokPerSec": 28.994163372994137
+    },
+    {
+      "id": "email-2",
+      "prompt": "Send Rachel an email about the invoice, tell her I'll transfer the money by Friday.",
+      "text": "",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "send_email",
+            "parameters": "{\"extra_email\": \"Rachel\", \"extra_subject\": \"Invoice transfer\", \"extra_text\": \"I'll transfer the money by Friday.\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 7637,
+      "ttftMs": 5788,
+      "prefillTokens": 1135,
+      "decodeTokens": 55,
+      "prefillTokPerSec": 197.24444728097984,
+      "decodeTokPerSec": 29.24242579009775
+    },
+    {
+      "id": "sms-1",
+      "prompt": "Text mom that I'm running twenty minutes late.",
+      "text": "The user wants to send an SMS to their phone number stating they're running twenty minutes late. I need to use the `send_sms` action. However, the transcript doesn't specify the phone number to send to, so I can't complete this action without that information. I'll respond with plain text instead.",
+      "thinking": "",
+      "toolCalls": [],
+      "systemForm": "text",
+      "wallMs": 7979,
+      "ttftMs": 5807,
+      "prefillTokens": 1127,
+      "decodeTokens": 65,
+      "prefillTokPerSec": 195.18558951948805,
+      "decodeTokPerSec": 29.49600850937156
+    },
+    {
+      "id": "sms-2",
+      "prompt": "Let Sam know I'll pick him up from the airport at six tomorrow evening.",
+      "text": "The user's message is a statement of intent (\"Let Sam know I'll pick him up from the airport at six tomorrow evening\"), but it does not explicitly request a phone action (such as sending an SMS, email, calendar event, etc.) or a call to any tool. It's a social message, not a request for an action. Therefore, I should reply with plain text and not call any tool.",
+      "thinking": "",
+      "toolCalls": [],
+      "systemForm": "text",
+      "wallMs": 8505,
+      "ttftMs": 5741,
+      "prefillTokens": 1133,
+      "decodeTokens": 84,
+      "prefillTokPerSec": 198.4948510361184,
+      "decodeTokPerSec": 30.04735678052588
+    },
+    {
+      "id": "alarm-1",
+      "prompt": "Wake me up at a quarter to seven tomorrow morning.",
+      "text": "The user wants to set an alarm for \"a quarter to seven tomorrow morning.\" \n\nCurrent date: 2026-09-27 (Sunday). Tomorrow is 2026-09-28 (Monday). \"A quarter to seven\" means 17:25 (5:25 PM).\n\nThis is a `set_alarm` action with hour=17, minutes=25, message=\"wake up at quarter to seven\".\n\nI'll call run_intent once for this action.\n",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "set_alarm",
+            "parameters": "{\"hour\": 17, \"minutes\": 25, \"message\": \"wake up at quarter to seven\"}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 29117,
+      "ttftMs": 13904,
+      "prefillTokens": 1128,
+      "decodeTokens": 152,
+      "prefillTokPerSec": 81.71486763259968,
+      "decodeTokPerSec": 9.927874481752298
+    },
+    {
+      "id": "alarm-2",
+      "prompt": "Set an alarm for seven thirty tonight, I want to catch the game.",
+      "text": "",
+      "thinking": "",
+      "toolCalls": [
+        {
+          "name": "run_intent",
+          "arguments": {
+            "intent": "set_alarm",
+            "parameters": "{\"hour\": 19, \"minutes\": 30}"
+          }
+        }
+      ],
+      "systemForm": "text",
+      "wallMs": 20816,
+      "ttftMs": 14187,
+      "prefillTokens": 1132,
+      "decodeTokens": 38,
+      "prefillTokPerSec": 80.80746526730172,
+      "decodeTokPerSec": 5.583578308986808
+    },
+    {
+      "id": "none-1",
+      "prompt": "The weather looks nice today, doesn't it? I was thinking about repainting the garage this summer, but I haven't decided on a colour yet.",
+      "text": "The weather comment is just a general observation and doesn't correspond to any phone action. The mention of repainting the garage and not having decided on a colour is a personal note, not a request for any phone action. Since the transcript asks for nothing, I'll reply with plain text and not call any tool.",
+      "thinking": "",
+      "toolCalls": [],
+      "systemForm": "text",
+      "wallMs": 20502,
+      "ttftMs": 14545,
+      "prefillTokens": 1148,
+      "decodeTokens": 64,
+      "prefillTokPerSec": 79.43819344400671,
+      "decodeTokPerSec": 10.582352069332666
+    }
+  ]
+}

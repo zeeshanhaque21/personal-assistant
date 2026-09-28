@@ -1,0 +1,6 @@
+{
+ "screen_off_timeout_before": "1800000",
+ "screen_off_timeout_after": "1800000",
+ "svc_power_stayon": "true",
+ "note": "display-only; no lock type or credential changed"
+}

@@ -1,0 +1,3626 @@
+{
+ "file": "data/conv_030_b.wav",
+ "sample_rate": 16000,
+ "duration_s": 2417.622,
+ "num_speakers": 3,
+ "source_mix": {
+  "ami": 361,
+  "llm": 87
+ },
+ "speakers": [
+  {
+   "id": 0,
+   "label": "Speaker 1",
+   "voice": "am_michael",
+   "f0_hz": 118.5,
+   "gender": "m",
+   "accent": "us"
+  },
+  {
+   "id": 1,
+   "label": "Speaker 2",
+   "voice": "af_nicole",
+   "f0_hz": 165.5,
+   "gender": "f",
+   "accent": "us"
+  },
+  {
+   "id": 2,
+   "label": "Speaker 3",
+   "voice": "bf_alice",
+   "f0_hz": 216.2,
+   "gender": "f",
+   "accent": "gb"
+  }
+ ],
+ "segments": [
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 250,
+   "endMs": 2626,
+   "text": ". Does it squeeze in, aye, like that? Yeah.",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 3054,
+   "endMs": 7218,
+   "text": "Hmm. Did you wanna take a look at comments. There's more uh",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 7629,
+   "endMs": 10077,
+   "text": "Did we get seven out of ten for the other one",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 10607,
+   "endMs": 12671,
+   "text": "just said the same things you just said.",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 13204,
+   "endMs": 14383,
+   "text": "how we're getting along?",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 14717,
+   "endMs": 40926,
+   "text": "Um one thing that I was wondering, is there a standard control that you use to connect the different things? Like if you're in a topic and it goes and highlights the topic in the text or whatever, is there a particular type of control that like is there one of these N_X_T_ or sorry, um",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 41294,
+   "endMs": 49077,
+   "text": "there is. Just because um the the topic box and all this is um is based on um, oh what's it called, nom no, NITE text area or something",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 49657,
+   "endMs": 55670,
+   "text": "text area, is that what it is? Um it has some sort of highlighting stuff there. So you should probably look at the",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 56199,
+   "endMs": 58838,
+   "text": "I'm not sure if it's in-built though, to be honest.",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 59236,
+   "endMs": 73357,
+   "text": "Mm. You haven't had to build any new windows to do that sort of thing. Like other topics or well we're gonna do one for speaker I guess and all the rest, right",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 73815,
+   "endMs": 82946,
+   "text": ". Well okay, um when we talk about speaker characterization, how are we accessing the list of speakers",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 83408,
+   "endMs": 93793,
+   "text": "uh I wanted to talk about that actually. Um this speaker, um the data processing is fine, but uh we don't particularly want to do the b the the b the GUI for it",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 94285,
+   "endMs": 95413,
+   "text": "if you wanna do that",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 95980,
+   "endMs": 98124,
+   "text": ", I w I was thinking about",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 98699,
+   "endMs": 99972,
+   "text": "uh I was going",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 100540,
+   "endMs": 134354,
+   "text": "'cause Do you want me to tell you? Okay, like, 'cause at the moment, the the the there is I've created two classes, one that represents speakers, one that represents the meetings, and the meet and the information about both is contained within each object. So and then they wr it writes objects and the objects contain all the information about the meetings and the speakers. So that the who the speakers that are at the meetings and the amount they speak, and then the averages are contained with the speakers. So there's two separate class, aren't",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 134920,
+   "endMs": 150480,
+   "text": "they're two different objects, and you can recall they can write the it writes the objects and then you call the objects back and they ha those returned objects have all the information that they need, and then you can call methods to return whatever you want",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 150985,
+   "endMs": 152970,
+   "text": "Okay, yeah, I see what you mean",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 153376,
+   "endMs": 156308,
+   "text": "to know how ho what's the easiest way to have the data",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 156811,
+   "endMs": 160587,
+   "text": "uh have you already calculated all this data or are you supposed",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 161087,
+   "endMs": 164761,
+   "text": ". Um and all stored as objects, so dot object files",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 165261,
+   "endMs": 175501,
+   "text": ". Um which means that you just ret call constructor and call the load thing and call it there and you can create a list of them or a vector of them or whatever you wanna",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 175846,
+   "endMs": 188656,
+   "text": ", yeah. And then or just call them one at a time to populate window. But that's what I wanted to how y how what format do you want the data to come back in. 'Cause it can come back as a almost anything",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 189141,
+   "endMs": 190724,
+   "text": "what should it come back as?",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 191047,
+   "endMs": 197467,
+   "text": ". Like when he was talking about like have an architecture that things are gonna plug into",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 197910,
+   "endMs": 211918,
+   "text": "so that things are all modular, I mean it would be a good idea if we used that same idea for anything else we do. Or what else are we doing? Um",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 212229,
+   "endMs": 215273,
+   "text": "the searches or whatever, you know, just",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 215769,
+   "endMs": 224860,
+   "text": "sort of thing. I mean search results, if they're all in a predictable thing with a name, certain properties",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 225444,
+   "endMs": 228297,
+   "text": "or a list of properties, a vector",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 228846,
+   "endMs": 252432,
+   "text": ". Yeah. So um so I can have it so that it returns you a 'cause at the moment the main data structures are hash tables for the meetings that say it's got one that says percent it's called percent talk. One's percent noise and one is percent participation. Do you see what I mean? So and then it's got inside it's got a link for it's got a it's got the n speaker's name, and then it's got their percentage for that thing",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 252906,
+   "endMs": 276866,
+   "text": ". So it can either come back as a you can have the hash table or you can have it returned as a vector, and it will say noise. Uh just a string is noise w X_ percent. It will say vector this cou I don't know, whatever. W you can either have it th you could either have it you could i have it like an embedded in vector or array of strings and each one represents one person or whatever",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 277441,
+   "endMs": 279363,
+   "text": "what the easiest thing dec how how",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 279873,
+   "endMs": 281082,
+   "text": "give me I can",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 281482,
+   "endMs": 284472,
+   "text": ". Just a matter of deciding what we",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 284843,
+   "endMs": 286227,
+   "text": "what would be easiest",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 286622,
+   "endMs": 288584,
+   "text": ", all the way around I mean.",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 289112,
+   "endMs": 292431,
+   "text": "Um so what will whenever we open a window for one speaker",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 292865,
+   "endMs": 298914,
+   "text": "Okay, let's triage the payment service incident from 9:45 am. What do we know?",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 299329,
+   "endMs": 310521,
+   "text": "I saw a spike in 500 errors on the checkout endpoint. Started around 9:30, peaked at 9:50.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 310839,
+   "endMs": 315928,
+   "text": "I checked logs. The database connection pool is exhausted. Max connections hit.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 316383,
+   "endMs": 320181,
+   "text": "So it's a capacity issue. Did we deploy anything recently?",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 320736,
+   "endMs": 328283,
+   "text": "No deploys since yesterday. But traffic is up 30% due to a promotion.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 328854,
+   "endMs": 335032,
+   "text": "Okay, immediate fix: increase the pool size on the primary database. Can you do that now?",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 335593,
+   "endMs": 341023,
+   "text": "On it. I'll bump it from 50 to 100 and restart the service. Should take 2 minutes.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 341460,
+   "endMs": 346394,
+   "text": "Good. While that's happening, let's confirm the root cause. Check for slow queries.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 346878,
+   "endMs": 358194,
+   "text": "I ran a query analysis. The 'get_user_orders' query is doing a full table scan. No index on user_id.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 358589,
+   "endMs": 364590,
+   "text": "That's a problem. We need to add that index. But first, let's verify the pool change works.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 365121,
+   "endMs": 368923,
+   "text": "Pool increased. Restarting now. I'll monitor for 5 minutes.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 369305,
+   "endMs": 376079,
+   "text": "Good. After that, we need a permanent fix: add the index and set up connection pooling limits. Assign owner?",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 376602,
+   "endMs": 383703,
+   "text": "I'll own the index. I can create it tonight at 8 pm during low traffic.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 384028,
+   "endMs": 390185,
+   "text": "I'll own the pool configuration. I'll also add an alert for connection usage above 80%.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 390607,
+   "endMs": 397288,
+   "text": "Great. Let's document everything in the incident report by tomorrow 10 am. Send it to the team.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 397743,
+   "endMs": 405739,
+   "text": "Will do. I'll also schedule a post-mortem for Friday at 2 pm. Does that work?",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 406077,
+   "endMs": 408480,
+   "text": "Yes. I'll bring the query performance data.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 408830,
+   "endMs": 413517,
+   "text": "Perfect. Any other action items? What about notifying stakeholders?",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 414094,
+   "endMs": 419900,
+   "text": "I'll send a brief update to the product team by 11 am today.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 420272,
+   "endMs": 426150,
+   "text": "Also, we should consider a read replica for heavy read queries. I'll investigate by next Wednesday.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 426597,
+   "endMs": 431805,
+   "text": "Good. Let's reconvene at 3 pm to confirm stability. Thanks, everyone.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 432215,
+   "endMs": 435549,
+   "text": "See that's the ca How did we Can I have a look at that again?",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 436008,
+   "endMs": 437870,
+   "text": "Okay. S If it's in that format",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 438267,
+   "endMs": 440821,
+   "text": ", yeah. Sh pretty much, I would have thought.",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 441295,
+   "endMs": 443685,
+   "text": ". It's speaker speaker is the uh controlling",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 444249,
+   "endMs": 450422,
+   "text": ", yeah, yeah. Yeah. So all of this uh all that's calculated as well, stored as speaker objects",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 451016,
+   "endMs": 460680,
+   "text": ". Yeah, that's that's easy. Some are quite amusing actually. The uh the influences of I lived in Germany for six months, don't know if that had any effect",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 461197,
+   "endMs": 464041,
+   "text": ". Just spend too much time talking to Brits. That",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 464559,
+   "endMs": 466390,
+   "text": "thing., where did these people come",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 466969,
+   "endMs": 474575,
+   "text": ". So then the all that's calculated as well. All I have to do is get the dialogue acts. I don't think that'll be difficult.",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 475095,
+   "endMs": 483331,
+   "text": "So then does this how does is how is this box populated? Is it populated by the one present or the one highlighted?",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 483859,
+   "endMs": 485295,
+   "text": "Um the one present",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 485743,
+   "endMs": 487150,
+   "text": "The one present, okay.",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 487496,
+   "endMs": 489758,
+   "text": ". Although we could do th mm",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 490113,
+   "endMs": 492609,
+   "text": "we could do the one highlighted I suppose.",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 493174,
+   "endMs": 504889,
+   "text": "the moment I'm using there is there are methods that say um for the using, for other talks. So that's and it says like get get talk time, and you and y it takes a name, so that w",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 505323,
+   "endMs": 509747,
+   "text": "that would call that and call the meetings method that said return that, and",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 510115,
+   "endMs": 511998,
+   "text": "that, which should be an easy thing to",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 512530,
+   "endMs": 513919,
+   "text": ". Um and the same for that",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 514340,
+   "endMs": 523709,
+   "text": "that would be um implementing what you said, that you wanna see, per topic you wanna see which one spoken most, something like that. So you could you could zap through these topics",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 524211,
+   "endMs": 528462,
+   "text": ". And um and it would come up with how much they spoke and you can pick the one that",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 528955,
+   "endMs": 530265,
+   "text": "s looks the most",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 530812,
+   "endMs": 532812,
+   "text": "yeah, that would be easy as well, yeah",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 533302,
+   "endMs": 540152,
+   "text": "Yeah, okay. So I'll w I'll just leave in lots of methods that st that'll just return one number at",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 540536,
+   "endMs": 542251,
+   "text": "a time. That'll be the easiest way",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 542639,
+   "endMs": 544081,
+   "text": ". Okay, yeah, that's fine",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 544633,
+   "endMs": 547936,
+   "text": "yeah, random things like just like return talking time",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 548418,
+   "endMs": 551506,
+   "text": ". Get talk time I think it's called at the moment, something",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 551987,
+   "endMs": 559234,
+   "text": "So each time are you going straight to the X_M_L_ files for for the information or",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 559700,
+   "endMs": 561414,
+   "text": "as an object file. It",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 561741,
+   "endMs": 562864,
+   "text": "stores it as an",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 563285,
+   "endMs": 566649,
+   "text": ", and then they're much much smaller. They're only like a one um",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 566959,
+   "endMs": 568117,
+   "text": "one thou one K_",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 568479,
+   "endMs": 570574,
+   "text": ". So it's all just pre-processed",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 571043,
+   "endMs": 573285,
+   "text": ". And then it's just each method object's",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 573680,
+   "endMs": 574893,
+   "text": "got a return bunch",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 575434,
+   "endMs": 578313,
+   "text": "of return methods. You have to g re-create",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 578830,
+   "endMs": 581023,
+   "text": "the object. It's got a load method",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 581535,
+   "endMs": 591507,
+   "text": "is you call a null constructor, 'cause if you call the th proper constructor for each meeting, it goes off and does all the processing and stores own",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 592033,
+   "endMs": 599294,
+   "text": ". And then um if you call a null constructor, then you pr call load and you can call load and whatever one or all",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 599706,
+   "endMs": 602021,
+   "text": "of them or anything like that. Go",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 602516,
+   "endMs": 605748,
+   "text": "is it for the entire corpus? Or is",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 606298,
+   "endMs": 611933,
+   "text": "like individual ones, like t one fi one object for",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 612317,
+   "endMs": 615757,
+   "text": ". That's nice. Oh, each meeting, okay",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 616246,
+   "endMs": 617491,
+   "text": "yeah, yeah. Although you",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 617867,
+   "endMs": 624069,
+   "text": "if that would be useful for some of the other stuff we're doing. Well, yeah",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 624467,
+   "endMs": 631510,
+   "text": "tell it tells you who participated. At the moment it tells you who participated and the amount they participated",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 632025,
+   "endMs": 634776,
+   "text": "put in there what topic was spoken about as well",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 635215,
+   "endMs": 636379,
+   "text": "Yeah yeah, that'll be",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 636922,
+   "endMs": 639468,
+   "text": "use that for the for the topic pop up window.",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 639798,
+   "endMs": 642011,
+   "text": "Yeah, if that won't be too difficult. But",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 642502,
+   "endMs": 647046,
+   "text": "be that would cause a problem with anything that wasn't annotated for topics.",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 647454,
+   "endMs": 649750,
+   "text": "Or just return a null or a",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 650111,
+   "endMs": 651370,
+   "text": "have a default, yeah",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 651935,
+   "endMs": 655120,
+   "text": "some there are some default actually. The um a lot",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 655531,
+   "endMs": 657066,
+   "text": "don't get their own ch",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 657393,
+   "endMs": 667757,
+   "text": ". Because at the moment if you right-click on a topic window on one of the topics, you have the option of pop popping open a window which gives you a list of all the meetings containing that topic",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 668294,
+   "endMs": 684470,
+   "text": "Okay. Right. Y oh yeah, that wouldn't be a problem. And then you could do a search over the meetings over the objects. 'Cause that's the thing, these these are so small, they can load each o all of the whole lot up and do a search of the whole lot to find who by",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 684880,
+   "endMs": 690571,
+   "text": "So how how would you d how would you calculate that? Would you do the summarisation as you populate it",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 690980,
+   "endMs": 692656,
+   "text": "the global statistics come",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 693028,
+   "endMs": 696503,
+   "text": "that, don't they. 'Cause they're just for the meter met th the",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 696814,
+   "endMs": 700044,
+   "text": "Oh right, so oh, so that that is all sta stored together",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 700556,
+   "endMs": 702987,
+   "text": "The speaker class knows about all of that stuff",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 703308,
+   "endMs": 705102,
+   "text": ", and the meeting class knows about",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 705551,
+   "endMs": 707881,
+   "text": "Sounds good. So have you done these yet, the",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 708340,
+   "endMs": 709407,
+   "text": "No no, but I",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 709916,
+   "endMs": 711732,
+   "text": "don't think that'll be too difficult.",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 712033,
+   "endMs": 714556,
+   "text": ". Mm just gotta decide on what we wanna",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 715016,
+   "endMs": 716146,
+   "text": "What we want, yeah",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 716693,
+   "endMs": 719573,
+   "text": ". I thought the other stuff was more important anyway",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 720127,
+   "endMs": 721166,
+   "text": "I did that first",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 721523,
+   "endMs": 724344,
+   "text": ". So it's all all usable now, can I do it tonight",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 724729,
+   "endMs": 727585,
+   "text": "Mm no, design the GUI first, and uh 'cause it",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 728128,
+   "endMs": 729519,
+   "text": "it w the problem",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 729831,
+   "endMs": 741723,
+   "text": "is if you change the classes, it the object's serial numbers change and you can't re-load the object, so all the processing has to be done over again. And I haven't quite finished it. So",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 742066,
+   "endMs": 751826,
+   "text": "It would become out of synch and get a bit funny. If I gave you one if I gave you it one and you worked on it, and then I changed it and run the thing again, you wouldn't ever",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 752425,
+   "endMs": 754365,
+   "text": "able to load the objects back up",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 754765,
+   "endMs": 760948,
+   "text": ". And you'd have to and then you'd have a v multiple copies of objects all over the place and it'd get",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 761260,
+   "endMs": 763826,
+   "text": ". Well, let me know when when it's sort of usable",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 764289,
+   "endMs": 767987,
+   "text": "if you wanna make the picture c you can do that without anything, I'm",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 768387,
+   "endMs": 769926,
+   "text": "What do you mean, a picture",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 770451,
+   "endMs": 772116,
+   "text": "it's not gonna take very",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 772622,
+   "endMs": 774344,
+   "text": ". I mean it's m yeah.",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 774873,
+   "endMs": 782093,
+   "text": "Alright. Well it won't take very long to get it all finished. But I think I'll need to have done all of this stuff too first",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 782411,
+   "endMs": 785165,
+   "text": ". 'Cause otherwise the objects won't be the same.",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 785640,
+   "endMs": 788049,
+   "text": "Sounds good. So where is that? Is that stored in the uh",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 788564,
+   "endMs": 790443,
+   "text": "No, it's on my home directory.",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 791013,
+   "endMs": 792922,
+   "text": "On your home directory, not",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 793503,
+   "endMs": 795263,
+   "text": "yet. When it's finished up global",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 795753,
+   "endMs": 797551,
+   "text": ", otherwise it would get confusing",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 798147,
+   "endMs": 808747,
+   "text": "up-load my stuff as well, I just have to make one change to your file. Just to load this one instead of the the default",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 809058,
+   "endMs": 810921,
+   "text": ". So it's two lines of code",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 811509,
+   "endMs": 815166,
+   "text": ", are you wanting to write that in directly or what what do you wanna do",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 815714,
+   "endMs": 816668,
+   "text": "what do you mean?",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 817226,
+   "endMs": 819206,
+   "text": "? If you wanna change my code.",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 819647,
+   "endMs": 823901,
+   "text": "Well yeah, just the one thing that's like the action for",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 824326,
+   "endMs": 828521,
+   "text": "do you wanna change that m the original M_ browser file then? Or",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 829113,
+   "endMs": 830719,
+   "text": "your version, yeah, yeah",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 831135,
+   "endMs": 833929,
+   "text": ". No. I did in my directory, just",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 834408,
+   "endMs": 836423,
+   "text": "the actual one but a copy of it.",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 836942,
+   "endMs": 838919,
+   "text": "Um I have a copy, yes",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 839332,
+   "endMs": 845652,
+   "text": "yeah, I was going to update that one just 'cause yeah, it just makes sense that",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 846123,
+   "endMs": 848169,
+   "text": "I usually work on my own copy",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 848700,
+   "endMs": 850513,
+   "text": "for the day and then update",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 850995,
+   "endMs": 853797,
+   "text": "it without checking if th if the one in the one",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 854333,
+   "endMs": 857200,
+   "text": "made any changes to it yet. So",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 857795,
+   "endMs": 862672,
+   "text": "yeah. Um yeah, I'll just make that one and I'll let you know.",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 863050,
+   "endMs": 864430,
+   "text": "Yeah, let me know.",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 864938,
+   "endMs": 868584,
+   "text": "'Cause yeah, like I say, two lines of code",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 868948,
+   "endMs": 877697,
+   "text": "Good morning, everyone. Let's start with the Q3 inventory count. We're short 200 units of SKU 440.",
+   "src": "llm:llm_k3_01"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 878177,
+   "endMs": 887057,
+   "text": "That's concerning. I thought we had 1,500 in stock. Did the cycle count update?",
+   "src": "llm:llm_k3_01"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 887432,
+   "endMs": 893051,
+   "text": "I ran the cycle count yesterday. It shows 1,300. So we're definitely short.",
+   "src": "llm:llm_k3_01"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 893649,
+   "endMs": 900042,
+   "text": "Okay, we need to contact the supplier. Sarah, can you call them at 2:00 pm today?",
+   "src": "llm:llm_k3_01"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 900477,
+   "endMs": 905327,
+   "text": "Sure. I'll ask about the missing 200 units and the lead time for the next order.",
+   "src": "llm:llm_k3_01"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 905755,
+   "endMs": 912788,
+   "text": "Also, we have a shipment arriving on July 22. Can we expedite that?",
+   "src": "llm:llm_k3_01"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 913225,
+   "endMs": 917966,
+   "text": "I'll email the supplier right now. Their address is someone@example.com.",
+   "src": "llm:llm_k3_01"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 918317,
+   "endMs": 922001,
+   "text": "Good. And I'll check the backorder list for any other discrepancies.",
+   "src": "llm:llm_k3_01"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 922483,
+   "endMs": 930790,
+   "text": "Remember, we need to finalize the purchase order by 5:00 pm tomorrow.",
+   "src": "llm:llm_k3_01"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 931334,
+   "endMs": 935071,
+   "text": "Right. Mike, you'll handle the PO. Send it to me for approval.",
+   "src": "llm:llm_k3_01"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 935626,
+   "endMs": 951364,
+   "text": "Will do. I'll also call the logistics team at 555-123-4567 to confirm delivery.",
+   "src": "llm:llm_k3_01"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 951731,
+   "endMs": 956425,
+   "text": "I just got off the phone with the supplier. They said the missing units were a picking error.",
+   "src": "llm:llm_k3_01"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 956803,
+   "endMs": 960781,
+   "text": "So they'll ship the 200 units by Friday, July 19?",
+   "src": "llm:llm_k3_01"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 961090,
+   "endMs": 966687,
+   "text": "Yes, and they'll waive the shipping fee. But we need to confirm by 3:00 pm today.",
+   "src": "llm:llm_k3_01"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 967098,
+   "endMs": 974319,
+   "text": "Great. I'll update the inventory system and adjust the reorder point to 500.",
+   "src": "llm:llm_k3_01"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 974848,
+   "endMs": 981260,
+   "text": "Perfect. Let's set a reminder to follow up on July 23 at 10:00 am.",
+   "src": "llm:llm_k3_01"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 981718,
+   "endMs": 986133,
+   "text": "I'll send a calendar invite. Also, should we audit the bin locations?",
+   "src": "llm:llm_k3_01"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 986495,
+   "endMs": 990044,
+   "text": "Yes, schedule that for next week. Mike, you'll lead the audit.",
+   "src": "llm:llm_k3_01"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 990475,
+   "endMs": 995906,
+   "text": "Okay. I'll need two helpers. Can we borrow from the receiving team?",
+   "src": "llm:llm_k3_01"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 996305,
+   "endMs": 999744,
+   "text": "I'll ask. In the meantime, I'll print the discrepancy report.",
+   "src": "llm:llm_k3_01"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1000047,
+   "endMs": 1002310,
+   "text": "Thanks. Let's wrap up. Any other issues?",
+   "src": "llm:llm_k3_01"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1002839,
+   "endMs": 1004191,
+   "text": "No, that covers it.",
+   "src": "llm:llm_k3_01"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1004724,
+   "endMs": 1010118,
+   "text": "I'll send the follow-up email with all action items by 4:00 pm today.",
+   "src": "llm:llm_k3_01"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1010687,
+   "endMs": 1012993,
+   "text": ", if that. So, anyways um",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1013478,
+   "endMs": 1022169,
+   "text": "and then you can play. There's not much to do yet. But Have to get better results, like better presented",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1022523,
+   "endMs": 1023831,
+   "text": "So is that what",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1024344,
+   "endMs": 1026737,
+   "text": "you're working on now then, to in to rip to",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1027241,
+   "endMs": 1028832,
+   "text": "present the results nice",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1029429,
+   "endMs": 1035447,
+   "text": ", and just um to wire in the the topics and uh summaries. So um",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1035993,
+   "endMs": 1052613,
+   "text": "Well, also yeah, like that, that as well. So yeah. Yeah. just wanna find out what kind of objects those were that um for the other ones. So It goes in and highlights, 'cause that's",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1052984,
+   "endMs": 1056606,
+   "text": ". Actually for um um for an N_ text area, whatever it is",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1057022,
+   "endMs": 1060641,
+   "text": ", um they they defined some ha handy highlights on that. So you've got",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1060957,
+   "endMs": 1068548,
+   "text": "different highlights. You've got just look at the the what they wrote about it. They've got like user highlights, um selection highlights, time highlights and",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1068926,
+   "endMs": 1075549,
+   "text": "So you can quite easily if your text area is called area, you just do area dot set highlights or something, you know",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1076061,
+   "endMs": 1077852,
+   "text": "That's the way I did it to to",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1078184,
+   "endMs": 1081310,
+   "text": ", to cross-highlight between topic and then transcripts.",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1081721,
+   "endMs": 1133489,
+   "text": "Um so yeah, just a few more things to do with that and then uh once Pernilla gets the uh the index, um then that's gonna be kind of fun. Like I'm just wondering, have you had to well the way you're doi I was gonna ask if the way you were doing it, you were loading like a new corpus each time for each meeting, but you're doing the objects. So you don't need to just uh 'cause if we're if we do have t like if the inverted search says that there's, you know, ten documents, are we gonna have to load each of these ten corp corpora just to um do the individual next uh N_X_T_ search?",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1133892,
+   "endMs": 1138529,
+   "text": "That way it doesn't crash if you try and load all ten in one it crashes, doesn't",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1138841,
+   "endMs": 1146516,
+   "text": "dumb, if you can fool it, if you c if you c load up ten different si engines simultaneously, it can do that fine",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1146852,
+   "endMs": 1147938,
+   "text": ". But it can't do",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1148249,
+   "endMs": 1155457,
+   "text": "them if it thinks one, 'cause then it's about the amount that each if you you have to kinda call a new class and then it will",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1155877,
+   "endMs": 1156914,
+   "text": ", but if you don't",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1157297,
+   "endMs": 1159906,
+   "text": "yeah, I've got all this space, you can use some",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1160230,
+   "endMs": 1162062,
+   "text": ". Otherwise it goes oh no. It",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1162453,
+   "endMs": 1164277,
+   "text": ". Does it talk to you now, does",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1164625,
+   "endMs": 1165794,
+   "text": "talks to me, yeah",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1166305,
+   "endMs": 1168009,
+   "text": ". Say nice machine, it goes",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1168593,
+   "endMs": 1178386,
+   "text": "? Yeah. Spent too much time in front of it, I think. Mm. Right, well I've been uh I've been doing some random pop-up windows for the speaker characterisation, which is good. So I can",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1178814,
+   "endMs": 1180151,
+   "text": "feel that in now",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1180684,
+   "endMs": 1183649,
+   "text": ". The windows are all there now after lots of fiddling.",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1184168,
+   "endMs": 1186386,
+   "text": "Oh, they're done, are they? Okay, cool.",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1186786,
+   "endMs": 1189247,
+   "text": "Well, you know, just the pop uh pop-up window",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1189790,
+   "endMs": 1199799,
+   "text": ". Because um it it m basically has to set up um like whatever ten pop-up windows in memory, as in already initialize them, because there's there might be ten speakers",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1200293,
+   "endMs": 1202220,
+   "text": "that all have to have different mee",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1202654,
+   "endMs": 1210908,
+   "text": "and Um and I'm working on when you click on a topic to see a list of the of the topics of of of the meetings that that topic was mentioned in",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1211396,
+   "endMs": 1215069,
+   "text": ". And I have uh a question about the we said we wanted a start screen",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1215568,
+   "endMs": 1221969,
+   "text": ". What kind of start screen do we want? I mean do we want some general blurb about welcome to the browser or something",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1222481,
+   "endMs": 1223599,
+   "text": "or is it more",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1224174,
+   "endMs": 1226524,
+   "text": ". Some some some speech and some music, some",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1226993,
+   "endMs": 1235709,
+   "text": "we have to yeah, while we're debugging we'll probably be getting sick of it. Um but no, or something",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1236244,
+   "endMs": 1240531,
+   "text": "that just sort of guides them to the most obvious things",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1240902,
+   "endMs": 1248387,
+   "text": ". So do we want yeah, maybe we could write an on like the whatever it's called, the the top of the window saying welcome to the meeting",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1248933,
+   "endMs": 1250613,
+   "text": ". Or a switch-board that comes",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1251115,
+   "endMs": 1254278,
+   "text": "up that's just a blank form like that with some buttons on",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1254777,
+   "endMs": 1258186,
+   "text": ". Load me a meeting, load me a search, load me something else",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1258661,
+   "endMs": 1263764,
+   "text": "Yeah, but how? M I mean at the moment the way it is it's uh it's a drop down menu, as you've",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1264188,
+   "endMs": 1265519,
+   "text": ", um with all the",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1265994,
+   "endMs": 1268609,
+   "text": "it's it's the dialogue class that you use there.",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1269185,
+   "endMs": 1283989,
+   "text": "Yeah. I was just gonna ask if we should assume that they all wanna load a meeting first, but not necessarily. I guess if they're doing a search on the entire, yeah",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1284419,
+   "endMs": 1289192,
+   "text": "think they should have two options, either load up a meeting that they choose or do a search",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1289593,
+   "endMs": 1290919,
+   "text": "you've got the results",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1291409,
+   "endMs": 1292914,
+   "text": ", you click on something",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1293497,
+   "endMs": 1298206,
+   "text": "search. It would need you to have a meeting loaded before it will start doing any searching at",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1298570,
+   "endMs": 1303743,
+   "text": "object model, and the only time you get one of those if you've loaded an observation",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1304077,
+   "endMs": 1305914,
+   "text": "probably even that s",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1306409,
+   "endMs": 1313846,
+   "text": "be too hard to put a check in there. And if it hasn't loaded then force him to load one.",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1314256,
+   "endMs": 1323794,
+   "text": "Yeah, which we but doesn't that way c you cou you could use the inverted file search to return a list of of meetings and then use one of those to load a search",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1324275,
+   "endMs": 1326461,
+   "text": "Can you not get this nom object um",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1326842,
+   "endMs": 1339447,
+   "text": "It has to be an observation, and even if you go and se you can go and search the whole corpus from that, but you have to have it has to start with something for some bizarre reason. The engine there's only one",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1339852,
+   "endMs": 1342158,
+   "text": "there's only one search method to the search",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1342608,
+   "endMs": 1344461,
+   "text": ". Uh the engine class only has",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1344781,
+   "endMs": 1351897,
+   "text": "wanna use yeah, we yeah, we wouldn't wanna use N_X_T_ at the beginning anyway, because we don't wanna search um locally, we wanna",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1352457,
+   "endMs": 1353919,
+   "text": ". So d so let's",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1354287,
+   "endMs": 1357356,
+   "text": "they know what meeting it is. Well",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1357861,
+   "endMs": 1360262,
+   "text": ", then they would open the meeting first, right",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1360621,
+   "endMs": 1366924,
+   "text": "? So let's say they have two options, either pick one meeting or search globally to find a meeting that they like.",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1367413,
+   "endMs": 1382072,
+   "text": "Yeah. Or well the things they may n just be looking for a word or whate you know, like and if it shows up ten different meetings, then at that point they'll probably wanna like",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1382488,
+   "endMs": 1395659,
+   "text": "we want to like if it dumped by default goes with the first one and they want number five of the ones that are returned, I mean then they have to go through the",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1395995,
+   "endMs": 1398673,
+   "text": "No, but why do we want default? I mean just",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1399017,
+   "endMs": 1402356,
+   "text": "like to load up Like the thing is that I think",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1402847,
+   "endMs": 1431937,
+   "text": "Uh like when it loads up it'll load up the transcript window and the, whatever, other window. Right now I think just the topic ones. Um Although the time is probably more um caused by loading the actual data. So I'm just thinking if it's kinda like you were saying, you have to have a nom object, right? I mean before you do a search at all",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1432354,
+   "endMs": 1436324,
+   "text": "load up anyway. You can load a dumb one up that doesn't have any",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1436641,
+   "endMs": 1442317,
+   "text": "Yeah, but the okay, the global one feeds into the local. Um",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1442732,
+   "endMs": 1444281,
+   "text": "so if we're getting any",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1444859,
+   "endMs": 1454674,
+   "text": "usable data it's it's gonna be doing a search on each of those files. So it's gonna be loading up each of those",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1455242,
+   "endMs": 1457601,
+   "text": "one at a time to get the data",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1457908,
+   "endMs": 1463891,
+   "text": ", the the global um inverted file search gives the nom objects basically to the local search, right",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1464255,
+   "endMs": 1469576,
+   "text": ". But it's it could be time consuming, like if there are ten documents that",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1469981,
+   "endMs": 1471553,
+   "text": "be the case with search.",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1472144,
+   "endMs": 1477287,
+   "text": ". But only gives one at a time anyway, doesn't it? 'Cause otherwise you'll crash the thing.",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1477817,
+   "endMs": 1534936,
+   "text": "Um yeah, well I'm j just thinking of some way we could, you know, st cash the results and in a nice little format that'll make things a bit easier. But the thing is I mean if we've got that, then it's gonna be needing really really to load the entire corpus for that meeting, if uh if it's trying to show us where those were, if it's trying to highlight those in the text, transcript or whatever. And we're gonna have to have all that other data in there. So each time when we have a she search window and we have like, you know, ten different meetings, you know, with the word wireless comes up, go to meeting one, then it has to reload the nom object. Next one.",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1535272,
+   "endMs": 1539719,
+   "text": "Thanks for coming. We need final numbers for the gala by March 14.",
+   "src": "llm:llm_k3_02"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1540185,
+   "endMs": 1547930,
+   "text": "I have the venue deposit due Friday, so I need the budget approved by 5 pm tomorrow.",
+   "src": "llm:llm_k3_02"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1548353,
+   "endMs": 1553019,
+   "text": "I emailed the sponsor deck to everyone at someone@example.com this morning.",
+   "src": "llm:llm_k3_02"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1553458,
+   "endMs": 1558372,
+   "text": "Good. Let's lock the silent auction items first. How many do we have confirmed?",
+   "src": "llm:llm_k3_02"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1558788,
+   "endMs": 1562980,
+   "text": "Twenty-two. I still need ten more by March 20.",
+   "src": "llm:llm_k3_02"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1563307,
+   "endMs": 1566898,
+   "text": "I can call the three wineries on my list tomorrow at 10 am.",
+   "src": "llm:llm_k3_02"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1567281,
+   "endMs": 1571985,
+   "text": "Please do. Also, the catering headcount is due March 18 at noon.",
+   "src": "llm:llm_k3_02"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1572456,
+   "endMs": 1580224,
+   "text": "I will send the updated guest list to the caterer by 9 am on March 18.",
+   "src": "llm:llm_k3_02"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1580687,
+   "endMs": 1585103,
+   "text": "Do we have the AV quote yet? The last one was $4,200.",
+   "src": "llm:llm_k3_02"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1585570,
+   "endMs": 1591301,
+   "text": "Not yet. I will follow up with the AV company today and confirm by 4 pm.",
+   "src": "llm:llm_k3_02"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1591848,
+   "endMs": 1598067,
+   "text": "We also need volunteers. I have 8 signed up, but we need 15.",
+   "src": "llm:llm_k3_02"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1598623,
+   "endMs": 1602719,
+   "text": "I can post the volunteer sign-up link on the newsletter by Thursday.",
+   "src": "llm:llm_k3_02"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1603181,
+   "endMs": 1608225,
+   "text": "Great. And remind the board about the matching gift deadline on March 25.",
+   "src": "llm:llm_k3_02"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1608733,
+   "endMs": 1614304,
+   "text": "I will draft that reminder and send it by 2 pm Friday.",
+   "src": "llm:llm_k3_02"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1614766,
+   "endMs": 1617301,
+   "text": "Should we order the printed programs this week?",
+   "src": "llm:llm_k3_02"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1617782,
+   "endMs": 1622473,
+   "text": "Yes. Final copy is due to the printer on March 19 at 5 pm.",
+   "src": "llm:llm_k3_02"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1622780,
+   "endMs": 1630450,
+   "text": "I will proofread the program and return edits by 11 am on March 19.",
+   "src": "llm:llm_k3_02"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1630839,
+   "endMs": 1635345,
+   "text": "One more thing. The raffle license needs renewal. That takes about 6 weeks.",
+   "src": "llm:llm_k3_02"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1635817,
+   "endMs": 1642076,
+   "text": "Please start that today. Call the city office at 555-0142.",
+   "src": "llm:llm_k3_02"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1642425,
+   "endMs": 1648698,
+   "text": "I will call them right after this meeting and report back by 3 pm.",
+   "src": "llm:llm_k3_02"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1649278,
+   "endMs": 1653403,
+   "text": "Then we are set for the next check-in on March 17 at 9:30 am.",
+   "src": "llm:llm_k3_02"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1653747,
+   "endMs": 1657852,
+   "text": "Perfect. Let's meet here again and confirm all owners and dates.",
+   "src": "llm:llm_k3_02"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1658217,
+   "endMs": 1659244,
+   "text": "it's not it's not",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1659831,
+   "endMs": 1661962,
+   "text": "think that will be a much of a problem.",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1662502,
+   "endMs": 1668770,
+   "text": "It always seems to be slow loading up the first time at least, like that's all I",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1669185,
+   "endMs": 1677038,
+   "text": "of loading it up, test it, try something else and then shut down, load it up. But So",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1677620,
+   "endMs": 1688320,
+   "text": "um so just sorta based on that as a yeah. But uh if it doesn't take that long each time, then that should be f alright.",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1688839,
+   "endMs": 1694360,
+   "text": "I mean you can uh you know, the option is to do a search in the way that you d if you do a global search",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1694731,
+   "endMs": 1699175,
+   "text": ", first as a first step, and you return the meetings, as in they're not even the",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1699525,
+   "endMs": 1701732,
+   "text": "meetings but the name of the meetings",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1702154,
+   "endMs": 1709161,
+   "text": ", so you know, say you wanna search for the word language, then it gives you as a result all the meetings that contain the word",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1709707,
+   "endMs": 1713997,
+   "text": ". And then you can decide well I wanna search on this and this and this meeting",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1714307,
+   "endMs": 1715731,
+   "text": "on this meeting, or",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1716076,
+   "endMs": 1719564,
+   "text": "it strings for as long as possible, and then only return",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1719880,
+   "endMs": 1722638,
+   "text": "when they actually needs to has to search. When",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1723101,
+   "endMs": 1727871,
+   "text": ". And that way if they know specifically which meaning it is then",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1728296,
+   "endMs": 1731945,
+   "text": "I'm sure they don't wanna have the extra loading time",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1732444,
+   "endMs": 1733610,
+   "text": "they could avoid it",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1734129,
+   "endMs": 1739219,
+   "text": "they could check mark against the ones they wanna check. So",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1739542,
+   "endMs": 1740778,
+   "text": "Did we think about um",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1741194,
+   "endMs": 1742732,
+   "text": "better names for the meetings?",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1743134,
+   "endMs": 1753929,
+   "text": "Well I think they were in the text. We can probably do that ourselves and just sort of B_D_B_, you know, just do a",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1754508,
+   "endMs": 1756352,
+   "text": ", in the in in one of the",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1756818,
+   "endMs": 1758780,
+   "text": "papers they have m um names",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1759087,
+   "endMs": 1760628,
+   "text": "Oh do they do they re-translate",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1761179,
+   "endMs": 1762477,
+   "text": ". Like the the working",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1762799,
+   "endMs": 1764077,
+   "text": "the working group, is",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1764429,
+   "endMs": 1766876,
+   "text": "the meetings about even better understanding",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1767470,
+   "endMs": 1768888,
+   "text": "See if it's accurate.",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1769245,
+   "endMs": 1771674,
+   "text": "So I've yeah, I've put that in already to",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1772241,
+   "endMs": 1773695,
+   "text": "Okay, that's cool, that's",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1774078,
+   "endMs": 1778459,
+   "text": "So yeah, again concretely to the start-up start-up um libraries window.",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1778865,
+   "endMs": 1785590,
+   "text": "So who would the the um I_D_F_s? I mean the D_F_s. The document frequencies for each word",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1785962,
+   "endMs": 1787892,
+   "text": "need the uh the frequencies?",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1788265,
+   "endMs": 1790899,
+   "text": "Yeah, to do um what Steve's talking about you",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1791200,
+   "endMs": 1792647,
+   "text": ". To do the topic labelling",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1793004,
+   "endMs": 1794834,
+   "text": ", that. Right. Yeah, okay. Yeah",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1795178,
+   "endMs": 1798717,
+   "text": ", how is that? I mean do you think you would have have time for that as well?",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1799058,
+   "endMs": 1801488,
+   "text": "Well thing is if it's being done",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1801993,
+   "endMs": 1803219,
+   "text": "done the keywords or",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1803571,
+   "endMs": 1806415,
+   "text": "the the g I_D_F_s or the D_F_s already would",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1806854,
+   "endMs": 1841776,
+   "text": "a @'s trying to get uh to work on Friday. Um they did have all that and it was sorta built in and just uh had some trouble getting it running properly. Um but it had sort of all that standard sort of stuff, but it w it last I heard it wasn't working. So She was gonna look at, you know, more straight-forward sorta thing that really just fulfils what we need it to do. But if we need the if we do need the frequencies, then",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1842267,
+   "endMs": 1846029,
+   "text": "Can't you do any better for our search without the T_F_I_D_F_?",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1846606,
+   "endMs": 1847830,
+   "text": "Um I don't know.",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1848235,
+   "endMs": 1849402,
+   "text": "I think you need to",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1849862,
+   "endMs": 1851312,
+   "text": "been like a list of",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1851898,
+   "endMs": 1856464,
+   "text": ". It's the amount that they occur over documents. Basically, the amount they",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1857062,
+   "endMs": 1858320,
+   "text": "What's it stand for",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1858711,
+   "endMs": 1861491,
+   "text": "is the document frequency is the amount that",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1861935,
+   "endMs": 1875374,
+   "text": "each word occurs um no, what is it? Term frequency is the amount that that it occurs in ea one of them is the amount it occurs in each document and the other one is the amount it g occurs generally. So",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1875786,
+   "endMs": 1877868,
+   "text": "it occurs in specific documents",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1878337,
+   "endMs": 1879615,
+   "text": "to its general score",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1880003,
+   "endMs": 1882225,
+   "text": "bet more informative it is about a certain",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1882806,
+   "endMs": 1887172,
+   "text": "So the general score, would that be a um for the whole of the language or the for all",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1887706,
+   "endMs": 1889085,
+   "text": ", you can you might",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1889412,
+   "endMs": 1891360,
+   "text": "a stop list, so you remove stuff",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1891895,
+   "endMs": 1894438,
+   "text": "then the, which is gonna a a prob basically",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1894837,
+   "endMs": 1897045,
+   "text": "So what would the if we had the these",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1897498,
+   "endMs": 1900088,
+   "text": "topics, what what would the what would they look like",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1900638,
+   "endMs": 1902392,
+   "text": ". That'd probably be easiest",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1902754,
+   "endMs": 1904232,
+   "text": "a list of like three",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1904746,
+   "endMs": 1906286,
+   "text": ". Yeah, key-words, three f",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 1906838,
+   "endMs": 1909241,
+   "text": "what's the I_ in T_F_I_D_F_",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1909565,
+   "endMs": 1912259,
+   "text": "frequency inverse document frequency.",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1912845,
+   "endMs": 1916964,
+   "text": "I did do it once, I do have a Java class that does it for something",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1917522,
+   "endMs": 1919072,
+   "text": ", I don't know whether it'll work",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1919385,
+   "endMs": 1925082,
+   "text": ". Because that would be really handy then, we can actually test it on the user, as opposed to just doing",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1925617,
+   "endMs": 1930039,
+   "text": "not using it. 'Cause if you just have the segmentation, that's great, but we can't",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1930398,
+   "endMs": 1934129,
+   "text": "we can't compare it to the to the uh hand annotated, you know, the hand",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1934574,
+   "endMs": 1952968,
+   "text": ". also key-words gives you a a whole new type of search. You do keyword search. But you could do key-word search could be topic search, can they can be the same thing. Instead uh it would just search for key-words when it when they you tell him that with topics, but actually get searching with key-words.",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1953411,
+   "endMs": 1954625,
+   "text": "do you see what I mean?",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1954984,
+   "endMs": 1957469,
+   "text": "Yeah, that would work. That'd be really nice.",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1957970,
+   "endMs": 1976998,
+   "text": "But I suppose even calculating the the w the the what's-its-faces themselves would be too much too long. The easy bit is it's probably the easiest to calculate them based upon in their whole occurrences in i in the corpus than it is to calculate them per topic, 'cause you don't have to integrate as",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1977594,
+   "endMs": 1983035,
+   "text": "No, you can do you can do search without T_F_I_D_F_, you just can't rank the search.",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1983351,
+   "endMs": 1985066,
+   "text": ", that's what I'm thinking too",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 1985512,
+   "endMs": 1990682,
+   "text": "what isn't that what the idea was in the first place to rank these rank the results so that",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1990984,
+   "endMs": 1992281,
+   "text": "Sort of, but then",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1992669,
+   "endMs": 1998588,
+   "text": "the main idea was more like to to speed it up, speed the search up, because N_X_T_ over the over the",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 1999103,
+   "endMs": 2001341,
+   "text": "of the corpus was just not feasible",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2001859,
+   "endMs": 2003948,
+   "text": "down. Ranking it won't slow it down.",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 2004529,
+   "endMs": 2006376,
+   "text": "No, but the general inverted file",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2006893,
+   "endMs": 2008607,
+   "text": "file, but it ranks the results",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 2009166,
+   "endMs": 2010583,
+   "text": "be a nice extra.",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2010925,
+   "endMs": 2015639,
+   "text": "yeah. I thought that was part of it, but yeah, okay, it doesn't matter if it's not.",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 2016063,
+   "endMs": 2017595,
+   "text": "Yeah, I I wasn't sure",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2017962,
+   "endMs": 2019442,
+   "text": "that in the the document",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 2019744,
+   "endMs": 2022249,
+   "text": ". It's true. So what, it's only interim",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2022591,
+   "endMs": 2027335,
+   "text": ", I guess uh if you do if if that's not part of it, don't worry about it, it doesn't",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 2027899,
+   "endMs": 2029653,
+   "text": "Yeah, I mean if you have time",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2030191,
+   "endMs": 2031556,
+   "text": ". Yeah, b nice to",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 2031895,
+   "endMs": 2041726,
+   "text": ". 'Cause I mean then then it would give you like if you searched for a word, it would give you the the meetings, but also how often the w that word occurred in that meeting. That would be",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2042071,
+   "endMs": 2043988,
+   "text": ". Well it'd just give you a rank. It",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2044583,
+   "endMs": 2045773,
+   "text": "was the whole point",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2046139,
+   "endMs": 2048154,
+   "text": "the thing is I mean typically",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2048517,
+   "endMs": 2050277,
+   "text": ", this is your top one, this is",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2050876,
+   "endMs": 2069253,
+   "text": ". But th um the thing is we're just looking for when it happens in a meeting, if they're looking for particular term or something, they just wanna know if that term exists there and where does it exist and I wanna see it",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2069585,
+   "endMs": 2072355,
+   "text": "how informative? That T_F_I_D_F_",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2072919,
+   "endMs": 2075076,
+   "text": "is an informative score, isn't",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 2075592,
+   "endMs": 2081113,
+   "text": "c if you have a if if you search for language and you return like, you know, basically all of the meetings",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2081542,
+   "endMs": 2087591,
+   "text": "Okay, let's triage the payment service incident from 9:45 am. What do we know?",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2088107,
+   "endMs": 2099299,
+   "text": "I saw a spike in 500 errors on the checkout endpoint. Started around 9:30, peaked at 9:50.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 2099682,
+   "endMs": 2104770,
+   "text": "I checked logs. The database connection pool is exhausted. Max connections hit.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2105120,
+   "endMs": 2108918,
+   "text": "So it's a capacity issue. Did we deploy anything recently?",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2109366,
+   "endMs": 2116912,
+   "text": "No deploys since yesterday. But traffic is up 30% due to a promotion.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2117413,
+   "endMs": 2123591,
+   "text": "Okay, immediate fix: increase the pool size on the primary database. Can you do that now?",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 2124155,
+   "endMs": 2129585,
+   "text": "On it. I'll bump it from 50 to 100 and restart the service. Should take 2 minutes.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2129980,
+   "endMs": 2134914,
+   "text": "Good. While that's happening, let's confirm the root cause. Check for slow queries.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2135345,
+   "endMs": 2146661,
+   "text": "I ran a query analysis. The 'get_user_orders' query is doing a full table scan. No index on user_id.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2147088,
+   "endMs": 2153090,
+   "text": "That's a problem. We need to add that index. But first, let's verify the pool change works.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 2153394,
+   "endMs": 2157195,
+   "text": "Pool increased. Restarting now. I'll monitor for 5 minutes.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2157686,
+   "endMs": 2164461,
+   "text": "Good. After that, we need a permanent fix: add the index and set up connection pooling limits. Assign owner?",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2164947,
+   "endMs": 2172048,
+   "text": "I'll own the index. I can create it tonight at 8 pm during low traffic.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 2172633,
+   "endMs": 2178791,
+   "text": "I'll own the pool configuration. I'll also add an alert for connection usage above 80%.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2179207,
+   "endMs": 2185889,
+   "text": "Great. Let's document everything in the incident report by tomorrow 10 am. Send it to the team.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2186207,
+   "endMs": 2194204,
+   "text": "Will do. I'll also schedule a post-mortem for Friday at 2 pm. Does that work?",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 2194615,
+   "endMs": 2197018,
+   "text": "Yes. I'll bring the query performance data.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2197610,
+   "endMs": 2202297,
+   "text": "Perfect. Any other action items? What about notifying stakeholders?",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2202612,
+   "endMs": 2208418,
+   "text": "I'll send a brief update to the product team by 11 am today.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 2208806,
+   "endMs": 2214684,
+   "text": "Also, we should consider a read replica for heavy read queries. I'll investigate by next Wednesday.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2215206,
+   "endMs": 2220414,
+   "text": "Good. Let's reconvene at 3 pm to confirm stability. Thanks, everyone.",
+   "src": "llm:llm_k3_00"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 2220725,
+   "endMs": 2224716,
+   "text": ", you wanna see where they actually spoke about it and where they just mentioned",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2225066,
+   "endMs": 2229244,
+   "text": "like a two word term, does the T_F_I_D_F_",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2229660,
+   "endMs": 2231179,
+   "text": "? It's not a compound",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2231491,
+   "endMs": 2233781,
+   "text": "noun, it's just two words together",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2234372,
+   "endMs": 2239028,
+   "text": ". Um in f I don't know. I don't know. Just something like uh",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2239484,
+   "endMs": 2241237,
+   "text": "As a compound noun. Uh",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2241643,
+   "endMs": 2243529,
+   "text": ". Well, essentially, I don't",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2243939,
+   "endMs": 2245633,
+   "text": ", yeah. And like an adjective",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2246220,
+   "endMs": 2250570,
+   "text": "in its most simple form it would do a separate rank for each one, each term",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2251056,
+   "endMs": 2253915,
+   "text": ". You could make it more complicated and make it do",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2254275,
+   "endMs": 2255956,
+   "text": "make it more complicated",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 2256388,
+   "endMs": 2258133,
+   "text": "those up or something. Or",
+   "src": "ami:EN2002c:A"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2258497,
+   "endMs": 2263244,
+   "text": "for the words, period, each word in the um in the index",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2263755,
+   "endMs": 2265544,
+   "text": "that's way we were thinking",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2266006,
+   "endMs": 2278565,
+   "text": "it's just saying were these two words in in any of these documents, and then if it was then we go closer and do the the N_X_T_ search",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2279115,
+   "endMs": 2285256,
+   "text": "uh to look for the exact term or the regular expression or whatever",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2285583,
+   "endMs": 2291812,
+   "text": "you just do a sum of the um of the the individual T_F_I_D_F_ for each term returned, and",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2292177,
+   "endMs": 2301099,
+   "text": "generally will be a bit crude, but it will give you a d score, and the higher the more uh more informative each term is for each thing would give you a",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2301520,
+   "endMs": 2304914,
+   "text": "a thing. It's pretty crude anyway, but it's just looking for um",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2305424,
+   "endMs": 2312664,
+   "text": "if it's all it's gonna do is look for six separate c oh, 'cause then it's gonna go into the N_X_T_ search and return that",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2313020,
+   "endMs": 2315523,
+   "text": "we choose the list of meetings that",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2315958,
+   "endMs": 2317830,
+   "text": "we wanted to search to do that",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2318392,
+   "endMs": 2320664,
+   "text": ". So yeah, that's less crude isn't it. But",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2321185,
+   "endMs": 2339480,
+   "text": "Like I'm just wondering if if it's gonna give us something cool, then yeah, absolutely, but if it's sort like if the N_X_T_ search has still gotta be run to find these terms or these, you know, these",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2339845,
+   "endMs": 2341626,
+   "text": "doing any like um word pairs",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2342031,
+   "endMs": 2356092,
+   "text": "um wild cards work for something like that? So if you're looking for wireless, wired, wire, blah, blah, blah, you do wire with a star and um no",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2356632,
+   "endMs": 2357863,
+   "text": "know how that works",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2358234,
+   "endMs": 2363789,
+   "text": "actually, that's a problem for me too. So Or Pernilla. And uh",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2364343,
+   "endMs": 2365771,
+   "text": ". That's how I remem Yeah",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2366140,
+   "endMs": 2374580,
+   "text": "the idea is, that gives you an informative score. How you combine that is is up to you. I guess it there's lots in the literature",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2375153,
+   "endMs": 2377926,
+   "text": "work, yeah. Okay, then I'm just yeah",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2378342,
+   "endMs": 2379986,
+   "text": ". Sure that's not too bad.",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2380501,
+   "endMs": 2383996,
+   "text": "is there's a lo whole load about it in Manning and Schutz. So",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2384456,
+   "endMs": 2389390,
+   "text": "They've got a whole chunk about it's so just I_R_, isn't this. Basic information",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2389984,
+   "endMs": 2391149,
+   "text": ". They've got a big a",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2391458,
+   "endMs": 2394895,
+   "text": "good chapter on it. If you haven't got it, it's on Cognate",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 0,
+   "label": "Speaker 1",
+   "startMs": 2395283,
+   "endMs": 2398100,
+   "text": "Yeah. Me too. Hundreds of P_D_F_s",
+   "src": "ami:EN2002c:B"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2398616,
+   "endMs": 2400977,
+   "text": "Yeah, what if it's yeah. Do",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2401400,
+   "endMs": 2409345,
+   "text": "the P_D_F_s, switch it to Postscript, switch it back to P_D_F_, and then",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 1,
+   "label": "Speaker 2",
+   "startMs": 2409903,
+   "endMs": 2414565,
+   "text": "Don't know. Okay, so that's okay, that might be good.",
+   "src": "ami:EN2002c:C"
+  },
+  {
+   "speakerId": 2,
+   "label": "Speaker 3",
+   "startMs": 2415082,
+   "endMs": 2417211,
+   "text": "So to come back to the start-up screen",
+   "src": "ami:EN2002c:A"
+  }
+ ],
+ "text": ". Does it squeeze in, aye, like that? Yeah. Hmm. Did you wanna take a look at comments. There's more uh Did we get seven out of ten for the other one just said the same things you just said. how we're getting along? Um one thing that I was wondering, is there a standard control that you use to connect the different things? Like if you're in a topic and it goes and highlights the topic in the text or whatever, is there a particular type of control that like is there one of these N_X_T_ or sorry, um there is. Just because um the the topic box and all this is um is based on um, oh what's it called, nom no, NITE text area or something text area, is that what it is? Um it has some sort of highlighting stuff there. So you should probably look at the I'm not sure if it's in-built though, to be honest. Mm. You haven't had to build any new windows to do that sort of thing. Like other topics or well we're gonna do one for speaker I guess and all the rest, right . Well okay, um when we talk about speaker characterization, how are we accessing the list of speakers uh I wanted to talk about that actually. Um this speaker, um the data processing is fine, but uh we don't particularly want to do the b the the b the GUI for it if you wanna do that , I w I was thinking about uh I was going 'cause Do you want me to tell you? Okay, like, 'cause at the moment, the the the there is I've created two classes, one that represents speakers, one that represents the meetings, and the meet and the information about both is contained within each object. So and then they wr it writes objects and the objects contain all the information about the meetings and the speakers. So that the who the speakers that are at the meetings and the amount they speak, and then the averages are contained with the speakers. So there's two separate class, aren't they're two different objects, and you can recall they can write the it writes the objects and then you call the objects back and they ha those returned objects have all the information that they need, and then you can call methods to return whatever you want Okay, yeah, I see what you mean to know how ho what's the easiest way to have the data uh have you already calculated all this data or are you supposed . Um and all stored as objects, so dot object files . Um which means that you just ret call constructor and call the load thing and call it there and you can create a list of them or a vector of them or whatever you wanna , yeah. And then or just call them one at a time to populate window. But that's what I wanted to how y how what format do you want the data to come back in. 'Cause it can come back as a almost anything what should it come back as? . Like when he was talking about like have an architecture that things are gonna plug into so that things are all modular, I mean it would be a good idea if we used that same idea for anything else we do. Or what else are we doing? Um the searches or whatever, you know, just sort of thing. I mean search results, if they're all in a predictable thing with a name, certain properties or a list of properties, a vector . Yeah. So um so I can have it so that it returns you a 'cause at the moment the main data structures are hash tables for the meetings that say it's got one that says percent it's called percent talk. One's percent noise and one is percent participation. Do you see what I mean? So and then it's got inside it's got a link for it's got a it's got the n speaker's name, and then it's got their percentage for that thing . So it can either come back as a you can have the hash table or you can have it returned as a vector, and it will say noise. Uh just a string is noise w X_ percent. It will say vector this cou I don't know, whatever. W you can either have it th you could either have it you could i have it like an embedded in vector or array of strings and each one represents one person or whatever what the easiest thing dec how how give me I can . Just a matter of deciding what we what would be easiest , all the way around I mean. Um so what will whenever we open a window for one speaker Okay, let's triage the payment service incident from 9:45 am. What do we know? I saw a spike in 500 errors on the checkout endpoint. Started around 9:30, peaked at 9:50. I checked logs. The database connection pool is exhausted. Max connections hit. So it's a capacity issue. Did we deploy anything recently? No deploys since yesterday. But traffic is up 30% due to a promotion. Okay, immediate fix: increase the pool size on the primary database. Can you do that now? On it. I'll bump it from 50 to 100 and restart the service. Should take 2 minutes. Good. While that's happening, let's confirm the root cause. Check for slow queries. I ran a query analysis. The 'get_user_orders' query is doing a full table scan. No index on user_id. That's a problem. We need to add that index. But first, let's verify the pool change works. Pool increased. Restarting now. I'll monitor for 5 minutes. Good. After that, we need a permanent fix: add the index and set up connection pooling limits. Assign owner? I'll own the index. I can create it tonight at 8 pm during low traffic. I'll own the pool configuration. I'll also add an alert for connection usage above 80%. Great. Let's document everything in the incident report by tomorrow 10 am. Send it to the team. Will do. I'll also schedule a post-mortem for Friday at 2 pm. Does that work? Yes. I'll bring the query performance data. Perfect. Any other action items? What about notifying stakeholders? I'll send a brief update to the product team by 11 am today. Also, we should consider a read replica for heavy read queries. I'll investigate by next Wednesday. Good. Let's reconvene at 3 pm to confirm stability. Thanks, everyone. See that's the ca How did we Can I have a look at that again? Okay. S If it's in that format , yeah. Sh pretty much, I would have thought. . It's speaker speaker is the uh controlling , yeah, yeah. Yeah. So all of this uh all that's calculated as well, stored as speaker objects . Yeah, that's that's easy. Some are quite amusing actually. The uh the influences of I lived in Germany for six months, don't know if that had any effect . Just spend too much time talking to Brits. That thing., where did these people come . So then the all that's calculated as well. All I have to do is get the dialogue acts. I don't think that'll be difficult. So then does this how does is how is this box populated? Is it populated by the one present or the one highlighted? Um the one present The one present, okay. . Although we could do th mm we could do the one highlighted I suppose. the moment I'm using there is there are methods that say um for the using, for other talks. So that's and it says like get get talk time, and you and y it takes a name, so that w that would call that and call the meetings method that said return that, and that, which should be an easy thing to . Um and the same for that that would be um implementing what you said, that you wanna see, per topic you wanna see which one spoken most, something like that. So you could you could zap through these topics . And um and it would come up with how much they spoke and you can pick the one that s looks the most yeah, that would be easy as well, yeah Yeah, okay. So I'll w I'll just leave in lots of methods that st that'll just return one number at a time. That'll be the easiest way . Okay, yeah, that's fine yeah, random things like just like return talking time . Get talk time I think it's called at the moment, something So each time are you going straight to the X_M_L_ files for for the information or as an object file. It stores it as an , and then they're much much smaller. They're only like a one um one thou one K_ . So it's all just pre-processed . And then it's just each method object's got a return bunch of return methods. You have to g re-create the object. It's got a load method is you call a null constructor, 'cause if you call the th proper constructor for each meeting, it goes off and does all the processing and stores own . And then um if you call a null constructor, then you pr call load and you can call load and whatever one or all of them or anything like that. Go is it for the entire corpus? Or is like individual ones, like t one fi one object for . That's nice. Oh, each meeting, okay yeah, yeah. Although you if that would be useful for some of the other stuff we're doing. Well, yeah tell it tells you who participated. At the moment it tells you who participated and the amount they participated put in there what topic was spoken about as well Yeah yeah, that'll be use that for the for the topic pop up window. Yeah, if that won't be too difficult. But be that would cause a problem with anything that wasn't annotated for topics. Or just return a null or a have a default, yeah some there are some default actually. The um a lot don't get their own ch . Because at the moment if you right-click on a topic window on one of the topics, you have the option of pop popping open a window which gives you a list of all the meetings containing that topic Okay. Right. Y oh yeah, that wouldn't be a problem. And then you could do a search over the meetings over the objects. 'Cause that's the thing, these these are so small, they can load each o all of the whole lot up and do a search of the whole lot to find who by So how how would you d how would you calculate that? Would you do the summarisation as you populate it the global statistics come that, don't they. 'Cause they're just for the meter met th the Oh right, so oh, so that that is all sta stored together The speaker class knows about all of that stuff , and the meeting class knows about Sounds good. So have you done these yet, the No no, but I don't think that'll be too difficult. . Mm just gotta decide on what we wanna What we want, yeah . I thought the other stuff was more important anyway I did that first . So it's all all usable now, can I do it tonight Mm no, design the GUI first, and uh 'cause it it w the problem is if you change the classes, it the object's serial numbers change and you can't re-load the object, so all the processing has to be done over again. And I haven't quite finished it. So It would become out of synch and get a bit funny. If I gave you one if I gave you it one and you worked on it, and then I changed it and run the thing again, you wouldn't ever able to load the objects back up . And you'd have to and then you'd have a v multiple copies of objects all over the place and it'd get . Well, let me know when when it's sort of usable if you wanna make the picture c you can do that without anything, I'm What do you mean, a picture it's not gonna take very . I mean it's m yeah. Alright. Well it won't take very long to get it all finished. But I think I'll need to have done all of this stuff too first . 'Cause otherwise the objects won't be the same. Sounds good. So where is that? Is that stored in the uh No, it's on my home directory. On your home directory, not yet. When it's finished up global , otherwise it would get confusing up-load my stuff as well, I just have to make one change to your file. Just to load this one instead of the the default . So it's two lines of code , are you wanting to write that in directly or what what do you wanna do what do you mean? ? If you wanna change my code. Well yeah, just the one thing that's like the action for do you wanna change that m the original M_ browser file then? Or your version, yeah, yeah . No. I did in my directory, just the actual one but a copy of it. Um I have a copy, yes yeah, I was going to update that one just 'cause yeah, it just makes sense that I usually work on my own copy for the day and then update it without checking if th if the one in the one made any changes to it yet. So yeah. Um yeah, I'll just make that one and I'll let you know. Yeah, let me know. 'Cause yeah, like I say, two lines of code Good morning, everyone. Let's start with the Q3 inventory count. We're short 200 units of SKU 440. That's concerning. I thought we had 1,500 in stock. Did the cycle count update? I ran the cycle count yesterday. It shows 1,300. So we're definitely short. Okay, we need to contact the supplier. Sarah, can you call them at 2:00 pm today? Sure. I'll ask about the missing 200 units and the lead time for the next order. Also, we have a shipment arriving on July 22. Can we expedite that? I'll email the supplier right now. Their address is someone@example.com. Good. And I'll check the backorder list for any other discrepancies. Remember, we need to finalize the purchase order by 5:00 pm tomorrow. Right. Mike, you'll handle the PO. Send it to me for approval. Will do. I'll also call the logistics team at 555-123-4567 to confirm delivery. I just got off the phone with the supplier. They said the missing units were a picking error. So they'll ship the 200 units by Friday, July 19? Yes, and they'll waive the shipping fee. But we need to confirm by 3:00 pm today. Great. I'll update the inventory system and adjust the reorder point to 500. Perfect. Let's set a reminder to follow up on July 23 at 10:00 am. I'll send a calendar invite. Also, should we audit the bin locations? Yes, schedule that for next week. Mike, you'll lead the audit. Okay. I'll need two helpers. Can we borrow from the receiving team? I'll ask. In the meantime, I'll print the discrepancy report. Thanks. Let's wrap up. Any other issues? No, that covers it. I'll send the follow-up email with all action items by 4:00 pm today. , if that. So, anyways um and then you can play. There's not much to do yet. But Have to get better results, like better presented So is that what you're working on now then, to in to rip to present the results nice , and just um to wire in the the topics and uh summaries. So um Well, also yeah, like that, that as well. So yeah. Yeah. just wanna find out what kind of objects those were that um for the other ones. So It goes in and highlights, 'cause that's . Actually for um um for an N_ text area, whatever it is , um they they defined some ha handy highlights on that. So you've got different highlights. You've got just look at the the what they wrote about it. They've got like user highlights, um selection highlights, time highlights and So you can quite easily if your text area is called area, you just do area dot set highlights or something, you know That's the way I did it to to , to cross-highlight between topic and then transcripts. Um so yeah, just a few more things to do with that and then uh once Pernilla gets the uh the index, um then that's gonna be kind of fun. Like I'm just wondering, have you had to well the way you're doi I was gonna ask if the way you were doing it, you were loading like a new corpus each time for each meeting, but you're doing the objects. So you don't need to just uh 'cause if we're if we do have t like if the inverted search says that there's, you know, ten documents, are we gonna have to load each of these ten corp corpora just to um do the individual next uh N_X_T_ search? That way it doesn't crash if you try and load all ten in one it crashes, doesn't dumb, if you can fool it, if you c if you c load up ten different si engines simultaneously, it can do that fine . But it can't do them if it thinks one, 'cause then it's about the amount that each if you you have to kinda call a new class and then it will , but if you don't yeah, I've got all this space, you can use some . Otherwise it goes oh no. It . Does it talk to you now, does talks to me, yeah . Say nice machine, it goes ? Yeah. Spent too much time in front of it, I think. Mm. Right, well I've been uh I've been doing some random pop-up windows for the speaker characterisation, which is good. So I can feel that in now . The windows are all there now after lots of fiddling. Oh, they're done, are they? Okay, cool. Well, you know, just the pop uh pop-up window . Because um it it m basically has to set up um like whatever ten pop-up windows in memory, as in already initialize them, because there's there might be ten speakers that all have to have different mee and Um and I'm working on when you click on a topic to see a list of the of the topics of of of the meetings that that topic was mentioned in . And I have uh a question about the we said we wanted a start screen . What kind of start screen do we want? I mean do we want some general blurb about welcome to the browser or something or is it more . Some some some speech and some music, some we have to yeah, while we're debugging we'll probably be getting sick of it. Um but no, or something that just sort of guides them to the most obvious things . So do we want yeah, maybe we could write an on like the whatever it's called, the the top of the window saying welcome to the meeting . Or a switch-board that comes up that's just a blank form like that with some buttons on . Load me a meeting, load me a search, load me something else Yeah, but how? M I mean at the moment the way it is it's uh it's a drop down menu, as you've , um with all the it's it's the dialogue class that you use there. Yeah. I was just gonna ask if we should assume that they all wanna load a meeting first, but not necessarily. I guess if they're doing a search on the entire, yeah think they should have two options, either load up a meeting that they choose or do a search you've got the results , you click on something search. It would need you to have a meeting loaded before it will start doing any searching at object model, and the only time you get one of those if you've loaded an observation probably even that s be too hard to put a check in there. And if it hasn't loaded then force him to load one. Yeah, which we but doesn't that way c you cou you could use the inverted file search to return a list of of meetings and then use one of those to load a search Can you not get this nom object um It has to be an observation, and even if you go and se you can go and search the whole corpus from that, but you have to have it has to start with something for some bizarre reason. The engine there's only one there's only one search method to the search . Uh the engine class only has wanna use yeah, we yeah, we wouldn't wanna use N_X_T_ at the beginning anyway, because we don't wanna search um locally, we wanna . So d so let's they know what meeting it is. Well , then they would open the meeting first, right ? So let's say they have two options, either pick one meeting or search globally to find a meeting that they like. Yeah. Or well the things they may n just be looking for a word or whate you know, like and if it shows up ten different meetings, then at that point they'll probably wanna like we want to like if it dumped by default goes with the first one and they want number five of the ones that are returned, I mean then they have to go through the No, but why do we want default? I mean just like to load up Like the thing is that I think Uh like when it loads up it'll load up the transcript window and the, whatever, other window. Right now I think just the topic ones. Um Although the time is probably more um caused by loading the actual data. So I'm just thinking if it's kinda like you were saying, you have to have a nom object, right? I mean before you do a search at all load up anyway. You can load a dumb one up that doesn't have any Yeah, but the okay, the global one feeds into the local. Um so if we're getting any usable data it's it's gonna be doing a search on each of those files. So it's gonna be loading up each of those one at a time to get the data , the the global um inverted file search gives the nom objects basically to the local search, right . But it's it could be time consuming, like if there are ten documents that be the case with search. . But only gives one at a time anyway, doesn't it? 'Cause otherwise you'll crash the thing. Um yeah, well I'm j just thinking of some way we could, you know, st cash the results and in a nice little format that'll make things a bit easier. But the thing is I mean if we've got that, then it's gonna be needing really really to load the entire corpus for that meeting, if uh if it's trying to show us where those were, if it's trying to highlight those in the text, transcript or whatever. And we're gonna have to have all that other data in there. So each time when we have a she search window and we have like, you know, ten different meetings, you know, with the word wireless comes up, go to meeting one, then it has to reload the nom object. Next one. Thanks for coming. We need final numbers for the gala by March 14. I have the venue deposit due Friday, so I need the budget approved by 5 pm tomorrow. I emailed the sponsor deck to everyone at someone@example.com this morning. Good. Let's lock the silent auction items first. How many do we have confirmed? Twenty-two. I still need ten more by March 20. I can call the three wineries on my list tomorrow at 10 am. Please do. Also, the catering headcount is due March 18 at noon. I will send the updated guest list to the caterer by 9 am on March 18. Do we have the AV quote yet? The last one was $4,200. Not yet. I will follow up with the AV company today and confirm by 4 pm. We also need volunteers. I have 8 signed up, but we need 15. I can post the volunteer sign-up link on the newsletter by Thursday. Great. And remind the board about the matching gift deadline on March 25. I will draft that reminder and send it by 2 pm Friday. Should we order the printed programs this week? Yes. Final copy is due to the printer on March 19 at 5 pm. I will proofread the program and return edits by 11 am on March 19. One more thing. The raffle license needs renewal. That takes about 6 weeks. Please start that today. Call the city office at 555-0142. I will call them right after this meeting and report back by 3 pm. Then we are set for the next check-in on March 17 at 9:30 am. Perfect. Let's meet here again and confirm all owners and dates. it's not it's not think that will be a much of a problem. It always seems to be slow loading up the first time at least, like that's all I of loading it up, test it, try something else and then shut down, load it up. But So um so just sorta based on that as a yeah. But uh if it doesn't take that long each time, then that should be f alright. I mean you can uh you know, the option is to do a search in the way that you d if you do a global search , first as a first step, and you return the meetings, as in they're not even the meetings but the name of the meetings , so you know, say you wanna search for the word language, then it gives you as a result all the meetings that contain the word . And then you can decide well I wanna search on this and this and this meeting on this meeting, or it strings for as long as possible, and then only return when they actually needs to has to search. When . And that way if they know specifically which meaning it is then I'm sure they don't wanna have the extra loading time they could avoid it they could check mark against the ones they wanna check. So Did we think about um better names for the meetings? Well I think they were in the text. We can probably do that ourselves and just sort of B_D_B_, you know, just do a , in the in in one of the papers they have m um names Oh do they do they re-translate . Like the the working the working group, is the meetings about even better understanding See if it's accurate. So I've yeah, I've put that in already to Okay, that's cool, that's So yeah, again concretely to the start-up start-up um libraries window. So who would the the um I_D_F_s? I mean the D_F_s. The document frequencies for each word need the uh the frequencies? Yeah, to do um what Steve's talking about you . To do the topic labelling , that. Right. Yeah, okay. Yeah , how is that? I mean do you think you would have have time for that as well? Well thing is if it's being done done the keywords or the the g I_D_F_s or the D_F_s already would a @'s trying to get uh to work on Friday. Um they did have all that and it was sorta built in and just uh had some trouble getting it running properly. Um but it had sort of all that standard sort of stuff, but it w it last I heard it wasn't working. So She was gonna look at, you know, more straight-forward sorta thing that really just fulfils what we need it to do. But if we need the if we do need the frequencies, then Can't you do any better for our search without the T_F_I_D_F_? Um I don't know. I think you need to been like a list of . It's the amount that they occur over documents. Basically, the amount they What's it stand for is the document frequency is the amount that each word occurs um no, what is it? Term frequency is the amount that that it occurs in ea one of them is the amount it occurs in each document and the other one is the amount it g occurs generally. So it occurs in specific documents to its general score bet more informative it is about a certain So the general score, would that be a um for the whole of the language or the for all , you can you might a stop list, so you remove stuff then the, which is gonna a a prob basically So what would the if we had the these topics, what what would the what would they look like . That'd probably be easiest a list of like three . Yeah, key-words, three f what's the I_ in T_F_I_D_F_ frequency inverse document frequency. I did do it once, I do have a Java class that does it for something , I don't know whether it'll work . Because that would be really handy then, we can actually test it on the user, as opposed to just doing not using it. 'Cause if you just have the segmentation, that's great, but we can't we can't compare it to the to the uh hand annotated, you know, the hand . also key-words gives you a a whole new type of search. You do keyword search. But you could do key-word search could be topic search, can they can be the same thing. Instead uh it would just search for key-words when it when they you tell him that with topics, but actually get searching with key-words. do you see what I mean? Yeah, that would work. That'd be really nice. But I suppose even calculating the the w the the what's-its-faces themselves would be too much too long. The easy bit is it's probably the easiest to calculate them based upon in their whole occurrences in i in the corpus than it is to calculate them per topic, 'cause you don't have to integrate as No, you can do you can do search without T_F_I_D_F_, you just can't rank the search. , that's what I'm thinking too what isn't that what the idea was in the first place to rank these rank the results so that Sort of, but then the main idea was more like to to speed it up, speed the search up, because N_X_T_ over the over the of the corpus was just not feasible down. Ranking it won't slow it down. No, but the general inverted file file, but it ranks the results be a nice extra. yeah. I thought that was part of it, but yeah, okay, it doesn't matter if it's not. Yeah, I I wasn't sure that in the the document . It's true. So what, it's only interim , I guess uh if you do if if that's not part of it, don't worry about it, it doesn't Yeah, I mean if you have time . Yeah, b nice to . 'Cause I mean then then it would give you like if you searched for a word, it would give you the the meetings, but also how often the w that word occurred in that meeting. That would be . Well it'd just give you a rank. It was the whole point the thing is I mean typically , this is your top one, this is . But th um the thing is we're just looking for when it happens in a meeting, if they're looking for particular term or something, they just wanna know if that term exists there and where does it exist and I wanna see it how informative? That T_F_I_D_F_ is an informative score, isn't c if you have a if if you search for language and you return like, you know, basically all of the meetings Okay, let's triage the payment service incident from 9:45 am. What do we know? I saw a spike in 500 errors on the checkout endpoint. Started around 9:30, peaked at 9:50. I checked logs. The database connection pool is exhausted. Max connections hit. So it's a capacity issue. Did we deploy anything recently? No deploys since yesterday. But traffic is up 30% due to a promotion. Okay, immediate fix: increase the pool size on the primary database. Can you do that now? On it. I'll bump it from 50 to 100 and restart the service. Should take 2 minutes. Good. While that's happening, let's confirm the root cause. Check for slow queries. I ran a query analysis. The 'get_user_orders' query is doing a full table scan. No index on user_id. That's a problem. We need to add that index. But first, let's verify the pool change works. Pool increased. Restarting now. I'll monitor for 5 minutes. Good. After that, we need a permanent fix: add the index and set up connection pooling limits. Assign owner? I'll own the index. I can create it tonight at 8 pm during low traffic. I'll own the pool configuration. I'll also add an alert for connection usage above 80%. Great. Let's document everything in the incident report by tomorrow 10 am. Send it to the team. Will do. I'll also schedule a post-mortem for Friday at 2 pm. Does that work? Yes. I'll bring the query performance data. Perfect. Any other action items? What about notifying stakeholders? I'll send a brief update to the product team by 11 am today. Also, we should consider a read replica for heavy read queries. I'll investigate by next Wednesday. Good. Let's reconvene at 3 pm to confirm stability. Thanks, everyone. , you wanna see where they actually spoke about it and where they just mentioned like a two word term, does the T_F_I_D_F_ ? It's not a compound noun, it's just two words together . Um in f I don't know. I don't know. Just something like uh As a compound noun. Uh . Well, essentially, I don't , yeah. And like an adjective in its most simple form it would do a separate rank for each one, each term . You could make it more complicated and make it do make it more complicated those up or something. Or for the words, period, each word in the um in the index that's way we were thinking it's just saying were these two words in in any of these documents, and then if it was then we go closer and do the the N_X_T_ search uh to look for the exact term or the regular expression or whatever you just do a sum of the um of the the individual T_F_I_D_F_ for each term returned, and generally will be a bit crude, but it will give you a d score, and the higher the more uh more informative each term is for each thing would give you a a thing. It's pretty crude anyway, but it's just looking for um if it's all it's gonna do is look for six separate c oh, 'cause then it's gonna go into the N_X_T_ search and return that we choose the list of meetings that we wanted to search to do that . So yeah, that's less crude isn't it. But Like I'm just wondering if if it's gonna give us something cool, then yeah, absolutely, but if it's sort like if the N_X_T_ search has still gotta be run to find these terms or these, you know, these doing any like um word pairs um wild cards work for something like that? So if you're looking for wireless, wired, wire, blah, blah, blah, you do wire with a star and um no know how that works actually, that's a problem for me too. So Or Pernilla. And uh . That's how I remem Yeah the idea is, that gives you an informative score. How you combine that is is up to you. I guess it there's lots in the literature work, yeah. Okay, then I'm just yeah . Sure that's not too bad. is there's a lo whole load about it in Manning and Schutz. So They've got a whole chunk about it's so just I_R_, isn't this. Basic information . They've got a big a good chapter on it. If you haven't got it, it's on Cognate Yeah. Me too. Hundreds of P_D_F_s Yeah, what if it's yeah. Do the P_D_F_s, switch it to Postscript, switch it back to P_D_F_, and then Don't know. Okay, so that's okay, that might be good. So to come back to the start-up screen",
+ "words": 6335,
+ "turns": 448,
+ "speech_s": 2215.515
+}

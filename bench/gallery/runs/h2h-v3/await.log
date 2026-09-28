@@ -1,0 +1,44 @@
+[await 10:32:05] device is UNLOCKED (waited 0s) - serial adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp
+[await 10:32:05] waiting for lock (owner: LlmRuntimeSpike bench/llm/run_slice.sh MiniCPM5-2B_int4.litertlm cpu minicpm-cpu-fix1 1790530224 82347), 0s
+[await 10:32:25] waiting for lock (owner: LlmRuntimeSpike bench/llm/run_slice.sh MiniCPM5-2B_int4.litertlm cpu minicpm-cpu-fix1 1790530224 82347), 20s
+[await 10:32:45] waiting for lock (owner: LlmRuntimeSpike bench/llm/run_slice.sh MiniCPM5-2B_int4.litertlm cpu minicpm-cpu-fix1 1790530224 82347), 40s
+[await 10:33:05] waiting for lock (owner: LlmRuntimeSpike bench/llm/run_slice.sh MiniCPM5-2B_int4.litertlm cpu minicpm-cpu-fix1 1790530224 82347), 60s
+[gallery] screen_off_timeout was 1800000
+[gallery] svc power stayon true
+[gallery] screen_off_timeout -> 1800000
+[gallery] now: stayon=7 timeout=1800000
+[gallery] keyguard: User "Zeeshan Haque" (id=0, flags=0xc13) (current): trusted=0, trustManaged=1, deviceLocked=0, strongAuthRequired=0x0
+[await 10:33:27] thermal guard: AP 39.1C (limit 45C)
+[await 10:33:27] AP 39.1C is under the 45C guard
+[await 10:33:27] probing the Max tokens slider (highest-first ladder, hard-bounded to 12 min)
+bench/gallery/await_unlock.sh: line 149: timeout: command not found
+[await 10:33:27] no ladder value was accepted; restoring the 4000 shipped default in the UI
+== device adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp 2026-09-27 {'battery_pct': 78, 'battery_temp_c': 43.1, 'thermal_status': 0, 'skin_c': 31.7, 'ap_c': 39.1, 'ac_powered': False}
+== tapping settings @ 606,113 ('Model settings''')
+[await 10:33:47] lock released after the maxTokens probe
+selection: 33 cases, 33 excerpted, budget 2675 input tokens (6971 chars), maxTokens 4000; measured slider value 4000
+corpus sha256[:16] 6880a6e8ce979d2e; prompts frozen in selected_prompts.jsonl
+[await 10:33:47] starting the scored slices (maxTokens=4000)
+[slices] tag=h2h-v3 want=33 cases (ids: bench/gallery/selected_cases.txt)
+[slices] maxTokens=4000 - sys=813 - reserve=512 -> input budget 2675 tok
+[slices] per-case timeout 420s, slice deadline 1020s, max 6 cases/slice
+[slices] slice 1: 0/33 captured
+[slices] 10:33:47 slice 1 starting; device:   AC powered: false   level: 78   temperature: 431 calendar_pkgs:2 ap:44.7C   mCharging=false
+[slices] thermal guard OK: AP 44.7C
+[gallery] screen_off_timeout was 1800000
+[gallery] svc power stayon true
+[gallery] screen_off_timeout -> 1800000
+[gallery] now: stayon=7 timeout=1800000
+[gallery] keyguard: User "Zeeshan Haque" (id=0, flags=0xc13) (current): trusted=0, trustManaged=1, deviceLocked=0, strongAuthRequired=0x0
+[slices] device Max tokens = unknown (run budget needs >= 4000)
+[gallery] device adb-RF8MA3AWAGZ-uOeNNA._adb-tls-connect._tcp
+[gallery] 33 cases from bench/actions/cases.jsonl
+[gallery] 33 frozen prompt(s) from bench/gallery/selected_prompts.jsonl
+[gallery] health battery 78% 43.1C thermal=0 skin=32.5C ap=43.2C
+[gallery] enabling send-email skill
+[gallery] FAILED: no node with contentDescription 'Toggle send-email' after 6 scroll(s)
+[gallery] WARNING: send-email could NOT be enabled - email_draft cases are not head-to-head
+[gallery] [1/33] ami-002 battery 78% 43.1C thermal=0 skin=30.7C ap=36.1C
+[gallery]     -> 0 intent(s), 435.3s, timeout, trunc=False
+[gallery] [2/33] ami-003 battery 78% 43.1C thermal=0 skin=26.1C ap=28.4C
+[await 10:46:50] run_slices.sh finished for tag h2h-v3

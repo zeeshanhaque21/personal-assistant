@@ -1,0 +1,92 @@
+{
+  "cases": 150,
+  "text_verified": 120,
+  "audio_unverified": 30,
+  "agreed": 20,
+  "flagged": 100,
+  "flagged_hard": 32,
+  "flagged_soft_only": 68,
+  "verifier_errors": 1,
+  "agreement_rate": 0.1667,
+  "hard_agreement_rate": 0.7333,
+  "hard_flag_reasons": [
+    [
+      "verifier missed contact (ground truth",
+      13
+    ],
+    [
+      "verifier invented email_draft ({\"extra_email\"",
+      8
+    ],
+    [
+      "verifier invented reminder ({\"due_datetime\"",
+      8
+    ],
+    [
+      "alarm_timer argument disagreement",
+      7
+    ],
+    [
+      "verifier missed share (ground truth",
+      6
+    ],
+    [
+      "verifier produced malformed calls",
+      5
+    ],
+    [
+      "verifier invented calendar_event ({\"begin_time\"",
+      2
+    ],
+    [
+      "calendar_event argument disagreement",
+      2
+    ],
+    [
+      "verifier invented share ({\"text\"",
+      2
+    ],
+    [
+      "verifier invented alarm_timer ({\"datetime\"",
+      1
+    ],
+    [
+      "verifier returned non-object",
+      1
+    ]
+  ],
+  "soft_flag_reasons": [
+    [
+      "maps argument disagreement",
+      19
+    ],
+    [
+      "reminder argument disagreement",
+      17
+    ],
+    [
+      "email_draft argument disagreement",
+      16
+    ],
+    [
+      "share argument disagreement",
+      12
+    ],
+    [
+      "sms_draft argument disagreement",
+      11
+    ],
+    [
+      "calendar_event argument disagreement",
+      8
+    ],
+    [
+      "alarm_timer argument disagreement",
+      6
+    ],
+    [
+      "contact argument disagreement",
+      2
+    ]
+  ]
+}
