@@ -21,6 +21,7 @@ import app.notebuddy.domain.ProcessingQueue
 import app.notebuddy.domain.SttEngine
 import app.notebuddy.domain.Transcript
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -257,7 +258,13 @@ internal class ProcessingQueueImpl(
             Log.i(TAG, "suggested for ${note.uid}: ${result.suggestions.size} actions via ${result.backend}")
         } catch (t: Throwable) {
             Log.w(TAG, "SUGGEST failed for ${note.uid}", t)
-            notes.upsert(note.copy(status = NoteStatus.READY, error = null))
+            // NonCancellable: the usual reason to land here is cancellation (the caller went away mid-run), and
+            // a suspend call in a cancelled scope throws before it persists anything. Without this the note stays
+            // SUGGESTING for good - the note list shows it as still transcribing, with no Re-suggest button to
+            // recover from, and only "Reprocess" clears it.
+            withContext(NonCancellable) {
+                notes.upsert(note.copy(status = NoteStatus.READY, error = null))
+            }
         } finally {
             _active.value = null
         }
