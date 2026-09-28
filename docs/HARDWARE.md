@@ -201,7 +201,7 @@ XiaoZhi is the AI voice assistant demo.
 - The audio codec is a single ES8311 handling both playback and capture; there is no separate ES7210 on this board (unlike the ESP32-S3-Korvo style boards).
 - Power rails are individually gated (e-paper 3.3V on GPIO6, audio on GPIO42, PA on GPIO46), so a peripheral will appear dead until its rail is enabled. In the board power code, LOW = on for EPD_PWR and Audio_PWR.
 - Native USB-Serial/JTAG means no CP210x/CH34x bridge; the device presents as a USB JTAG/serial debug unit.
-- TF card must be FAT32.
+- TF card must be FAT32. A full 12 h recording is 1.38 GB, still under the FAT32 4 GB per-file limit; SD_MMC free-space checks use `uint64_t`, so the card size does not overflow either.
 - First Arduino compilation is slow (documented in FAQ); not a hardware issue.
 - Resetting over USB can land in silent download mode (verified 2026-09-26). esptool's default `--after hard-reset` (RTS over USB-Serial/JTAG) repeatedly brought the chip up as `rst:0x15 (USB_UART_CHIP_RESET), boot:0x20 (DOWNLOAD(USB/UART0))`: no app, no BLE, no Wi-Fi, no serial output.
   Use `esptool --after watchdog-reset` to start the app. Do not keep a serial capture holding the port across a reset.

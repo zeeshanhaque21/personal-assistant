@@ -21,7 +21,9 @@ Changes go through the orchestrator; do not change it unilaterally.
 ## Recording format
 
 - WAV, PCM s16le, 16000 Hz, mono, from `/notes/note_NNN.wav` on the SD card.
-- Maximum recording length is 5 minutes (`MAX_REC_MS`), so one file is at most about 9.6 MB.
+- Maximum recording length is 12 hours (`MAX_REC_MS`), so one file is at most about 1.38 GB (16 kHz × 2 bytes × 43 200 s = 1 382 400 000 bytes). All size fields on both sides are 32-bit: `bytes`, `Content-Length` and the WAV RIFF/data sizes all fit in `uint32` (max 4 294 967 295), and `duration_ms` at 12 h is 43 200 000.
+- The device refreshes the WAV header sizes every 60 s while recording (`REC_HDR_EVERY_MS`), and repairs any stale header from the actual file length at boot, so a note left behind by a power cut still parses. Until that repair runs the header sizes of an interrupted recording are stale — readers must trust the file length (the `bytes` field and `Content-Length`), not the RIFF/data sizes.
+- The device's own cloud STT upload is capped at 25 MB by the provider, so a note longer than about 13.6 min (`WHISPER_MAX_BYTES`) is never sent from the device: the sync skips it, shows "too long - phone" on the transcribing screen, and logs `too long (N B) - transcribe on phone`. Those notes must be transcribed on the phone, which has no upload limit.
 - Note identity: `uid = "<created_unix>-<num>"`, where `num` is the device note number and `created_unix` is the recording start time in UTC seconds.
   Note numbers can be reused after deletion, so the phone keys notes on `(device_mac, uid)`.
 
