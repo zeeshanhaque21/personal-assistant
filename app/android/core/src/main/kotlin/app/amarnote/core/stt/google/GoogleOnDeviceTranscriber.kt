@@ -357,21 +357,25 @@ class GoogleOnDeviceTranscriber(private val context: Context) : SttTranscriber {
      * wait for it, because starting a session without it fails immediately with `ERROR_LANGUAGE_UNAVAILABLE`.
      */
     private suspend fun ensureModel(recognizer: SpeechRecognizer, executor: Executor) {
-        val support: RecognitionSupport = suspendCancellableCoroutine { cont ->
-            recognizer.checkRecognitionSupport(
-                intent(null),
-                executor,
-                object : RecognitionSupportCallback {
-                    override fun onSupportResult(recognitionSupport: RecognitionSupport) =
-                        cont.resume(recognitionSupport)
+        // A dropped service connection fires neither callback (measured on the Pixel: "Connection to speech
+        // recognition service lost" and then nothing), so the check is bounded and the failure left to sessionWithRetry.
+        val support: RecognitionSupport = withTimeoutOrNull(SUPPORT_CHECK_MS) {
+            suspendCancellableCoroutine { cont ->
+                recognizer.checkRecognitionSupport(
+                    intent(null),
+                    executor,
+                    object : RecognitionSupportCallback {
+                        override fun onSupportResult(recognitionSupport: RecognitionSupport) =
+                            cont.resume(recognitionSupport)
 
-                    override fun onError(error: Int) =
-                        cont.resumeWithException(
-                            IllegalStateException("cannot check on-device support (${errorName(error)})"),
-                        )
-                },
-            )
-        }
+                        override fun onError(error: Int) =
+                            cont.resumeWithException(
+                                IllegalStateException("cannot check on-device support (${errorName(error)})"),
+                            )
+                    },
+                )
+            }
+        } ?: throw IllegalStateException("on-device support check did not answer in ${SUPPORT_CHECK_MS / 1000} s")
         val installed = support.installedOnDeviceLanguages
         if (installed.any { it.startsWith("en") }) return
         val known = support.pendingOnDeviceLanguages + support.supportedOnDeviceLanguages
@@ -449,6 +453,9 @@ class GoogleOnDeviceTranscriber(private val context: Context) : SttTranscriber {
         /** Retries for a session that fails on the spot because the recognizer service is still coming up. */
         const val SESSION_ATTEMPTS = 4
         const val SESSION_RETRY_MS = 400L
+
+        /** Bound on `checkRecognitionSupport`; a healthy service answers in well under a second. */
+        const val SUPPORT_CHECK_MS = 10_000L
 
         /** Runaway guard: sessions advance at least [MIN_ADVANCE_SEC], so this bounds a pathological file. */
         const val MAX_SESSIONS = 400
