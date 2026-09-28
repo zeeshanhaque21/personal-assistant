@@ -52,12 +52,13 @@ do
   fi
 done
 
-if grep -qE 'migrated [1-9][0-9]* key' "$LOG"; then
-  echo "  ok      settings were carried across from the old namespace"
-elif grep -q 'migrated 0 key' "$LOG"; then
-  echo "  ok      nothing left to migrate (expected on any boot after the first)"
+# The Amar Note -> Note Buddy namespace shim was removed once every device had
+# migrated, so its absence from the boot log is now the expected result. The line
+# is only interesting on a build that still carries the shim.
+if grep -qE 'migrated [0-9]+ key' "$LOG"; then
+  echo "  ok      the boot carried the (now-removed) migration shim"
 else
-  echo "  MISSING the migration line; the rename may not have run at all"
+  echo "  ok      no migration shim in this build, as expected"
 fi
 echo "log: $LOG"
 
