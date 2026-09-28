@@ -1,0 +1,155 @@
+{
+  "did": "dcf5b2cae80e11d72f478a09",
+  "wid": "a6618b2cbeb1c50715f40fe8",
+  "url": "https://cad.onshape.com/documents/dcf5b2cae80e11d72f478a09/w/a6618b2cbeb1c50715f40fe8",
+  "name": "NoteBuddy Enclosure",
+  "aliases": {
+    "board": "37b0d04db3c59967c3c2e857",
+    "fs": "b34e02fd37fd0c3b4b5ab947"
+  },
+  "features": {
+    "noteBuddyPendant": {
+      "studio": "fs",
+      "into": "37b0d04db3c59967c3c2e857",
+      "params": {
+        "wall": "1.8 mm",
+        "clearance": "0.4 mm",
+        "batteryT": "10.5 mm",
+        "cornerR": "5 mm",
+        "frontR": "2.6 mm",
+        "backR": "1.6 mm",
+        "bailHole": "3.6 mm",
+        "fitGap": "0.15 mm",
+        "showBattery": true,
+        "explode": false
+      },
+      "name": "NoteBuddy Pendant",
+      "featureId": "F73PmDQRta2IGTR_100"
+    }
+  },
+  "asm": {
+    "NoteBuddy Pendant": "2be18990ccb59eb5d5c55c71",
+    "Enclosure": "7e0e11d0bf8952520a4172bd",
+    "Battery": "25b00d5f6be476c24dca9fa5",
+    "Board": "bdf3c91333faaefa9a9a22c0",
+    "Board/PCB": "8dd0e0dc977e80455f98386f",
+    "Board/Display": "312e2a1d3a8dd85f9ea59a71",
+    "Board/Display/FPC Connector": "e3af601cf1a85b3508e32e90",
+    "Board/Processor": "ba6243ef9f0d47ef0e779901",
+    "Board/Controls": "a4d0359ed017fbda8c1d45a7",
+    "Board/Connectors": "f6ccb4d34278df4274a15130",
+    "Board/Audio": "1fa65d0398ffe92283b8e08b",
+    "Board/RF": "effb57a862da77f9bdf9b4bd"
+  },
+  "asmSpec": {
+    "root": "NoteBuddy Pendant",
+    "studio": "board",
+    "groups": [
+      "Enclosure",
+      "Battery",
+      "Board",
+      "Board/PCB",
+      "Board/Display",
+      "Board/Display/FPC Connector",
+      "Board/Processor",
+      "Board/Controls",
+      "Board/Connectors",
+      "Board/Audio",
+      "Board/RF"
+    ],
+    "parts": {
+      "Pendant Shell": [
+        "Enclosure",
+        "Pendant Shell"
+      ],
+      "Pendant Back": [
+        "Enclosure",
+        "Pendant Back"
+      ],
+      "Battery 1100mAh (reference)": [
+        "Battery",
+        "LiPo 1100mAh 25x42x10 (reference)"
+      ],
+      "PCB 34x47.8x1.0": [
+        "Board/PCB",
+        "PCB 34x47.8x1.0"
+      ],
+      "E-Paper Panel 1.54in": [
+        "Board/Display",
+        "E-Paper Panel 1.54in"
+      ],
+      "Display Foam Pad": [
+        "Board/Display",
+        "Display Foam Pad"
+      ],
+      "FPC Connector 24P Body": [
+        "Board/Display/FPC Connector",
+        "FPC Connector 24P Body"
+      ],
+      "FPC Connector 24P Latch": [
+        "Board/Display/FPC Connector",
+        "FPC Connector 24P Latch"
+      ],
+      "FPC Contact 24P*": [
+        "Board/Display/FPC Connector",
+        "FPC Contact 24P #"
+      ],
+      "FPC Connector 6P Body": [
+        "Board/Connectors",
+        "FPC Connector 6P Body"
+      ],
+      "FPC Connector 6P Latch": [
+        "Board/Connectors",
+        "FPC Connector 6P Latch"
+      ],
+      "FPC Contact 6P*": [
+        "Board/Connectors",
+        "FPC Contact 6P #"
+      ],
+      "ESP32-S3 Module": [
+        "Board/Processor",
+        "ESP32-S3 Module"
+      ],
+      "SMD Component 4.0x4.4 (unlabeled)": [
+        "Board/Processor",
+        "SMD Component 4.0x4.4 (unlabeled)"
+      ],
+      "BOOT Switch (Record)": [
+        "Board/Controls",
+        "BOOT Switch (Record)"
+      ],
+      "PWR Switch (Power)": [
+        "Board/Controls",
+        "PWR Switch (Power)"
+      ],
+      "USB-C Receptacle": [
+        "Board/Connectors",
+        "USB-C Receptacle"
+      ],
+      "MX1.25 2P Connector (lower)": [
+        "Board/Connectors",
+        "MX1.25 2P Connector (lower)"
+      ],
+      "MX1.25 2P Connector (upper)": [
+        "Board/Connectors",
+        "MX1.25 2P Connector (upper)"
+      ],
+      "MicroSD Socket*": [
+        "Board/Connectors",
+        "MicroSD Socket #"
+      ],
+      "Header 2x5 2.54mm": [
+        "Board/Connectors",
+        "Header 2x5 2.54mm"
+      ],
+      "MEMS Microphone": [
+        "Board/Audio",
+        "MEMS Microphone"
+      ],
+      "Chip Antenna": [
+        "Board/RF",
+        "Chip Antenna"
+      ]
+    }
+  }
+}

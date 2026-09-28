@@ -1,0 +1,111 @@
+{
+ "root": "NoteBuddy Pendant",
+ "studio": "board",
+ "groups": [
+  "Enclosure",
+  "Battery",
+  "Board",
+  "Board/PCB",
+  "Board/Display",
+  "Board/Display/FPC Connector",
+  "Board/Processor",
+  "Board/Controls",
+  "Board/Connectors",
+  "Board/Audio",
+  "Board/RF"
+ ],
+ "parts": {
+  "Pendant Shell": [
+   "Enclosure",
+   "Pendant Shell"
+  ],
+  "Pendant Back": [
+   "Enclosure",
+   "Pendant Back"
+  ],
+  "Battery 1100mAh (reference)": [
+   "Battery",
+   "LiPo 1100mAh 25x42x10 (reference)"
+  ],
+  "PCB 34x47.8x1.0": [
+   "Board/PCB",
+   "PCB 34x47.8x1.0"
+  ],
+  "E-Paper Panel 1.54in": [
+   "Board/Display",
+   "E-Paper Panel 1.54in"
+  ],
+  "Display Foam Pad": [
+   "Board/Display",
+   "Display Foam Pad"
+  ],
+  "FPC Connector 24P Body": [
+   "Board/Display/FPC Connector",
+   "FPC Connector 24P Body"
+  ],
+  "FPC Connector 24P Latch": [
+   "Board/Display/FPC Connector",
+   "FPC Connector 24P Latch"
+  ],
+  "FPC Contact 24P*": [
+   "Board/Display/FPC Connector",
+   "FPC Contact 24P #"
+  ],
+  "FPC Connector 6P Body": [
+   "Board/Connectors",
+   "FPC Connector 6P Body"
+  ],
+  "FPC Connector 6P Latch": [
+   "Board/Connectors",
+   "FPC Connector 6P Latch"
+  ],
+  "FPC Contact 6P*": [
+   "Board/Connectors",
+   "FPC Contact 6P #"
+  ],
+  "ESP32-S3 Module": [
+   "Board/Processor",
+   "ESP32-S3 Module"
+  ],
+  "SMD Component 4.0x4.4 (unlabeled)": [
+   "Board/Processor",
+   "SMD Component 4.0x4.4 (unlabeled)"
+  ],
+  "BOOT Switch (Record)": [
+   "Board/Controls",
+   "BOOT Switch (Record)"
+  ],
+  "PWR Switch (Power)": [
+   "Board/Controls",
+   "PWR Switch (Power)"
+  ],
+  "USB-C Receptacle": [
+   "Board/Connectors",
+   "USB-C Receptacle"
+  ],
+  "MX1.25 2P Connector (lower)": [
+   "Board/Connectors",
+   "MX1.25 2P Connector (lower)"
+  ],
+  "MX1.25 2P Connector (upper)": [
+   "Board/Connectors",
+   "MX1.25 2P Connector (upper)"
+  ],
+  "MicroSD Socket*": [
+   "Board/Connectors",
+   "MicroSD Socket #"
+  ],
+  "Header 2x5 2.54mm": [
+   "Board/Connectors",
+   "Header 2x5 2.54mm"
+  ],
+  "MEMS Microphone": [
+   "Board/Audio",
+   "MEMS Microphone"
+  ],
+  "Chip Antenna": [
+   "Board/RF",
+   "Chip Antenna"
+  ]
+ }
+}
