@@ -52,9 +52,9 @@ do
   fi
 done
 
-# The Amar Note -> Note Buddy namespace shim was removed once every device had
-# migrated, so its absence from the boot log is now the expected result. The line
-# is only interesting on a build that still carries the shim.
+# The pre-rename NVS namespace shim was removed once every device had migrated, so
+# its absence from the boot log is now the expected result. The line only shows up
+# on a build that still carries it.
 if grep -qE 'migrated [0-9]+ key' "$LOG"; then
   echo "  ok      the boot carried the (now-removed) migration shim"
 else
