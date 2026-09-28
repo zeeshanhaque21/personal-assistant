@@ -20,6 +20,8 @@ object ModelCatalog {
         val displayName: String,
         val purpose: String,
         val files: List<FileSpec>,
+        /** Optional groups are downloaded and listed but never gate [ModelRepository.allReady]. */
+        val optional: Boolean = false,
     ) {
         val sizeBytes: Long = files.sumOf { it.bytes }
     }
@@ -27,6 +29,7 @@ object ModelCatalog {
     private const val PARAKEET_REPO = "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/main"
     private const val NEMOTRON_REPO = "https://huggingface.co/litert-community/Nemotron-3-Diarization-LiteRT/resolve/main"
     private const val VAD_REPO = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models"
+    private const val ZIPFORMER_REPO = "https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17/resolve/main"
 
     /** Parakeet v3 int8 transducer (sherpa-onnx offline). */
     val PARAKEET = Group(
@@ -69,9 +72,61 @@ object ModelCatalog {
         ),
     )
 
-    val groups: List<Group> = listOf(PARAKEET, NEMOTRON, VAD)
+    /**
+     * Streaming Zipformer (English, 20M int8) for the live transcript preview while recording (Q31/Q37).
+     * Optional: it is downloaded with the rest but never gates onboarding, because recording works without it.
+     * File names are prefixed so they cannot collide with Parakeet's own `tokens.txt` in the shared models dir.
+     */
+    val ZIPFORMER = Group(
+        id = "streaming-zipformer-en-20m",
+        displayName = "Streaming Zipformer (live preview)",
+        purpose = "Live transcript while recording",
+        optional = true,
+        files = listOf(
+            FileSpec("streaming-zipformer-encoder.int8.onnx", "$ZIPFORMER_REPO/encoder-epoch-99-avg-1.int8.onnx", "3810755ce7c3ab26b42a8bcf39d191308fa27fb0f53358823ba46141d03b7eb3", 42845182),
+            FileSpec("streaming-zipformer-decoder.int8.onnx", "$ZIPFORMER_REPO/decoder-epoch-99-avg-1.int8.onnx", "21e2a2acd961b3ac72f55be2f10f1a285e1b0b0ba010d7c0b6eab141411b163c", 539499),
+            FileSpec("streaming-zipformer-joiner.int8.onnx", "$ZIPFORMER_REPO/joiner-epoch-99-avg-1.int8.onnx", "e085d73b593cf9b0707f370dbd656d58327d3fe36d80d849202ef81df02cb01e", 259572),
+            FileSpec("streaming-zipformer-tokens.txt", "$ZIPFORMER_REPO/tokens.txt", "49e3c2646595fd907228b3c6787069658f67b17377c60aeb8619c4551b2316fb", 5048),
+        ),
+    )
+
+    val groups: List<Group> = listOf(PARAKEET, NEMOTRON, VAD, ZIPFORMER)
 
     val files: List<FileSpec> = groups.flatMap { it.files }
 
     fun byId(id: String): Group? = groups.firstOrNull { it.id == id }
+
+    /**
+     * On-device LLM weights. Deliberately outside [groups]: these are multi-GB optional downloads, so they
+     * must not gate onboarding's `allReady`, and the default one ships by sideload (`adb push` to
+     * `files/models/llm/`). [LlmBackend.modelFile] resolves whichever of them is on disk.
+     *
+     * Gemma 4 E2B is the pinned default: it loads in 1.1 s against MiniCPM5's 15.6 s on the Note 10+
+     * (bench/llm/RESULTS.md), and its template needs neither repair nor the model-type patch.
+     */
+    data class LlmSpec(val fileName: String, val displayName: String, val url: String, val sha256: String, val bytes: Long)
+
+    private const val GEMMA_REPO = "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main"
+    private const val MINICPM_REPO = "https://huggingface.co/litert-community/MiniCPM5-2B/resolve/main"
+
+    val LLM_DEFAULT = LlmSpec(
+        fileName = "gemma-4-E2B-it.litertlm",
+        displayName = "Gemma 4 E2B",
+        url = "$GEMMA_REPO/gemma-4-E2B-it.litertlm",
+        sha256 = "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c",
+        bytes = 2588147712L,
+    )
+
+    val LLM_CHOICES: List<LlmSpec> = listOf(
+        LlmSpec(
+            fileName = "MiniCPM5-2B_int4.litertlm",
+            displayName = "MiniCPM5 2B int4",
+            url = "$MINICPM_REPO/MiniCPM5-2B_int4.litertlm",
+            sha256 = "9858563beafbc6d5e0d25fcee3827541515296a9302ed3d088b16a58d4fbe7b8",
+            bytes = 1553670064L,
+        ),
+    )
+
+    /** Every selectable on-device LLM, default first. */
+    val llmModels: List<LlmSpec> = listOf(LLM_DEFAULT) + LLM_CHOICES
 }

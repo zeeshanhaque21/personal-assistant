@@ -351,7 +351,7 @@ internal class DeviceRepositoryImpl(
                 onNoteTransferred(
                     Note(
                         uid = r.uid,
-                        deviceMac = mac,
+                        origin = app.amarnote.domain.NoteOrigin.Device(mac),
                         // created is 0 when the device clock was unset at recording time; transfer time beats 1970.
                         createdAt = if (r.created > 0) Instant.ofEpochSecond(r.created) else Instant.now(),
                         durationMs = r.durationMs,

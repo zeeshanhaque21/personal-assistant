@@ -1,22 +1,27 @@
 package app.amarnote.core
 
 import android.content.Context
+import app.amarnote.core.actions.ActionRunnerImpl
+import app.amarnote.core.actions.SuggestionNotifier
 import app.amarnote.core.device.DeviceRepositoryImpl
 import app.amarnote.core.model.ModelRepositoryImpl
 import app.amarnote.core.notes.NotesRepositoryImpl
 import app.amarnote.core.queue.ProcessingQueueImpl
+import app.amarnote.core.record.PhoneRecorder
 import app.amarnote.core.secret.SecretStore
 import app.amarnote.core.store.DeviceStore
 import app.amarnote.core.store.NoteStore
 import app.amarnote.core.store.ReceivedLedger
 import app.amarnote.core.store.SettingsStore
 import app.amarnote.core.transfer.PendingScanReceiver
+import app.amarnote.domain.ActionRunner
 import app.amarnote.domain.AmarServices
 import app.amarnote.domain.DeviceRepository
 import app.amarnote.domain.ModelRepository
 import app.amarnote.domain.NotesRepository
 import app.amarnote.domain.ProcessingQueue
 import app.amarnote.domain.ProcessingSettings
+import app.amarnote.domain.Recorder
 import app.amarnote.domain.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -52,12 +57,16 @@ internal class AmarEngine(
     val modelsRepo: ModelRepositoryImpl,
     val queue: ProcessingQueueImpl,
     val settingsRepo: SettingsRepositoryImpl,
+    val actionsRunner: ActionRunner,
+    val recorderImpl: PhoneRecorder,
 ) : AmarServices {
     override val notes: NotesRepository = notesRepo
     override val device: DeviceRepository = deviceRepo
     override val models: ModelRepository = modelsRepo
     override val processing: ProcessingQueue = queue
     override val settings: SettingsRepository = settingsRepo
+    override val recorder: Recorder = recorderImpl
+    override val actions: ActionRunner = actionsRunner
 
     /** Startup work: load the index, start the worker, queue what is pending, resume a started model download. */
     fun bootstrap() {
@@ -125,6 +134,8 @@ object AmarCore {
             onDeleteOnDevice = { },
             onReprocess = { note -> queue.enqueue(note.uid) },
             onNoteChanged = { },
+            // "Re-suggest" on the note screen (plan Q2) goes through the same stage the pipeline runs.
+            onResuggest = { uid, remote -> queue.resuggest(uid, remote) },
         )
 
         val models = ModelRepositoryImpl(modelsDir, devModels, scope)
@@ -134,6 +145,11 @@ object AmarCore {
             models = models,
             notes = notes,
             scope = scope,
+            settings = { settings.processing.value },
+            secrets = secrets,
+            onSuggestions = { note ->
+                SuggestionNotifier.notify(app, note, "Suggestions ready: " + (note.title ?: note.summary?.take(40) ?: "note"))
+            },
         )
 
         val device = DeviceRepositoryImpl(
@@ -152,6 +168,14 @@ object AmarCore {
         )
         runBlocking { device.restoreSaved() }
 
+        val recorder = PhoneRecorder(
+            context = app,
+            notes = notes,
+            // App-private first (a download), then the sideloaded copy under getExternalFilesDir("models").
+            modelDirs = listOfNotNull(modelsDir, devModels),
+            onRecorded = { note -> queue.enqueue(note.uid) },
+        )
+
         return AmarEngine(
             context = app,
             scope = scope,
@@ -160,6 +184,8 @@ object AmarCore {
             modelsRepo = models,
             queue = queue,
             settingsRepo = settings,
+            actionsRunner = ActionRunnerImpl(app, notes),
+            recorderImpl = recorder,
         )
     }
 }

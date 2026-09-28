@@ -11,6 +11,7 @@ package app.amarnote.core.queue
 
 import android.content.Context
 import android.util.Log
+import app.amarnote.core.audio.WindowedWavReader
 import app.amarnote.core.diar.DiarizationResult
 import app.amarnote.core.diar.Diarizer
 import app.amarnote.core.diar.LiteRtEngine
@@ -76,6 +77,42 @@ internal class DiarizerGuard(
             lastReason = reason
         }
         // Nothing recovered; return the last result but say so plainly so the caller records it.
+        return GuardedDiarization(result, "all configs failed: $lastReason")
+    }
+
+    /**
+     * Streaming counterpart of [run]: diarizes the file through [reader] and retries the whole pass on a safer
+     * configuration when the first one is not trustworthy. Same [check] decision, same config ladder, same
+     * returned reason; a retry simply rewinds the reader and feeds the stream again.
+     */
+    fun runStream(
+        reader: WindowedWavReader,
+        expectSpeakers: Boolean,
+        onProgress: (Float) -> Unit = {},
+    ): GuardedDiarization {
+        val engine = ensureDiarizer() ?: return GuardedDiarization(null, "diarizer unavailable")
+        reader.reset()
+        var result = engine.runStream(reader, onProgress)
+        val firstConfig = result.configLabel
+        var reason = check(result, expectSpeakers)
+        if (reason == null) return GuardedDiarization(result, null)
+
+        Log.w(TAG, "streamed diarization looked wrong on $firstConfig (${reason}); retrying on a safer configuration")
+        var lastReason = reason
+        for (config in nextConfigs(currentConfig)) {
+            close()
+            currentConfig = config
+            val retried = ensureDiarizer() ?: continue
+            reader.reset()
+            result = retried.runStream(reader, onProgress)
+            reason = check(result, expectSpeakers)
+            if (reason == null) {
+                val note = "first pass $firstConfig: $lastReason; recovered on ${config.label}"
+                Log.w(TAG, "streamed diarization recovered on ${config.label}")
+                return GuardedDiarization(result, note)
+            }
+            lastReason = reason
+        }
         return GuardedDiarization(result, "all configs failed: $lastReason")
     }
 

@@ -44,6 +44,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -99,6 +100,7 @@ import app.amarnote.ui.nav.Route
 import app.amarnote.ui.note.NoteDetailScreen
 import app.amarnote.ui.onboarding.OnboardingFlow
 import app.amarnote.ui.onboarding.PairScreen
+import app.amarnote.ui.record.RecordScreen
 import app.amarnote.ui.settings.AboutScreen
 import app.amarnote.ui.settings.EngineUnavailableScreen
 import app.amarnote.ui.settings.SettingsScreen
@@ -229,6 +231,7 @@ private fun MainShell(debugLink: DebugLink?) {
                     ) {
                         when (route) {
                             Route.Home -> HomeScreen()
+                            Route.Record -> RecordScreen()
                             Route.Device -> DeviceScreen()
                             Route.Settings -> SettingsScreen()
                             Route.About -> AboutScreen()
@@ -284,6 +287,7 @@ private data class TabSpec(val route: Route, val label: String, val icon: ImageV
 
 private val Tabs = listOf(
     TabSpec(Route.Home, "Notes", Icons.Rounded.GraphicEq),
+    TabSpec(Route.Record, "Record", Icons.Rounded.Mic),
     TabSpec(Route.Device, "Device", Icons.Rounded.Memory),
     TabSpec(Route.Settings, "Settings", Icons.Rounded.Tune),
 )

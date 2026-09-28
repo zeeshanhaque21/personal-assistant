@@ -64,8 +64,8 @@ class Step(
  * Only the offline file path is used by the app (`runFile`).
  */
 class Nemotron3Diarizer(
-  private val engine: Engine,
-  private val mel: MelFrontend,
+  internal val engine: Engine,
+  internal val mel: MelFrontend,
   silence: FloatArray,
   val config: StreamConfig = StreamConfig.OFFLINE,
 ) {
@@ -88,7 +88,7 @@ class Nemotron3Diarizer(
     ropeSin = tables.second
   }
 
-  private fun encode(
+  internal fun encode(
     k: Int,
     g0: Int,
     frames: Int,
@@ -192,7 +192,7 @@ class Nemotron3Diarizer(
     return steps
   }
 
-  private fun Step.withFrontTime(mel: Double, frontend: Double) =
+  internal fun Step.withFrontTime(mel: Double, frontend: Double) =
     Step(index, firstFrame, melFrames, lookahead, length, pre, post, logits, numFrames, mel, frontend, encoderMs,
       cacheMs, totalMs + mel + frontend)
 

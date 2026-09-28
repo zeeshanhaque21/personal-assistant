@@ -258,7 +258,8 @@ class PipelineProbeService : Service() {
             val chunkStarts = stt.lastChunkStartsSec
             say(
                 "$name: stt load=${sttLoadMs}ms decode=${sttResult.decodeMs}ms words=${sttResult.words.size} " +
-                    "chunks=${stt.lastChunkCount} per_chunk=$chunkWords starts=$chunkStarts",
+                    "chunks=${stt.lastChunkCount} per_chunk=$chunkWords starts=$chunkStarts " +
+                    "retries=${stt.lastChunkRetries} retry_total=${stt.lastRetryCount}",
             )
 
             val diarT0 = System.currentTimeMillis()
@@ -283,6 +284,24 @@ class PipelineProbeService : Service() {
 
             File(external, "$name.txt").writeText(sttResult.text)
             File(external, "$name.rttm").writeText(rttm(name, result.runs))
+            // Note-format transcript (the same shape `NoteStore` persists) so bench scorers can read the
+            // pipeline's speaker-attributed output without re-deriving it from the RTTM.
+            val segments = Aligner.segments(words)
+            File(external, "$name.transcript.json").writeText(
+                buildString {
+                    append("{\n  \"text\": ").append(jsonString(sttResult.text)).append(",\n")
+                    append("  \"speakers\": [")
+                    append(speakers.joinToString(", ") { "{\"id\": ${it.id}, \"label\": ${jsonString(it.label)}}" })
+                    append("],\n  \"segments\": [\n")
+                    append(
+                        segments.joinToString(",\n") {
+                            "    {\"speakerId\": ${it.speakerId}, \"startMs\": ${it.startMs}, " +
+                                "\"endMs\": ${it.endMs}, \"text\": ${jsonString(it.text)}}"
+                        },
+                    )
+                    append("\n  ]\n}\n")
+                },
+            )
             outJson.writeText(
                 """
                 {

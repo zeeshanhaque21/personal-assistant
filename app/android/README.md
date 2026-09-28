@@ -23,14 +23,17 @@ Each owner adds dependencies only in its own module's `build.gradle.kts`, with l
 
 ## Build variants
 
-- `demoDebug`: UI on fakes, package `app.amarnote.demo`. `./gradlew :app:installDemoDebug`
-- `liveDebug`: UI on the real engine, package `app.amarnote`. `./gradlew :app:installLiveDebug`
-- Both install side by side, so UI and engine work never overwrite each other on a phone.
+- `liveDebug`: the only build that goes on a phone, package `app.amarnote`. `./gradlew :app:assembleLiveDebug`
+- `demoDebug` (UI on fakes, package `app.amarnote.demo`): build and preview on the Mac only. Never install it on a phone.
+- One Note Buddy app per phone (user rule, 2026-09-27): never install `.demo`, `.core.test`, `.agenttest` or any other side-by-side package. Update `app.amarnote` in place with `install -r`; never uninstall it or clear its data.
+- Install only with a pinned serial: `adb -s <serial> install -r app/build/outputs/apk/live/debug/app-live-debug.apk`.
+  Never run `gradlew install*` or `connected*` tasks: they install on every attached device, which twice
+  overwrote the user's Pixel build.
 
 ## Devices
 
-- Pixel 7 Pro (`192.168.68.125:35095`) is the user's own phone: no agent may install, launch, screenshot or run anything on it.
-  `.locks/pixel` is held permanently by the user. Earlier Pixel numbers in bench/ stay valid as reference.
+- Pixel 7 Pro is the user's own phone. Agents use it only with the user's explicit go-ahead for that session (granted 2026-09-27 for P4 Google STT, which needs API 33+ and AICore). The serial changes with wireless debugging; check `adb devices -l` for `Pixel_7_Pro`.
+  `.locks/pixel` is held by the user by default; the approved agent swaps the owner line and restores it from `.locks/pixel-owner.user-backup` afterwards. Back up `run-as app.amarnote` data under `backup/` before updating the app.
 - All agent device work happens on the Galaxy Note 10+ (USB serial `RF8MA3AWAGZ`; its wireless port 192.168.68.129:34207 stopped accepting connections). Always pass `-s RF8MA3AWAGZ`.
   Timed runs on it need `.locks/note10` (same mkdir recipe as below, with `note10` in place of `pixel`); while someone else holds it, do not launch or drive apps on it.
 - Superseded rules below that mention the Pixel lock now apply to `.locks/note10`.

@@ -2,24 +2,33 @@ package app.amarnote.domain
 
 import java.time.Instant
 
-/** A voice note recorded on the device and processed on the phone. Keyed by (deviceMac, uid). */
+/** A voice note, recorded on the ESP32 device or on the phone, processed on the phone. Keyed by (origin, uid). */
 data class Note(
     val uid: String,
-    val deviceMac: String,
+    val origin: NoteOrigin,
     val createdAt: Instant,
     val durationMs: Long,
     /** User title, or null to let the UI derive one from the transcript. */
     val title: String?,
     val tags: List<String>,
     val status: NoteStatus,
-    /** Absolute path of the verified WAV in app storage once transferred, else null. */
+    /** Absolute path of the verified WAV in app storage once transferred or recorded, else null. */
     val audioPath: String?,
     val transcript: Transcript?,
     /** Human-readable reason when status is FAILED. */
     val error: String?,
+    /** LLM summary, once the SUGGEST stage has run. */
+    val summary: String? = null,
+    val suggestions: List<SuggestedAction> = emptyList(),
 )
 
-enum class NoteStatus { ON_DEVICE, TRANSFERRING, QUEUED, TRANSCRIBING, DIARIZING, READY, FAILED }
+/** Where a note's audio came from. Device notes are keyed by the device MAC; phone notes by "phone". */
+sealed interface NoteOrigin {
+    data class Device(val mac: String) : NoteOrigin
+    data object Phone : NoteOrigin
+}
+
+enum class NoteStatus { ON_DEVICE, TRANSFERRING, RECORDING, QUEUED, TRANSCRIBING, DIARIZING, SUGGESTING, READY, FAILED }
 
 data class Transcript(
     val text: String,
@@ -79,13 +88,62 @@ data class ModelStatus(
     val error: String?,
 )
 
-enum class ProcessingStage { TRANSFER, TRANSCRIBE, DIARIZE, ALIGN }
+enum class ProcessingStage { TRANSFER, TRANSCRIBE, DIARIZE, ALIGN, SUGGEST }
 
-data class ProcessingProgress(val noteUid: String, val stage: ProcessingStage, val fraction: Float?)
+/** [fraction] is 0..1 when known. [doneMs]/[totalMs] let the UI show "Transcribing 42/180 min". */
+data class ProcessingProgress(
+    val noteUid: String,
+    val stage: ProcessingStage,
+    val fraction: Float?,
+    val doneMs: Long? = null,
+    val totalMs: Long? = null,
+)
+
+enum class SttEngine { PARAKEET, GOOGLE_ON_DEVICE, MLKIT_BASIC }
+
+enum class LlmBackend { ON_DEVICE, REMOTE, AUTO }
 
 data class ProcessingSettings(
     /** Only process while charging. */
     val chargingOnly: Boolean,
     /** Delete audio from the device after a verified transfer. */
     val deleteFromDeviceAfterTransfer: Boolean,
+    val sttEngine: SttEngine = SttEngine.PARAKEET,
+    val llmBackend: LlmBackend = LlmBackend.ON_DEVICE,
+    /** OpenAI-compatible base URL for the remote LLM backend, e.g. https://host/v1. */
+    val remoteLlmUrl: String = "https://moonscapenas.time-mora.ts.net/v1",
+    val remoteLlmModel: String = "llamacpp/qwen38-flash-next-iq3xxs",
+    /** Archive audio as Opus after processing to save space. */
+    val archiveOpus: Boolean = false,
+)
+
+enum class ActionType { SUMMARIZE, CALENDAR_EVENT, EMAIL_DRAFT, REMINDER, CONTACT, SMS_DRAFT, ALARM_TIMER, MAPS, SHARE }
+
+/**
+ * Q16 tiers: AUTO runs with no tap (summary, stored drafts); CONFIRM opens a prefilled screen in the target app;
+ * CONFIRM_SILENT executes silently after one tap (alarm/timer).
+ */
+enum class ActionTier { AUTO, CONFIRM, CONFIRM_SILENT }
+
+enum class ActionState { PENDING, DONE, DISMISSED, FAILED }
+
+/** One LLM-suggested phone action. [arguments] mirror the run_intent parameter JSON. */
+data class SuggestedAction(
+    val id: String,
+    val type: ActionType,
+    val arguments: Map<String, String>,
+    val tier: ActionTier,
+    val state: ActionState,
+    /** The transcript sentence that triggered it, for display. */
+    val evidence: String?,
+)
+
+/** One live-recording snapshot. [partialText] is the preview transcript; the final pipeline replaces it. */
+data class RecordingState(
+    val active: Boolean,
+    val paused: Boolean,
+    val elapsedMs: Long,
+    val noteUid: String?,
+    val partialText: String,
+    val level: Float,
 )

@@ -38,6 +38,9 @@ internal class ModelRepositoryImpl(
 
     private val groups = ModelCatalog.groups
 
+    /** Groups that gate [allReady]; optional ones (live-preview STT) download but never block onboarding. */
+    private val required = groups.filter { !it.optional }
+
     private val byId = MutableStateFlow(
         groups.associate { g ->
             g.id to ModelStatus(
@@ -58,8 +61,13 @@ internal class ModelRepositoryImpl(
         }.asStateFlow()
 
     override val allReady: StateFlow<Boolean> =
-        MutableStateFlow(groups.all { isComplete(it) }).also { out ->
-            scope.launch { models.collect { list -> out.value = list.all { it.state == ModelState.READY } } }
+        MutableStateFlow(ready()).also { out ->
+            scope.launch {
+                models.collect { list ->
+                    out.value = list.filter { m -> required.any { it.id == m.id } }
+                        .all { it.state == ModelState.READY }
+                }
+            }
         }.asStateFlow()
 
     private var job: Job? = null
@@ -77,12 +85,24 @@ internal class ModelRepositoryImpl(
     private fun isComplete(g: ModelCatalog.Group): Boolean =
         g.files.all { file(it).isFile && file(it).length() == it.bytes }
 
-    /** True once every parakeet and nemotron file is present at the right size. */
-    fun ready(): Boolean = groups.all { isComplete(it) }
+    /** True when a group's files are all present in the sideload directory but not yet copied into [modelsDir]. */
+    private fun sideloaded(g: ModelCatalog.Group): Boolean {
+        val dir = devModelDir ?: return false
+        return g.files.all { f ->
+            val external = File(dir, f.name)
+            external.isFile && external.length() == f.bytes && !(file(f).isFile && file(f).length() == f.bytes)
+        }
+    }
 
-    /** True when some model bytes are on disk but not all, i.e. a download began and did not finish. */
+    /** True once every required (non-optional) model file is present at the right size. */
+    fun ready(): Boolean = required.all { isComplete(it) }
+
+    /**
+     * True when model bytes exist on disk but a group is not complete: a download began and did not finish, or a
+     * whole group is sitting in the sideload directory and only needs copying in. Gates the resume-on-boot.
+     */
     fun downloadStarted(): Boolean =
-        !ready() && ModelCatalog.files.any { file(it).isFile || part(it).isFile }
+        !ready() && ModelCatalog.files.any { file(it).isFile || part(it).isFile } || groups.any { sideloaded(it) }
 
     override suspend fun downloadAll(): Result<Unit> = runCatching {
         val running = job

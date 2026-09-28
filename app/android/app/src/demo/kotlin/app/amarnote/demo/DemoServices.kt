@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 import app.amarnote.DebugControls
+import app.amarnote.domain.ActionRunner
 import app.amarnote.domain.AmarServices
 import app.amarnote.domain.DeviceRepository
 import app.amarnote.domain.DeviceState
@@ -14,6 +15,7 @@ import app.amarnote.domain.ModelRepository
 import app.amarnote.domain.ModelState
 import app.amarnote.domain.ModelStatus
 import app.amarnote.domain.Note
+import app.amarnote.domain.NoteOrigin
 import app.amarnote.domain.NoteStatus
 import app.amarnote.domain.NotesRepository
 import app.amarnote.domain.PairingState
@@ -22,6 +24,8 @@ import app.amarnote.domain.ProcessingProgress
 import app.amarnote.domain.ProcessingQueue
 import app.amarnote.domain.ProcessingSettings
 import app.amarnote.domain.ProcessingStage
+import app.amarnote.domain.Recorder
+import app.amarnote.domain.RecordingState
 import app.amarnote.domain.SettingsRepository
 import app.amarnote.domain.WifiState
 import java.io.File
@@ -123,6 +127,12 @@ class DemoServices(private val context: Context) : AmarServices, DebugControls {
             if (n.audioPath == null) return Result.failure(IllegalStateException("This note has not been transferred yet"))
             n.transcript?.let { t -> pendingTranscripts[uid] = Timed(t, n.durationMs) }
             return edit(uid) { it.copy(status = NoteStatus.QUEUED, transcript = null, error = null) }
+        }
+
+        override suspend fun resuggest(uid: String, remote: Boolean): Result<Unit> {
+            val n = notesFlow.value.firstOrNull { it.uid == uid } ?: return Result.failure(IllegalStateException("Note not found"))
+            if (n.transcript == null) return Result.failure(IllegalStateException("This note has no transcript yet"))
+            return edit(uid) { it.copy(status = NoteStatus.SUGGESTING, suggestions = emptyList(), summary = null) }
         }
 
         override suspend fun delete(uid: String, alsoOnDevice: Boolean): Result<Unit> {
@@ -284,6 +294,80 @@ class DemoServices(private val context: Context) : AmarServices, DebugControls {
         }
     }
 
+    /* ---------- Phone recording (P2 fake) ---------- */
+
+    private val recorderStateFlow = MutableStateFlow(RecordingState(false, false, 0L, null, "", 0f))
+    private var recordJob: Job? = null
+
+    override val recorder: Recorder = object : Recorder {
+        override val state: StateFlow<RecordingState> = recorderStateFlow.asStateFlow()
+
+        override suspend fun start(): Result<String> {
+            if (recorderStateFlow.value.active) return Result.failure(IllegalStateException("Already recording"))
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                return Result.failure(SecurityException("Microphone permission is needed to record"))
+            }
+            val uid = "phone-${System.currentTimeMillis()}"
+            recorderStateFlow.value = RecordingState(true, false, 0L, uid, "", 0f)
+            recordJob = scope.launch {
+                val started = System.currentTimeMillis()
+                var nextLine = 0
+                while (true) {
+                    delay(200)
+                    val s = recorderStateFlow.value
+                    if (!s.active) break
+                    val elapsed = if (s.paused) s.elapsedMs else System.currentTimeMillis() - started
+                    val partial = LiveScripts[0].take(nextLine + 1).joinToString(" ")
+                    if (!s.paused && elapsed / 2500 > nextLine) nextLine = (elapsed / 2500).toInt().coerceAtMost(LiveScripts[0].size - 1)
+                    recorderStateFlow.value = s.copy(
+                        elapsedMs = elapsed,
+                        partialText = if (s.paused) s.partialText else partial,
+                        level = if (s.paused) 0f else (0.25f + 0.6f * kotlin.math.abs(kotlin.math.sin(elapsed / 700.0)).toFloat()),
+                    )
+                }
+            }
+            return Result.success(uid)
+        }
+
+        override suspend fun pause(): Result<Unit> {
+            val s = recorderStateFlow.value
+            if (!s.active || s.paused) return Result.failure(IllegalStateException("Not recording"))
+            recorderStateFlow.value = s.copy(paused = true, level = 0f)
+            return Result.success(Unit)
+        }
+
+        override suspend fun resume(): Result<Unit> {
+            val s = recorderStateFlow.value
+            if (!s.active || !s.paused) return Result.failure(IllegalStateException("Not paused"))
+            recorderStateFlow.value = s.copy(paused = false)
+            return Result.success(Unit)
+        }
+
+        override suspend fun stop(): Result<Unit> {
+            val s = recorderStateFlow.value
+            if (!s.active) return Result.failure(IllegalStateException("Not recording"))
+            recordJob?.cancel()
+            recordJob = null
+            recorderStateFlow.value = RecordingState(false, false, 0L, null, "", 0f)
+            val uid = s.noteUid ?: return Result.success(Unit)
+            val duration = s.elapsedMs.coerceAtLeast(1_000)
+            val base = timeScript(LiveScripts[0], null)
+            pendingTranscripts[uid] = Timed(base.transcript, duration)
+            notesFlow.update { list ->
+                listOf(Note(uid, NoteOrigin.Phone, Instant.now(), duration, null, emptyList(), NoteStatus.QUEUED, null, null, null)) + list
+            }
+            return Result.success(Unit)
+        }
+    }
+
+    override val actions: ActionRunner = object : ActionRunner {
+        override suspend fun run(noteUid: String, actionId: String): Result<Unit> =
+            Result.failure(UnsupportedOperationException("Suggested actions are not available yet"))
+
+        override suspend fun dismiss(noteUid: String, actionId: String): Result<Unit> =
+            Result.failure(UnsupportedOperationException("Suggested actions are not available yet"))
+    }
+
     override fun stage(scenario: String) {
         when (scenario) {
             "empty" -> {
@@ -385,7 +469,7 @@ class DemoServices(private val context: Context) : AmarServices, DebugControls {
         val uid = "live-${System.currentTimeMillis()}"
         val timed = timeScript(turns, null)
         pendingTranscripts[uid] = timed
-        val note = Note(uid, MAC, Instant.now(), timed.durationMs, null, emptyList(), NoteStatus.ON_DEVICE, null, null, null)
+        val note = Note(uid, NoteOrigin.Device(MAC), Instant.now(), timed.durationMs, null, emptyList(), NoteStatus.ON_DEVICE, null, null, null)
         notesFlow.update { listOf(note) + it }
         deviceFlow.update { d -> d.copy(pendingNotes = notesFlow.value.count { it.status == NoteStatus.ON_DEVICE }) }
     }
@@ -439,7 +523,7 @@ class DemoServices(private val context: Context) : AmarServices, DebugControls {
             if (s.startFraction > 0f) startFractions[s.uid] = s.startFraction
             Note(
                 uid = s.uid,
-                deviceMac = MAC,
+                origin = NoteOrigin.Device(MAC),
                 createdAt = created,
                 durationMs = timed.durationMs,
                 title = s.title,

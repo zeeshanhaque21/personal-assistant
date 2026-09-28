@@ -29,8 +29,29 @@
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
   <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+  <!-- In-app phone recording (P2): the recorder foreground service holds the microphone. -->
+  <uses-permission android:name="android.permission.RECORD_AUDIO" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+
+  <!-- Suggested alarm/timer actions (P3) go through the stock clock app. -->
+  <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+
+  <!-- Q4: a suggested email/SMS names a person, so the runner resolves it to a number only on a unique
+       contact match. Optional: without it the name is handed to the target app verbatim. -->
+  <uses-permission android:name="android.permission.READ_CONTACTS" />
+
   <uses-feature android:name="android.hardware.bluetooth_le" android:required="true" />
   <uses-feature android:name="android.hardware.npu" android:required="false" />
+
+  <!-- Android 11+ package visibility: without these, resolveActivity() can't see Gmail or the mailto handler,
+       so the email card falls back to the generic share sheet instead of opening a Gmail draft. -->
+  <queries>
+    <package android:name="com.google.android.gm" />
+    <intent>
+      <action android:name="android.intent.action.SENDTO" />
+      <data android:scheme="mailto" />
+    </intent>
+  </queries>
 
   <application android:networkSecurityConfig="@xml/network_security_config">
     <!-- Plain HTTP is confined to the device's LAN API, see res/xml/network_security_config.xml. -->
@@ -87,8 +108,19 @@
         android:exported="false"
         android:foregroundServiceType="connectedDevice|dataSync" />
 
+    <!-- In-app phone recording (P2). Microphone FGS type is required to capture with the screen off. -->
+    <service
+        android:name="app.amarnote.core.record.RecorderService"
+        android:exported="false"
+        android:foregroundServiceType="microphone" />
+
     <receiver
         android:name="app.amarnote.core.transfer.PendingScanReceiver"
+        android:exported="false" />
+
+    <!-- Suggested reminders (P3) fire as alarms this receiver posts. -->
+    <receiver
+        android:name="app.amarnote.core.actions.ReminderReceiver"
         android:exported="false" />
 
     <receiver

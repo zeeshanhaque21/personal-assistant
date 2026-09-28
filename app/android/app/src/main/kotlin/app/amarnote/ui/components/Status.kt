@@ -43,9 +43,11 @@ import app.amarnote.ui.theme.speaker
 enum class DisplayStatus(val label: String, val inProgress: Boolean) {
     ON_DEVICE("On device", false),
     TRANSFERRING("Transferring", true),
+    RECORDING("Recording", true),
     QUEUED("Queued", false),
     TRANSCRIBING("Transcribing", true),
     LABELING("Labeling speakers", true),
+    SUGGESTING("Summarizing", true),
     READY("Ready", false),
     FAILED("Failed", false),
 }
@@ -53,9 +55,11 @@ enum class DisplayStatus(val label: String, val inProgress: Boolean) {
 fun Note.displayStatus(): DisplayStatus = when (status) {
     NoteStatus.ON_DEVICE -> DisplayStatus.ON_DEVICE
     NoteStatus.TRANSFERRING -> DisplayStatus.TRANSFERRING
+    NoteStatus.RECORDING -> DisplayStatus.RECORDING
     NoteStatus.QUEUED -> DisplayStatus.QUEUED
     NoteStatus.TRANSCRIBING -> DisplayStatus.TRANSCRIBING
     NoteStatus.DIARIZING -> DisplayStatus.LABELING
+    NoteStatus.SUGGESTING -> DisplayStatus.SUGGESTING
     NoteStatus.READY -> DisplayStatus.READY
     NoteStatus.FAILED -> DisplayStatus.FAILED
 }
@@ -63,7 +67,8 @@ fun Note.displayStatus(): DisplayStatus = when (status) {
 fun DisplayStatus.color(c: AmarColors): Color = when (this) {
     DisplayStatus.ON_DEVICE, DisplayStatus.QUEUED -> c.neutralChip
     DisplayStatus.TRANSFERRING -> c.info
-    DisplayStatus.TRANSCRIBING, DisplayStatus.LABELING -> c.accent
+    DisplayStatus.RECORDING -> c.danger
+    DisplayStatus.TRANSCRIBING, DisplayStatus.LABELING, DisplayStatus.SUGGESTING -> c.accent
     DisplayStatus.READY -> c.success
     DisplayStatus.FAILED -> c.danger
 }
@@ -73,6 +78,7 @@ fun ProcessingStage.label(): String = when (this) {
     ProcessingStage.TRANSCRIBE -> "Transcribing"
     ProcessingStage.DIARIZE -> "Labeling speakers"
     ProcessingStage.ALIGN -> "Aligning words"
+    ProcessingStage.SUGGEST -> "Summarizing and suggesting actions"
 }
 
 @Composable

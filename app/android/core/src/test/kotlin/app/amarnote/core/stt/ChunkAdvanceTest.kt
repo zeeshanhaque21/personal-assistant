@@ -85,4 +85,125 @@ class ChunkAdvanceTest {
         val next = ChunkedTranscriber.nextOffset(offset, end, decodeStopGlobal = end, overlap, leadIn)
         assertEquals("must fall back to the window end", end, next)
     }
+
+    // --- the join rule ---
+
+    private fun chunked(chunk: Int, vararg words: Pair<String, Float>) = words.map {
+        SttChunkWord(chunk, it.first, it.second, it.second + 0.3f)
+    }
+
+    @Test
+    fun aWordTheNextChunkRedecodedIsKeptOnce() {
+        // The measured join artifact: chunk 0 ended with "a budget" and chunk 1 re-decoded the boundary word, so the
+        // merged text repeated it ("a budget a budget of $4,000"). The rule keeps chunk 0's words only while they
+        // start before chunk 1's first word, so the boundary word survives exactly once, from chunk 1.
+        val all = chunked(0, "a" to 9.0f, "budget" to 9.2f) +
+            chunked(1, "budget" to 9.2f, "of" to 9.5f, "$4,000." to 9.7f)
+        val (words, perChunk) = ChunkedTranscriber.joinWords(all, 2)
+        assertEquals(listOf("a", "budget", "of", "$4,000."), words.map { it.text })
+        assertEquals(listOf(1, 3), perChunk.toList())
+    }
+
+    @Test
+    fun windowRelativeTimestampsWouldDeleteAlmostEveryWord() {
+        // The measured regression: decodeWindow handed back the first attempt's words relative to the window instead
+        // of file time (only the retry candidates were shifted). The join rule then saw each chunk's "first word" at
+        // about 0 s and deleted nearly everything — 103 words kept of 928 on conv_005_a. Every path out of
+        // decodeWindow must shift, so this pins the arithmetic the shift is for.
+        val unshifted = chunked(1, "of" to 0.4f, "$4,000." to 0.9f) // window-relative; should be 10.4 and 10.9
+        val before = chunked(0, "a" to 9.0f, "budget" to 9.2f) + unshifted
+        val (_, unshiftedKept) = ChunkedTranscriber.joinWords(before, 2)
+        assertEquals("chunk 0 looks late next to a 0 s chunk 1, so its words are cut", 0, unshiftedKept[0])
+
+        val shifted = ChunkedTranscriber.shiftWords(
+            unshifted.map { SttWord(it.text, it.startSec, it.endSec) }, 10.0f,
+        ).map { SttChunkWord(1, it.text, it.startSec, it.endSec) }
+        val (words, kept) = ChunkedTranscriber.joinWords(chunked(0, "a" to 9.0f, "budget" to 9.2f) + shifted, 2)
+        assertEquals(listOf("a", "budget", "of", "$4,000."), words.map { it.text })
+        assertEquals(2, kept[0])
+    }
+
+    @Test
+    fun equalWordFromTheNextChunkIsDroppedWhenTheCutDidNotRemoveIt() {
+        // The cut alone cannot catch this: chunk 1's first word starts at 12 s, after the "the" it re-decoded at
+        // 10.05 s, so the cut keeps both copies and the equality check has to drop the second one.
+        val all = chunked(0, "the" to 10.0f) + chunked(1, "the" to 10.05f, "plan" to 12.0f)
+        val (words, _) = ChunkedTranscriber.joinWords(all, 2)
+        assertEquals(listOf("the", "plan"), words.map { it.text })
+    }
+
+    @Test
+    fun anEmptyChunkKeepsThePreviousChunksWords() {
+        // A window whose retries all failed contributes no words; it must not act as a cut at time zero and delete
+        // the previous chunk's output.
+        val all = chunked(0, "hello" to 1.0f, "there" to 1.4f) + chunked(2, "again" to 20.0f)
+        val (words, perChunk) = ChunkedTranscriber.joinWords(all, 3)
+        assertEquals(listOf("hello", "there", "again"), words.map { it.text })
+        assertEquals(listOf(2, 0, 1), perChunk.toList())
+    }
+
+    @Test
+    fun timestampsPassThroughUnchanged() {
+        // The caller adds nothing to these; a padded retry already shifted them to file time.
+        val all = chunked(0, "one" to 3.25f)
+        val (words, _) = ChunkedTranscriber.joinWords(all, 1)
+        assertEquals(3.25f, words.single().startSec, 0f)
+        assertEquals(3.55f, words.single().endSec, 0f)
+    }
+
+    // --- the retry ladder's padded candidate ---
+
+    @Test
+    fun paddedRetryDropsTheAudioItOnlyPrependedAsContext() {
+        // Retry (a) hears [from - 0.25, end), so the recognizer also emits the words before the window. Shifting
+        // them into file time and keeping them would move this chunk's first word back before [from].
+        val raw = listOf(
+            SttWord("budget", 0.05f, 0.35f),
+            SttWord("of", 0.4f, 0.6f),
+            SttWord("$4,000.", 0.65f, 0.95f),
+        )
+        val kept = ChunkedTranscriber.clampWindowStart(raw, shiftSec = 9.0f, fromSec = 9.25f)
+        assertEquals(listOf("of", "$4,000."), kept.map { it.text })
+        assertEquals(9.4f, kept.first().startSec, 0.0001f)
+    }
+
+    @Test
+    fun paddedRetryDoesNotStealThePreviousChunksWords() {
+        // Without the clamp this is the regression: chunk 1's padded retry re-emits chunk 0's "hello there" just
+        // before 10 s, so chunk 1's first word lands at 9.3 s, the join rule cuts chunk 0 at 9.3 s and deletes both
+        // of its words. Clamped, chunk 1 starts at 10 s and chunk 0 keeps its output.
+        val all = chunked(0, "hello" to 8.6f, "there" to 9.0f) +
+            ChunkedTranscriber.clampWindowStart(
+                listOf(SttWord("hello", 0.1f, 0.4f), SttWord("there", 0.5f, 0.8f), SttWord("again", 1.1f, 1.4f)),
+                shiftSec = 9.2f,
+                fromSec = 10.0f,
+            ).map { SttChunkWord(1, it.text, it.startSec, it.endSec) }
+        val (words, perChunk) = ChunkedTranscriber.joinWords(all, 2)
+        assertEquals(listOf("hello", "there", "again"), words.map { it.text })
+        assertEquals(listOf(2, 1), perChunk.toList())
+    }
+
+    @Test
+    fun aWindowThatLostItsHeadIsRetried() {
+        // Measured on conv_005_b: the window [35.8, 50.8) decoded to words only from 48.3 s on. The decode is not
+        // empty, so the ladder must also fire on a head this far in, or the 12.5 s it lost stays lost.
+        val late = listOf(SttWord("a", 48.3f, 48.5f))
+        assertTrue(ChunkedTranscriber.headDropped(late, fromSec = 35.8f, endSec = 50.8f))
+        // The same drop in the smaller window of the single-chunk path is still a drop.
+        assertTrue(ChunkedTranscriber.headDropped(listOf(SttWord("a", 8f, 8.4f)), fromSec = 0f, endSec = 15f))
+    }
+
+    @Test
+    fun anEmptyWindowIsRetried() {
+        assertTrue(ChunkedTranscriber.headDropped(emptyList(), fromSec = 0f, endSec = 15f))
+    }
+
+    @Test
+    fun aWindowThatReachesItsHeadIsNotRetried() {
+        // A window starts in speech or in the overlap's silence, so its first word lands near the start.
+        assertEquals(false, ChunkedTranscriber.headDropped(listOf(SttWord("hello", 0.4f, 0.8f)), 0f, 15f))
+        assertEquals(false, ChunkedTranscriber.headDropped(listOf(SttWord("hello", 1.6f, 1.9f)), 0f, 15f))
+        // A 30 s single-pass clip that opens with silence is normal, not a dropped head: 8 s is under half of it.
+        assertEquals(false, ChunkedTranscriber.headDropped(listOf(SttWord("hello", 8f, 8.4f)), 0f, 30f))
+    }
 }

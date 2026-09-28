@@ -6,6 +6,7 @@
 package app.amarnote.core.diar
 
 import android.util.Log
+import app.amarnote.core.audio.WindowedWavReader
 import com.google.ai.edge.litert.Environment
 import java.io.File
 import java.nio.ByteBuffer
@@ -83,8 +84,78 @@ class Diarizer private constructor(
     return LogitsStats.of(all, speakers)
   }
 
+  /**
+   * Diarizes a whole file incrementally, reading it through [reader] one second at a time.
+   *
+   * Same arithmetic and same result as [run] (the P0 spike proved the streamed steps are bit-identical to the
+   * whole-file ones), but nothing proportional to the file length is ever held: the sample window, the embed
+   * window and the runs are all bounded, so a 3 h recording costs what a 5 min one does.
+   *
+   * [onProgress] receives the fed fraction of the file, for the UI.
+   */
+  fun runStream(reader: WindowedWavReader, onProgress: (Float) -> Unit = {}): DiarizationResult {
+    val t0 = System.nanoTime()
+    val session = openStream()
+    val tracker = RunTracker()
+    val acc = LogitsAccumulator(Nemotron3Diarizer.NUM_SPEAKERS)
+    val buf = FloatArray(WindowedWavReader.WINDOW)
+    reader.reset()
+    var fed = 0L
+    try {
+      while (fed < reader.numFrames) {
+        val n = reader.read(buf, minOf(buf.size.toLong(), reader.numFrames - fed).toInt())
+        if (n <= 0) break
+        for (s in session.feed(buf, 0, n)) {
+          tracker.feed(s)
+          acc.feed(s.logits)
+        }
+        fed += n
+        onProgress(fed.toFloat() / reader.numFrames)
+      }
+      for (s in session.finish()) {
+        tracker.feed(s)
+        acc.feed(s.logits)
+      }
+    } finally {
+      session.close()
+    }
+    val diarizeMs = (System.nanoTime() - t0) / 1_000_000L
+    val stats = acc.stats()
+    if (stats != null && stats.degenerate) {
+      Log.w(TAG, "streamed run produced degenerate logits on ${engine.configLabel}: $stats")
+    }
+    return DiarizationResult(
+      runs = tracker.finish(),
+      accelerator = engine.acceleratorLabel,
+      gpuFallbackReason = engine.fallbackReason,
+      loadMs = loadMs,
+      diarizeMs = diarizeMs,
+      frameCount = tracker.frames,
+      configLabel = engine.configLabel,
+      logitsStats = stats,
+      retryReason = null,
+    )
+  }
+
+  /**
+   * The offline whole-file pass over [samples], as steps instead of segments. Same call `run` makes; exposed so
+   * the streaming parity probe can compare per-frame logits against [openStream] on one engine.
+   */
+  fun runFileSteps(samples: FloatArray): List<Step> =
+    Nemotron3Diarizer(engine, MelFrontend(melFilters, hann), silence, StreamConfig.OFFLINE).runFile(samples)
+
+  /**
+   * Opens an incremental session that feeds the same offline graph in bounded windows. The engine is shared with
+   * this `Diarizer`, so a session must be finished (or closed) before [run] or another session is started.
+   */
+  fun openStream(config: StreamConfig = StreamConfig.OFFLINE, retainSteps: Boolean = false): DiarStreamSession =
+    DiarStreamSession(engine, melFilters, hann, silence, config, retainSteps)
+
   /** The configuration this engine is actually running ("gpu_fp16" / "cpu" / ...). */
   val configLabel: String get() = engine.configLabel
+
+  /** The accelerator in use ("gpu" / "cpu"), as reported by the engine. */
+  val acceleratorLabel: String get() = engine.acceleratorLabel
 
   /** Compile-failure fallback reason, if the requested config did not load. */
   val fallbackReason: String? get() = engine.fallbackLabel

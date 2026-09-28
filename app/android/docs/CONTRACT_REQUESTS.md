@@ -25,3 +25,15 @@ Proposal: `val transfer: StateFlow<ProcessingProgress?>` (or a map by uid), so t
 
 The delete sheet always offers "Also delete from Amar Note".
 A `Note.onDevice: Boolean` (or reuse of `deleteFromDeviceAfterTransfer` state per note) would let the UI hide that option when the file is already gone.
+
+## 2026-09-27: P2–P4 contract (approved by user, Q10 of docs/LLM_ACTIONS_PLAN.md)
+
+Applied directly by the lead so P2, P3 and P4 can build in parallel against one frozen contract.
+
+- `Note.deviceMac: String` → `Note.origin: NoteOrigin` (`Device(mac)` | `Phone`). On-disk `note.json` migrates on read in `NoteCodec`.
+- `NoteStatus` gains `RECORDING` (phone notes) and `SUGGESTING` (LLM stage).
+- `Note.summary`, `Note.suggestions: List<SuggestedAction>`; `ActionType`, `ActionTier`, `ActionState`.
+- `ProcessingStage.SUGGEST`; `ProcessingProgress.doneMs/totalMs` for "Transcribing 42/180 min".
+- `ProcessingSettings.sttEngine/llmBackend/remoteLlmUrl/remoteLlmModel/archiveOpus` (defaulted).
+- `ProcessingQueue.resuggest(uid, remote)`.
+- New services on `AmarServices`: `recorder: Recorder` (phone-mic recording, `RecordingState`), `actions: ActionRunner`.

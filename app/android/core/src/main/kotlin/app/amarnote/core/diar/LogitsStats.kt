@@ -109,6 +109,64 @@ data class LogitsStats(
 }
 
 /**
+ * Running version of [LogitsStats.of] for a stream whose steps are never all in memory at once.
+ *
+ * `of` concatenates every step's logits into one array (O(duration): 1.1 MB per hour of audio, and it is the only
+ * per-duration allocation the streaming diarizer would otherwise still make). This keeps the same summary in O(1)
+ * by folding each step as it is emitted, so a multi-hour run produces the guard's self-check numbers for free.
+ */
+class LogitsAccumulator(private val speakers: Int) {
+  private var rows = 0
+  private var lo = Float.MAX_VALUE
+  private var hi = -Float.MAX_VALUE
+  private var sum = 0.0
+  private var finite = 0L
+  private var nan = 0L
+  private var inf = 0L
+  private var maxProb = 0f
+
+  fun feed(logits: FloatArray) {
+    rows += logits.size / speakers
+    for (v in logits) {
+      if (v.isNaN()) {
+        nan++
+        continue
+      }
+      if (v.isInfinite()) {
+        inf++
+        continue
+      }
+      if (v < lo) lo = v
+      if (v > hi) hi = v
+      sum += v
+      finite++
+      val p = LogitsStats.sigmoid(v)
+      if (p > maxProb) maxProb = p
+    }
+  }
+
+  /** Null when nothing was fed, matching [Diarizer.statsOf]'s "no step emitted frames" case. */
+  fun stats(): LogitsStats? {
+    if (finite + nan + inf == 0L) return null
+    val any = finite + nan + inf
+    if (nan + inf == any) {
+      lo = 0f
+      hi = 0f
+    }
+    return LogitsStats(
+      rows = rows,
+      speakers = speakers,
+      min = if (lo == Float.MAX_VALUE) 0f else lo,
+      max = if (hi == -Float.MAX_VALUE) 0f else hi,
+      mean = (sum / finite.coerceAtLeast(1L)).toFloat(),
+      nanCount = nan.toInt(),
+      infCount = inf.toInt(),
+      maxProb = maxProb,
+    )
+  }
+}
+
+/**
  * One candidate configuration's calibration outcome: what [config] produced on the real calibration clip, and
  * whether it is usable. [reason] is null when the config passed. [runs] is the number of speaker runs produced.
  */

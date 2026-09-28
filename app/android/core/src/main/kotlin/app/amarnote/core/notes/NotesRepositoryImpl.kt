@@ -1,8 +1,12 @@
 package app.amarnote.core.notes
 
+import app.amarnote.core.record.RecorderHub
+import app.amarnote.core.record.WavWriter
 import app.amarnote.core.store.MarkdownExport
 import app.amarnote.core.store.NoteStore
 import app.amarnote.domain.Note
+import app.amarnote.domain.NoteOrigin
+import app.amarnote.domain.NoteStatus
 import app.amarnote.domain.NotesRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -15,6 +19,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /**
  * In-memory index over [NoteStore]'s directory-per-note files, exposed as a StateFlow and kept in sync by
@@ -26,6 +31,8 @@ internal class NotesRepositoryImpl(
     private val onDeleteOnDevice: suspend (Note) -> Unit,
     private val onReprocess: suspend (Note) -> Unit,
     private val onNoteChanged: suspend (Note) -> Unit,
+    /** Re-runs only the SUGGEST stage; wired to the queue by AmarCore. */
+    private val onResuggest: suspend (String, Boolean) -> Unit = { _, _ -> },
 ) : NotesRepository {
 
     private val _notes = MutableStateFlow<List<Note>>(emptyList())
@@ -35,8 +42,25 @@ internal class NotesRepositoryImpl(
 
     /** Loads the index once at startup. */
     suspend fun load() {
-        val all = store.loadAll().sortedByDescending { it.createdAt }
-        _notes.value = all
+        val all = store.loadAll()
+        val recovered = all.map { n ->
+            // A live recording is still being written; leave it alone.
+            if (n.status != NoteStatus.RECORDING || RecorderHub.session?.noteUid == n.uid) {
+                return@map n
+            }
+            // A recording that was live when the process died stays marked RECORDING on disk forever: nothing
+            // else clears it, so it would never reach the queue. The WAV header is refreshed as data lands, so
+            // whatever bytes exist are playable — queue them, and only fail a recording that captured nothing.
+            val bytes = n.audioPath?.let { File(it).length() } ?: 0L
+            val fixed = if (bytes > WavWriter.HEADER.toLong()) {
+                n.copy(status = NoteStatus.QUEUED)
+            } else {
+                n.copy(status = NoteStatus.FAILED, error = "Recording was interrupted before any audio was captured")
+            }
+            store.save(fixed)
+            fixed
+        }.sortedByDescending { it.createdAt }
+        _notes.value = recovered
     }
 
     override fun note(uid: String): Flow<Note?> = notes.map { list -> list.firstOrNull { it.uid == uid } }
@@ -72,6 +96,11 @@ internal class NotesRepositoryImpl(
         onReprocess(n)
     }
 
+    override suspend fun resuggest(uid: String, remote: Boolean): Result<Unit> = runCatching {
+        requireNote(uid)
+        onResuggest(uid, remote)
+    }
+
     override suspend fun delete(uid: String, alsoOnDevice: Boolean): Result<Unit> = runCatching {
         val n = requireNote(uid)
         if (alsoOnDevice) onDeleteOnDevice(n)
@@ -96,6 +125,9 @@ internal class NotesRepositoryImpl(
     }
 
     suspend fun find(uid: String): Note? = _notes.value.firstOrNull { it.uid == uid }
+
+    /** Absolute path of the note's WAV, whether or not it exists yet. Used by in-app recording. */
+    fun audioFile(origin: NoteOrigin, uid: String): File = store.audioFile(origin, uid)
 
     fun current(): List<Note> = _notes.value
 

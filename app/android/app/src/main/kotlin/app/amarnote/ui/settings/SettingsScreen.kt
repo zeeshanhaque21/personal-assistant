@@ -1,8 +1,11 @@
 package app.amarnote.ui.settings
 
+import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,21 +22,29 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.amarnote.core.llm.RemoteLlmKey
+import app.amarnote.domain.LlmBackend
 import app.amarnote.domain.ModelState
+import app.amarnote.domain.SttEngine
 import app.amarnote.ui.LocalServices
 import app.amarnote.ui.components.ActionRow
+import app.amarnote.ui.components.GlassTextField
 import app.amarnote.ui.components.GlassTopBar
 import app.amarnote.ui.components.LocalMessenger
 import app.amarnote.ui.components.LocalSheets
+import app.amarnote.ui.components.Pill
 import app.amarnote.ui.components.PrimaryButton
 import app.amarnote.ui.components.ScreenTitle
 import app.amarnote.ui.components.SecondaryButton
@@ -70,6 +81,8 @@ fun SettingsScreen() {
         ) {
             SectionLabel("Processing", Modifier.padding(start = Space.xxs, top = Space.xs))
             ProcessingCard()
+            SectionLabel("Assistant", Modifier.padding(start = Space.xxs, top = Space.m))
+            AssistantCard()
             SectionLabel("Speech models", Modifier.padding(start = Space.xxs, top = Space.m))
             ModelsCard()
             SectionLabel("About", Modifier.padding(start = Space.xxs, top = Space.m))
@@ -81,11 +94,13 @@ fun SettingsScreen() {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ProcessingCard() {
     val services = LocalServices.current
     val messenger = LocalMessenger.current
     val scope = rememberCoroutineScope()
+    val c = AmarTheme.colors
     val p by services.settings.processing.collectAsStateWithLifecycle()
     GlassCard(Modifier.fillMaxWidth()) {
         SwitchRow(
@@ -100,6 +115,95 @@ private fun ProcessingCard() {
             p.deleteFromDeviceAfterTransfer,
             { v -> scope.launch { services.settings.update(p.copy(deleteFromDeviceAfterTransfer = v)).onFailure { messenger.show(it.message ?: "Could not save") } } },
         )
+        Spacer(Modifier.height(Space.s))
+        Text("Speech engine", style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
+        Spacer(Modifier.height(Space.xs))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+            SttEngine.entries.forEach { engine ->
+                // Google's file-input recognizer needs API 33; ML Kit Basic and Parakeet run on the 31 floor.
+                if (engine == SttEngine.GOOGLE_ON_DEVICE && Build.VERSION.SDK_INT < 33) return@forEach
+                Pill(
+                    text = engineLabel(engine),
+                    selected = p.sttEngine == engine,
+                    onClick = { scope.launch { services.settings.update(p.copy(sttEngine = engine)).onFailure { messenger.show(it.message ?: "Could not save") } } },
+                )
+            }
+        }
+        Text(
+            "Speaker labels are added the same way whichever engine hears the words.",
+            style = MaterialTheme.typography.bodySmall,
+            color = c.textSecondary,
+        )
+    }
+}
+
+private fun engineLabel(engine: SttEngine): String = when (engine) {
+    SttEngine.PARAKEET -> "Parakeet, offline"
+    SttEngine.GOOGLE_ON_DEVICE -> "Google on-device (Android 13+)"
+    SttEngine.MLKIT_BASIC -> "ML Kit basic"
+}
+
+/**
+ * Plan Q3/Q15: which model answers, and where the remote one lives. The API key is written straight to the
+ * Keystore-backed secret store, never to the settings file.
+ */
+@Composable
+private fun AssistantCard() {
+    val services = LocalServices.current
+    val messenger = LocalMessenger.current
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val p by services.settings.processing.collectAsStateWithLifecycle()
+    var url by remember(p.remoteLlmUrl) { mutableStateOf(p.remoteLlmUrl) }
+    var model by remember(p.remoteLlmModel) { mutableStateOf(p.remoteLlmModel) }
+    var key by remember { mutableStateOf(runCatching { RemoteLlmKey.load(context) }.getOrDefault("")) }
+    var saving by remember { mutableStateOf(false) }
+    val c = AmarTheme.colors
+
+    fun save(updated: app.amarnote.domain.ProcessingSettings) {
+        scope.launch {
+            services.settings.update(updated).onFailure { messenger.show(it.message ?: "Could not save") }
+        }
+    }
+
+    GlassCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(Space.m)) {
+            Text("Answer with", style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
+            Spacer(Modifier.height(Space.xs))
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                Pill("On this phone", p.llmBackend == LlmBackend.ON_DEVICE, { save(p.copy(llmBackend = LlmBackend.ON_DEVICE)) }, Modifier.weight(1f))
+                Pill("Remote", p.llmBackend == LlmBackend.REMOTE, { save(p.copy(llmBackend = LlmBackend.REMOTE)) }, Modifier.weight(1f))
+                Pill("Auto", p.llmBackend == LlmBackend.AUTO, { save(p.copy(llmBackend = LlmBackend.AUTO)) }, Modifier.weight(1f))
+            }
+            Text(
+                "On this phone keeps transcripts private. Auto falls back to the remote model when the on-device one is missing.",
+                style = MaterialTheme.typography.bodySmall,
+                color = c.textSecondary,
+            )
+            Spacer(Modifier.height(Space.m))
+            GlassTextField(url, { url = it }, "Remote base URL", placeholder = "https://host/v1", keyboardType = KeyboardType.Uri)
+            Spacer(Modifier.height(Space.s))
+            GlassTextField(model, { model = it }, "Remote model", placeholder = "llamacpp/qwen38-flash-next-iq3xxs")
+            Spacer(Modifier.height(Space.s))
+            GlassTextField(key, { key = it }, "API key (optional)", password = true, supporting = "Stored encrypted on this phone.")
+            Spacer(Modifier.height(Space.m))
+            SecondaryButton(
+                "Save remote settings",
+                loading = saving,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    saving = true
+                    scope.launch {
+                        services.settings.update(p.copy(remoteLlmUrl = url.trim(), remoteLlmModel = model.trim()))
+                            .onFailure { messenger.show(it.message ?: "Could not save") }
+                        runCatching { RemoteLlmKey.save(context, key) }
+                            .onFailure { messenger.show(it.message ?: "Could not store the key") }
+                        saving = false
+                        messenger.show("Saved")
+                    }
+                },
+            )
+        }
     }
 }
 

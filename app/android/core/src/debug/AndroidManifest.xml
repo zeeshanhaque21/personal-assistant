@@ -12,6 +12,34 @@
         android:exported="true"
         android:foregroundServiceType="dataSync"
         tools:ignore="ExportedService" />
+
+    <!--
+      Streaming-diarization spike (P0). Runs in its own process so each duration gets a clean RSS high-water
+      mark, and so the offline path's whole-file arrays cannot pollute the streaming numbers.
+    -->
+    <service
+        android:name="app.amarnote.core.probe.DiarStreamProbeService"
+        android:exported="true"
+        android:process=":diarstream"
+        android:foregroundServiceType="dataSync"
+        tools:ignore="ExportedService" />
+
+    <!-- LLM-actions bench (P0). Reads snippets from filesDir/llm and writes JSON to externalFilesDir("llm"). -->
+    <service
+        android:name="app.amarnote.core.probe.LlmBenchService"
+        android:exported="true"
+        android:foregroundServiceType="dataSync"
+        tools:ignore="ExportedService" />
+
+    <!--
+      P4 STT-engine probe. Runs one Google engine (ML Kit GenAI Basic, or the platform on-device recognizer)
+      over a WAV in filesDir/probe and writes the transcript to externalFilesDir("probe").
+    -->
+    <service
+        android:name="app.amarnote.core.probe.SttProbeService"
+        android:exported="true"
+        android:foregroundServiceType="dataSync"
+        tools:ignore="ExportedService" />
   </application>
 
 </manifest>

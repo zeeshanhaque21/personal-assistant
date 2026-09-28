@@ -9,6 +9,8 @@
 #                                                                                libonnxruntime.so
 #   litert-api-2.2.0.aar    -> libs/litert-api-classes.jar   + src/main/jniLibs/arm64-v8a/liblitert_jni.so
 #   litert-2.2.0.aar        -> src/main/jniLibs/arm64-v8a/libLiteRt*.so
+#   litertlm-android-0.17.1.aar -> libs/litertlm-classes.jar + src/main/jniLibs/arm64-v8a/liblitertlm_jni.so
+#   LiteRT-LM v0.17.1 prebuilt/android_arm64 -> src/main/jniLibs/arm64-v8a/libLiteRtOpenCl*.so
 #
 # The litert-api classes come from Maven (com.google.ai.edge.litert:litert-api) with its own
 # liblitert_jni.so; the runtime libLiteRt*.so comes from the litert AAR. Shipping both
@@ -110,6 +112,53 @@ while IFS=: read -r want name; do
 done <<'EOF'
 97355a36cb8ac7628cf407773291e98da79f3ef184cc43cb0e57dedf5f0c0637:libLiteRt.so
 7c63d606a48e9479499c012f6732623f9e6fc26250c5bdf6724af205d73eb0fb:libLiteRtClGlAccelerator.so
+EOF
+
+# ---- LiteRT-LM (LLM actions runtime: Kotlin classes + JNI + GPU accelerators) ---------------------------
+#
+# Same unpacking route as the two runtimes above rather than a Maven dependency on
+# com.google.ai.edge.litertlm:litertlm-android, because the AAR does not contain the GPU accelerators at all
+# (they are only published in the GitHub release's prebuilt/android_arm64/ directory), so a fetch step is
+# required regardless; one mechanism for all three runtimes beats a hybrid. It also keeps :core off the AAR's
+# transitive kotlinx-coroutines-android 1.11.0 upgrade (this module pins 1.10.2 via :app).
+#
+# The AAR's jni/arm64-v8a/liblitertlm_jni.so statically links the LiteRT runtime (no DT_NEEDED on libLiteRt.so),
+# so the accelerators it dlopens at runtime must be ABI-compatible with that embedded copy -> both accelerator
+# files come from the matching v0.17.1 tag.
+#
+# No .so name collision with the LiteRT 2.2.0 files above: the prebuilt directory ships no
+# libLiteRtClGlAccelerator.so, so the 2.2.0 build of that file (used by the diarizer) stays the only one in
+# the APK. libLiteRtGpuAccelerator/WebGpu/dawn are deliberately NOT shipped (they need the WebGPU path; the
+# Note 10+ exposes libOpenCL.so via /vendor/etc/public.libraries.txt, so OpenCL is the GPU backend).
+LITERTLM_VERSION="0.17.1"
+LITERTLM_AAR="litertlm-android-$LITERTLM_VERSION.aar"
+LITERTLM_URL="https://dl.google.com/dl/android/maven2/com/google/ai/edge/litertlm/litertlm-android/$LITERTLM_VERSION/litertlm-android-$LITERTLM_VERSION.aar"
+# Recorded 2026-09-27 from the release artifact above.
+LITERTLM_AAR_SHA="a8aeaa6b128e9b0f1c7fe5e620932a7030cfff1ac9c0dc133d8c79711de5cf4d"
+
+fetch "$LITERTLM_URL" "$libs/$LITERTLM_AAR" "$LITERTLM_AAR_SHA"
+verify "$libs/$LITERTLM_AAR" "$LITERTLM_AAR_SHA" "libs/$LITERTLM_AAR"
+
+rm -rf "$work/litertlm" && mkdir -p "$work/litertlm"
+unzip -o -q "$libs/$LITERTLM_AAR" 'classes.jar' 'jni/arm64-v8a/liblitertlm_jni.so' -d "$work/litertlm"
+cp "$work/litertlm/classes.jar" "$libs/litertlm-classes.jar"
+verify "$libs/litertlm-classes.jar" "47c0de5858be5e068f4784bee22c523e8acbd8aa00033154f78dc09138453ac5" \
+  "libs/litertlm-classes.jar"
+cp "$work/litertlm/jni/arm64-v8a/liblitertlm_jni.so" "$jni/liblitertlm_jni.so"
+verify "$jni/liblitertlm_jni.so" "44f900f3ea6c5224f3395c1548dfa7e825f4412ba3833f994c5c306831a57086" \
+  "jniLibs/arm64-v8a/liblitertlm_jni.so"
+
+# GPU (OpenCL) accelerators, from the release tag that matches the JNI above. media.githubusercontent.com
+# serves the raw LFS bytes; upstream publishes no digest, so each sha256 was recorded once after download.
+LITERTLM_PREBUILT="https://media.githubusercontent.com/media/google-ai-edge/LiteRT-LM/v$LITERTLM_VERSION/prebuilt/android_arm64"
+while IFS=: read -r want name; do
+  fetch "$LITERTLM_PREBUILT/$name" "$libs/$name" "$want"
+  verify "$libs/$name" "$want" "libs/$name"
+  cp "$libs/$name" "$jni/$name"
+  verify "$jni/$name" "$want" "jniLibs/arm64-v8a/$name"
+done <<'EOF'
+b9c1176991157cb6e801bc96ef2c5abbb2b7fcdcad45db3b3333b5fccb955be1:libLiteRtOpenClAccelerator.so
+4993295bbf6ae0bb0f8fd1c5621595dd0e00876231aa348b11dc624146000a0a:libLiteRtTopKOpenClSampler.so
 EOF
 
 echo "core native libs ready"

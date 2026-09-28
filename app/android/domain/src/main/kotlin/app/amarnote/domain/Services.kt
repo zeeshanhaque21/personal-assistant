@@ -14,6 +14,8 @@ interface AmarServices {
     val models: ModelRepository
     val processing: ProcessingQueue
     val settings: SettingsRepository
+    val recorder: Recorder
+    val actions: ActionRunner
 }
 
 interface NotesRepository {
@@ -26,6 +28,8 @@ interface NotesRepository {
     suspend fun setTags(uid: String, tags: List<String>): Result<Unit>
     suspend fun renameSpeaker(uid: String, speakerId: Int, label: String): Result<Unit>
     suspend fun reprocess(uid: String): Result<Unit>
+    /** Re-run only the SUGGEST stage, optionally forcing the remote backend. */
+    suspend fun resuggest(uid: String, remote: Boolean): Result<Unit>
     suspend fun delete(uid: String, alsoOnDevice: Boolean): Result<Unit>
     /** Markdown export for the Android share sheet. */
     suspend fun exportMarkdown(uid: String): Result<String>
@@ -65,4 +69,19 @@ interface ProcessingQueue {
 interface SettingsRepository {
     val processing: StateFlow<ProcessingSettings>
     suspend fun update(settings: ProcessingSettings): Result<Unit>
+}
+
+/** In-app phone-mic recording (P2). One recording at a time; stop queues the note for processing. */
+interface Recorder {
+    val state: StateFlow<RecordingState>
+    suspend fun start(): Result<String>
+    suspend fun pause(): Result<Unit>
+    suspend fun resume(): Result<Unit>
+    suspend fun stop(): Result<Unit>
+}
+
+/** Executes or dismisses a suggested action (P3). */
+interface ActionRunner {
+    suspend fun run(noteUid: String, actionId: String): Result<Unit>
+    suspend fun dismiss(noteUid: String, actionId: String): Result<Unit>
 }

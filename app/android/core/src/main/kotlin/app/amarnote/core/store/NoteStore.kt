@@ -5,10 +5,15 @@ import app.amarnote.core.util.readText
 import app.amarnote.core.util.toJsonArray
 import app.amarnote.core.util.toStringList
 import app.amarnote.core.util.writeTextAtomic
+import app.amarnote.domain.ActionState
+import app.amarnote.domain.ActionTier
+import app.amarnote.domain.ActionType
 import app.amarnote.domain.Note
+import app.amarnote.domain.NoteOrigin
 import app.amarnote.domain.NoteStatus
 import app.amarnote.domain.Speaker
 import app.amarnote.domain.SpeakerSegment
+import app.amarnote.domain.SuggestedAction
 import app.amarnote.domain.Transcript
 import app.amarnote.domain.Word
 import org.json.JSONArray
@@ -19,18 +24,24 @@ import java.time.Instant
 /**
  * On-disk representation of one note.
  *
- * Layout: filesDir/notes/<deviceMac>_<uid>/
+ * Layout: filesDir/notes/<originKey>_<uid>/  where originKey is the device MAC or "phone"
  *   note.json      - this object (atomic write via temp + rename)
- *   audio.wav      - the verified transfer
+ *   audio.wav      - the verified transfer or in-app recording
  *   transcript.json - the transcript only, duplicated for tooling convenience
  *
  * No Room / KSP: a plain directory per note keeps the AGP 9 built-in-Kotlin toolchain risk at zero.
  */
 internal object NoteCodec {
 
+    /** Directory-name prefix for a note: the device MAC for device notes, "phone" for phone recordings. */
+    fun originKey(origin: NoteOrigin): String = when (origin) {
+        is NoteOrigin.Device -> origin.mac
+        NoteOrigin.Phone -> "phone"
+    }
+
     fun json(note: Note): JSONObject = JSONObject().apply {
         put("uid", note.uid)
-        put("deviceMac", note.deviceMac)
+        put("origin", originJson(note.origin))
         put("createdAt", note.createdAt.toEpochMilli())
         put("durationMs", note.durationMs)
         put("title", note.title ?: JSONObject.NULL)
@@ -39,6 +50,44 @@ internal object NoteCodec {
         put("audioPath", note.audioPath ?: JSONObject.NULL)
         put("transcript", note.transcript?.let(::transcriptJson) ?: JSONObject.NULL)
         put("error", note.error ?: JSONObject.NULL)
+        put("summary", note.summary ?: JSONObject.NULL)
+        put("suggestions", JSONArray().apply { for (s in note.suggestions) put(suggestionJson(s)) })
+    }
+
+    private fun originJson(origin: NoteOrigin): JSONObject = when (origin) {
+        is NoteOrigin.Device -> JSONObject().put("type", "device").put("mac", origin.mac)
+        NoteOrigin.Phone -> JSONObject().put("type", "phone")
+    }
+
+    private fun suggestionJson(a: SuggestedAction): JSONObject = JSONObject().apply {
+        put("id", a.id)
+        put("type", a.type.name)
+        put("arguments", JSONObject(a.arguments as Map<*, *>))
+        put("tier", a.tier.name)
+        put("state", a.state.name)
+        put("evidence", a.evidence ?: JSONObject.NULL)
+    }
+
+    private fun suggestionFrom(j: JSONObject): SuggestedAction = SuggestedAction(
+        id = j.getString("id"),
+        type = runCatching { ActionType.valueOf(j.getString("type")) }.getOrDefault(ActionType.SUMMARIZE),
+        arguments = j.optJSONObject("arguments")?.let { o ->
+            buildMap { for (k in o.keys()) put(k, o.optString(k)) }
+        } ?: emptyMap(),
+        tier = runCatching { ActionTier.valueOf(j.optString("tier")) }.getOrDefault(ActionTier.CONFIRM),
+        state = runCatching { ActionState.valueOf(j.optString("state")) }.getOrDefault(ActionState.PENDING),
+        evidence = j.optStringOrNull("evidence"),
+    )
+
+    /** [origin] migration: note.json written before 2026-09-27 has `deviceMac` and no `origin`. */
+    private fun originFrom(j: JSONObject): NoteOrigin {
+        j.optJSONObject("origin")?.let { o ->
+            return when (o.optString("type")) {
+                "phone" -> NoteOrigin.Phone
+                else -> NoteOrigin.Device(o.optString("mac"))
+            }
+        }
+        return NoteOrigin.Device(j.optString("deviceMac"))
     }
 
     private fun transcriptJson(t: Transcript): JSONObject = JSONObject().apply {
@@ -72,14 +121,13 @@ internal object NoteCodec {
 
     /** Reads only known keys, so note.json files written by older builds (with a `sync` object) still load. */
     fun decode(json: JSONObject, fallbackAudio: File): Note {
-        val deviceMac = json.getString("deviceMac")
         val uid = json.getString("uid")
         val transcript = json.optJSONObject("transcript")?.let(::transcriptFrom)
         val audioPath = json.optStringOrNull("audioPath")?.takeIf { File(it).exists() }
             ?: fallbackAudio.takeIf { it.exists() }?.absolutePath
         return Note(
             uid = uid,
-            deviceMac = deviceMac,
+            origin = originFrom(json),
             createdAt = Instant.ofEpochMilli(json.optLong("createdAt", 0L)),
             durationMs = json.optLong("durationMs", 0L),
             title = json.optStringOrNull("title"),
@@ -88,6 +136,10 @@ internal object NoteCodec {
             audioPath = audioPath,
             transcript = transcript,
             error = json.optStringOrNull("error"),
+            summary = json.optStringOrNull("summary"),
+            suggestions = json.optJSONArray("suggestions")?.let { arr ->
+                List(arr.length()) { i -> suggestionFrom(arr.getJSONObject(i)) }
+            } ?: emptyList(),
         )
     }
 
@@ -131,13 +183,14 @@ internal object NoteCodec {
 /** One note's directory: reads and writes note.json, audio.wav and transcript.json. */
 internal class NoteStore(private val root: File) {
 
-    fun dir(deviceMac: String, uid: String): File = File(root, "${sanitize(deviceMac)}_${sanitize(uid)}")
+    fun dir(origin: NoteOrigin, uid: String): File =
+        File(root, "${sanitize(NoteCodec.originKey(origin))}_${sanitize(uid)}")
 
-    fun audioFile(deviceMac: String, uid: String): File = File(dir(deviceMac, uid), "audio.wav")
+    fun audioFile(origin: NoteOrigin, uid: String): File = File(dir(origin, uid), "audio.wav")
 
-    private fun jsonFile(deviceMac: String, uid: String): File = File(dir(deviceMac, uid), "note.json")
+    private fun jsonFile(origin: NoteOrigin, uid: String): File = File(dir(origin, uid), "note.json")
 
-    private fun transcriptFile(deviceMac: String, uid: String): File = File(dir(deviceMac, uid), "transcript.json")
+    private fun transcriptFile(origin: NoteOrigin, uid: String): File = File(dir(origin, uid), "transcript.json")
 
     /** All notes on disk, newest first. Skips unreadable directories rather than throwing. */
     suspend fun loadAll(): List<Note> {
@@ -156,15 +209,15 @@ internal class NoteStore(private val root: File) {
     }
 
     suspend fun save(note: Note) {
-        writeTextAtomic(jsonFile(note.deviceMac, note.uid), NoteCodec.json(note).toString())
-        note.transcript?.let { t ->
-            writeTextAtomic(transcriptFile(note.deviceMac, note.uid),
+        writeTextAtomic(jsonFile(note.origin, note.uid), NoteCodec.json(note).toString())
+        note.transcript?.let { _ ->
+            writeTextAtomic(transcriptFile(note.origin, note.uid),
                 NoteCodec.json(note).optJSONObject("transcript")!!.toString())
         }
     }
 
     fun delete(note: Note) {
-        dir(note.deviceMac, note.uid).deleteRecursively()
+        dir(note.origin, note.uid).deleteRecursively()
     }
 
     private fun sanitize(s: String): String = s.replace(Regex("[^A-Za-z0-9._-]"), "_")

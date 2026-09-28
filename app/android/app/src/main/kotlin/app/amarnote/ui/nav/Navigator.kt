@@ -15,17 +15,19 @@ sealed interface Route {
     val key: String
 
     data object Home : Route { override val key = "home" }
+    data object Record : Route { override val key = "record" }
     data object Device : Route { override val key = "device" }
     data object Settings : Route { override val key = "settings" }
     data object About : Route { override val key = "about" }
     data object Pair : Route { override val key = "pair" }
     data class Note(val uid: String) : Route { override val key = "note:$uid" }
 
-    val isTab: Boolean get() = this == Home || this == Device || this == Settings
+    val isTab: Boolean get() = this == Home || this == Record || this == Device || this == Settings
 
     companion object {
         fun parse(key: String): Route? = when {
             key == "home" -> Home
+            key == "record" -> Record
             key == "device" -> Device
             key == "settings" -> Settings
             key == "about" -> About

@@ -23,7 +23,17 @@ import kotlin.math.sqrt
  * -> |X|^2 as the processor rounds it (sqrt(re^2 + im^2), then squared) -> slaney mel filters [128, 257]
  * -> log(x + 2^-24). No normalization.
  */
-class MelFrontend(private val melFilters: FloatArray, hann: FloatArray) {
+class MelFrontend(
+  private val melFilters: FloatArray,
+  hann: FloatArray,
+  /**
+   * Whether computed frames are kept so a later [frames] call can re-read them. The whole-file offline pass
+   * never re-requests a frame, and for a multi-hour stream the cache would grow without bound
+   * (128 floats = 512 B per 10 ms frame, ~184 MB per hour), so the incremental path turns it off. The default
+   * keeps the offline behaviour byte-for-byte.
+   */
+  private val cacheFrames: Boolean = true,
+) {
 
   private val window = FloatArray(N_FFT)
   private val twiddles = arrayOfNulls<FloatArray>(FACTORS.size)
@@ -32,6 +42,12 @@ class MelFrontend(private val melFilters: FloatArray, hann: FloatArray) {
 
   private var y = FloatArray(SAMPLE_RATE * 30)
   private var lastX = 0f
+
+  /** Absolute index of `y[0]`; only grows through [trimBefore]. */
+  private var yBase = 0
+
+  /** Valid samples held in `y` (from [yBase]). Equals [numSamples] while nothing was trimmed. */
+  private var ySize = 0
 
   /** Samples appended so far. */
   var numSamples = 0
@@ -80,14 +96,34 @@ class MelFrontend(private val melFilters: FloatArray, hann: FloatArray) {
   /** Appends [count] samples of the stream (float PCM, int16 / 32768 scale). */
   fun append(x: FloatArray, offset: Int = 0, count: Int = x.size - offset) {
     check(!closed) { "stream closed" }
-    if (numSamples + count > y.size) y = y.copyOf(maxOf(y.size * 2, numSamples + count))
+    if (ySize + count > y.size) y = y.copyOf(maxOf(y.size * 2, ySize + count))
     for (j in 0 until count) {
       val xi = x[offset + j]
-      y[numSamples + j] = if (numSamples + j == 0) xi else xi - PREEMPHASIS * lastX
+      y[ySize + j] = if (numSamples + j == 0) xi else xi - PREEMPHASIS * lastX
       lastX = xi
     }
+    ySize += count
     numSamples += count
   }
+
+  /**
+   * Drops samples before absolute index [keepFrom] (clamped to [numSamples]). The caller must have already
+   * computed every frame that reads them: frame `i` reads samples from `HOP * i - N_FFT / 2` to
+   * `HOP * i + LAST_WEIGHTED_OFFSET`, so frames `< ceil((keepFrom - LAST_WEIGHTED_OFFSET) / HOP)` must be done.
+   * Only valid when this instance does not cache frames.
+   */
+  fun trimBefore(keepFrom: Int) {
+    val keep = keepFrom.coerceIn(yBase, numSamples)
+    if (keep <= yBase) return
+    require(!cacheFrames) { "trimBefore needs the frame cache disabled" }
+    y.copyInto(y, 0, keep - yBase, ySize)
+    ySize -= keep - yBase
+    yBase = keep
+  }
+
+  /** Bytes of sample window currently retained; the bound that makes a multi-hour stream safe. */
+  val windowSamples: Int
+    get() = ySize
 
   /** Marks the end of the stream. */
   fun close() {
@@ -102,13 +138,13 @@ class MelFrontend(private val melFilters: FloatArray, hann: FloatArray) {
     for (j in 0 until count) {
       val i = first + j
       val dst = outOffset + j * N_MELS
-      if (i < cachedFrames) {
+      if (cacheFrames && i < cachedFrames) {
         cache.copyInto(out, dst, i * N_MELS, (i + 1) * N_MELS)
         continue
       }
       check(isFinal(i)) { "frame $i needs samples up to ${HOP * i + LAST_WEIGHTED_OFFSET}, have $numSamples" }
       compute(i, out, dst)
-      if (i == cachedFrames) {
+      if (cacheFrames && i == cachedFrames) {
         if ((i + 1) * N_MELS > cache.size) cache = cache.copyOf(maxOf(cache.size * 2, (i + 1) * N_MELS))
         out.copyInto(cache, i * N_MELS, dst, dst + N_MELS)
         cachedFrames++
@@ -118,9 +154,10 @@ class MelFrontend(private val melFilters: FloatArray, hann: FloatArray) {
 
   private fun compute(i: Int, out: FloatArray, dst: Int) {
     val start = HOP * i - N_FFT / 2
+    val end = yBase + ySize
     for (o in 0 until N_FFT) {
       val n = start + o
-      buf[o] = (if (n in 0 until numSamples) y[n] else 0f) * window[o]
+      buf[o] = (if (n >= yBase && n < end) y[n - yBase] else 0f) * window[o]
     }
     val hc = rfft(buf, tmp)
     power[0] = square(hc[0], 0f)

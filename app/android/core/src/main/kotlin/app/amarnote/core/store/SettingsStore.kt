@@ -2,7 +2,9 @@ package app.amarnote.core.store
 
 import app.amarnote.core.util.readText
 import app.amarnote.core.util.writeTextAtomic
+import app.amarnote.domain.LlmBackend
 import app.amarnote.domain.ProcessingSettings
+import app.amarnote.domain.SttEngine
 import org.json.JSONObject
 import java.io.File
 
@@ -18,6 +20,11 @@ internal class SettingsStore(private val file: File) {
             processing = ProcessingSettings(
                 chargingOnly = p.optBoolean("chargingOnly", false),
                 deleteFromDeviceAfterTransfer = p.optBoolean("deleteFromDeviceAfterTransfer", false),
+                sttEngine = runCatching { SttEngine.valueOf(p.optString("sttEngine")) }.getOrDefault(SttEngine.PARAKEET),
+                llmBackend = runCatching { LlmBackend.valueOf(p.optString("llmBackend")) }.getOrDefault(LlmBackend.ON_DEVICE),
+                remoteLlmUrl = p.optString("remoteLlmUrl", defaults.remoteLlmUrl),
+                remoteLlmModel = p.optString("remoteLlmModel", defaults.remoteLlmModel),
+                archiveOpus = p.optBoolean("archiveOpus", false),
             ),
         )
     }
@@ -25,6 +32,16 @@ internal class SettingsStore(private val file: File) {
     suspend fun saveProcessing(p: ProcessingSettings) = update("processing") {
         JSONObject().put("chargingOnly", p.chargingOnly)
             .put("deleteFromDeviceAfterTransfer", p.deleteFromDeviceAfterTransfer)
+            .put("sttEngine", p.sttEngine.name)
+            .put("llmBackend", p.llmBackend.name)
+            .put("remoteLlmUrl", p.remoteLlmUrl)
+            .put("remoteLlmModel", p.remoteLlmModel)
+            .put("archiveOpus", p.archiveOpus)
+    }
+
+    private companion object {
+        /** Defaults for fields the file may not carry yet; kept in one place so load() cannot drift. */
+        val defaults = ProcessingSettings(chargingOnly = false, deleteFromDeviceAfterTransfer = false)
     }
 
     private suspend fun update(key: String, block: () -> JSONObject) {

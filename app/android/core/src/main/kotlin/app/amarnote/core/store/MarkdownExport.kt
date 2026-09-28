@@ -2,6 +2,7 @@ package app.amarnote.core.store
 
 import app.amarnote.core.util.formatTimestamp
 import app.amarnote.domain.Note
+import app.amarnote.domain.NoteOrigin
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -34,7 +35,7 @@ object MarkdownExport {
         sb.append("title: \"").append(yamlEscape(note.title ?: fallbackTitle(note))).append("\"\n")
         sb.append("created: ").append(created.format(ISO)).append("\n")
         sb.append("duration: ").append(note.durationMs).append("\n")
-        sb.append("device: ").append(note.deviceMac).append("\n")
+        sb.append("device: ").append(originLabel(note.origin)).append("\n")
         val speakers = t?.speakers?.joinToString(", ") { it.label } ?: ""
         sb.append("speakers: [").append(speakers).append("]\n")
         sb.append("tags: [").append(note.tags.joinToString(", ") { "\"${yamlEscape(it)}\"" }).append("]\n")
@@ -60,4 +61,10 @@ object MarkdownExport {
     }
 
     private fun yamlEscape(s: String): String = s.replace("\\", "\\\\").replace("\"", "\\\"")
+
+    /** Front-matter `device:` value: the device MAC, or "phone" for in-app recordings. */
+    fun originLabel(origin: NoteOrigin): String = when (origin) {
+        is NoteOrigin.Device -> origin.mac
+        NoteOrigin.Phone -> "phone"
+    }
 }

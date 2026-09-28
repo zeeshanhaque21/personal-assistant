@@ -184,7 +184,7 @@ private enum class StatusFilter(val label: String) {
     ON_DEVICE("On device");
 
     fun matches(note: Note): Boolean = when (this) {
-        PROCESSING -> note.status in setOf(NoteStatus.TRANSFERRING, NoteStatus.QUEUED, NoteStatus.TRANSCRIBING, NoteStatus.DIARIZING)
+        PROCESSING -> note.status in setOf(NoteStatus.RECORDING, NoteStatus.TRANSFERRING, NoteStatus.QUEUED, NoteStatus.TRANSCRIBING, NoteStatus.DIARIZING, NoteStatus.SUGGESTING)
         READY -> note.displayStatus() == DisplayStatus.READY
         FAILED -> note.status == NoteStatus.FAILED
         ON_DEVICE -> note.status == NoteStatus.ON_DEVICE
@@ -550,7 +550,14 @@ private fun ProcessingBanner(progress: ProcessingProgress, note: Note?, backlog:
                     Text(progress.stage.label(), style = MaterialTheme.typography.titleSmall, color = c.textPrimary, modifier = Modifier.weight(1f, fill = false))
                     progress.fraction?.let {
                         Spacer(Modifier.width(Space.xs))
-                        Text("${(it * 100).toInt()}%", style = MaterialTheme.typography.titleSmall.merge(NumericStyle), color = c.accent)
+                        Text(
+                            // Minutes of audio done, not just a percent: on a long note the percent moves too
+                            // slowly to tell "working" from "stuck".
+                            (note?.let { n -> n.durationMs.takeIf { d -> d > 0 }?.let { d -> " ${(it * d / 60_000f).toInt()}/${d / 60_000} min" } } ?: "") +
+                                " ${(it * 100).toInt()}%",
+                            style = MaterialTheme.typography.titleSmall.merge(NumericStyle),
+                            color = c.accent,
+                        )
                     }
                 }
                 Text(
@@ -640,8 +647,10 @@ private fun LocalNetworkBanner(onAllow: () -> Unit, modifier: Modifier = Modifie
 private fun Note.cardBody(): String? = when (status) {
     NoteStatus.ON_DEVICE -> "Still on your Note Buddy. It moves here on the next sync."
     NoteStatus.TRANSFERRING -> "Arriving over Wi-Fi..."
+    NoteStatus.RECORDING -> "Recording on this phone..."
     NoteStatus.QUEUED -> "Waiting its turn to be transcribed."
     NoteStatus.TRANSCRIBING, NoteStatus.DIARIZING -> snippet() ?: "Transcribing on this phone..."
+    NoteStatus.SUGGESTING -> snippet() ?: "Summarizing and suggesting actions..."
     NoteStatus.FAILED -> error ?: "Processing failed. Open to retry."
     NoteStatus.READY -> snippet()
 }

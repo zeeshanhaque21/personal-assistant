@@ -142,8 +142,10 @@ private sealed interface DetailRow {
 
     data object Header : DetailRow { override val key = "header" }
     data object Status : DetailRow { override val key = "status" }
+    data object Summary : DetailRow { override val key = "summary" }
     data object TranscriptLabel : DetailRow { override val key = "t-label" }
     data class Turn(val index: Int) : DetailRow { override val key = "turn-$index" }
+    data object Suggestions : DetailRow { override val key = "suggestions" }
     data object Details : DetailRow { override val key = "details" }
 }
 
@@ -207,14 +209,16 @@ private fun NoteContent(note: Note, progress: ProcessingProgress?) {
         null
     }
 
-    val rows = remember(note.status, turns.size) {
+    val rows = remember(note.status, turns.size, note.summary, note.suggestions) {
         buildList {
             add(DetailRow.Header)
             if (note.status != NoteStatus.READY) add(DetailRow.Status)
+            if (note.summary != null) add(DetailRow.Summary)
             if (turns.isNotEmpty()) {
                 add(DetailRow.TranscriptLabel)
                 turns.indices.forEach { add(DetailRow.Turn(it)) }
             }
+            if (note.transcript != null) add(DetailRow.Suggestions)
             add(DetailRow.Details)
         }
     }
@@ -274,6 +278,8 @@ private fun NoteContent(note: Note, progress: ProcessingProgress?) {
                         }
                     })
                     DetailRow.TranscriptLabel -> SectionLabel("Transcript", Modifier.padding(top = Space.s, start = Space.xxs))
+                    DetailRow.Summary -> SummaryCard(note)
+                    DetailRow.Suggestions -> SuggestionSection(note, onChanged = {})
                     is DetailRow.Turn -> {
                         val turn = turns[row.index]
                         val speaker = transcript?.speakers?.firstOrNull { it.id == turn.segment.speakerId }

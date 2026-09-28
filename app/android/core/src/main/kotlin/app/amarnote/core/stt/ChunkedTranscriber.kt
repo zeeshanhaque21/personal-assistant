@@ -2,6 +2,7 @@ package app.amarnote.core.stt
 
 import android.content.res.AssetManager
 import android.util.Log
+import app.amarnote.core.audio.WindowedWavReader
 import app.amarnote.core.model.ModelCatalog
 import com.k2fsa.sherpa.onnx.SileroVadModelConfig
 import com.k2fsa.sherpa.onnx.Vad
@@ -28,10 +29,26 @@ import java.io.File
  * process natively (sherpa-onnx issue #2562, seen on device as a silent death with no Java stack trace).
  */
 class ChunkedTranscriber private constructor(
-    private val recognizer: SttEngine,
+    private val recognize: (FloatArray, Int) -> SttResult,
     private val vadModelPath: String,
     private val maxChunkSeconds: Int,
+    private val onClose: () -> Unit,
 ) : AutoCloseable {
+
+    /** The Parakeet engine is owned and closed with this instance. */
+    private constructor(engine: SttEngine, vadModelPath: String, maxChunkSeconds: Int) :
+        this(engine::transcribe, vadModelPath, maxChunkSeconds, engine::close)
+
+    /**
+     * Same loop over a recognizer the caller supplies, so the window arithmetic and the resume path can be tested
+     * without a model or a device. [vadModelPath] is only opened when the caller's state still needs the VAD pass;
+     * a test that pre-fills `speechEnds` and sets `vadDone` never touches it. Nothing is closed by [close].
+     */
+    internal constructor(
+        recognize: (FloatArray, Int) -> SttResult,
+        vadModelPath: String,
+        maxChunkSeconds: Int,
+    ) : this(recognize, vadModelPath, maxChunkSeconds, {})
 
     /** Transcribes [samples] (16 kHz mono) and returns words with timestamps relative to the whole note. */
     fun transcribe(samples: FloatArray, sampleRate: Int = 16000): SttResult {
@@ -45,10 +62,12 @@ class ChunkedTranscriber private constructor(
         // loses an interior span ("I thought you know, I heard a beep.") and yields only 69 words at WER 0.175.
         // The single-chunk threshold is therefore deliberately larger than the long-note window below.
         if (samples.size <= SINGLE_CHUNK_MAX_SECONDS * sampleRate) {
-            val r = recognizer.transcribe(samples, sampleRate)
-            val words = r.words
+            val d = decodeWindow(0, samples.size, sampleRate) { s, e -> samples.copyOfRange(s, e) }
+            val words = d.words
             lastChunkCount = 1
             lastChunkWords = listOf(words.size)
+            lastChunkRetries = listOf(d.retries)
+            lastRetryCount = d.retries
             lastChunkStartsSec = listOf(0f)
             lastDecodeMs = (System.nanoTime() - t0) / 1_000_000L
             return SttResult(words.joinToString(" ") { it.text }, words, lastDecodeMs)
@@ -61,8 +80,9 @@ class ChunkedTranscriber private constructor(
         // sometimes decodes only ~13 s and drops the tail (measured `lastWordEnd` 12.8 s of a 20 s window), so a
         // fixed step leaves the dropped span covered by no chunk's output. Instead the next chunk starts at the
         // previous chunk's *decode stop* minus a lead-in, so the dropped tail is always re-decoded with context.
-        val all = ArrayList<Pair<Int, SttWord>>()
+        val all = ArrayList<SttChunkWord>()
         val chunkStarts = ArrayList<Int>()
+        val chunkRetries = ArrayList<Int>()
         var totalDecodeMs = 0L
         var offset = 0
         var index = 0
@@ -73,81 +93,112 @@ class ChunkedTranscriber private constructor(
                 val searchFrom = maxOf(offset + 1, hardEnd - (sampleRate * SILENCE_SEARCH_SEC).toInt())
                 end = speechEnds.lastOrNull { it in searchFrom until hardEnd } ?: hardEnd
             }
-            val slice = samples.copyOfRange(offset, end)
-            val offsetSec = offset.toFloat() / sampleRate
-            val r = recognizer.transcribe(slice, sampleRate)
-            totalDecodeMs += r.decodeMs
-            for (w in r.words) {
-                all += index to SttWord(w.text, w.startSec + offsetSec, w.endSec + offsetSec)
+            val d = decodeWindow(offset, end, sampleRate) { s, e -> samples.copyOfRange(s, e) }
+            totalDecodeMs += d.decodeMs
+            for (w in d.words) {
+                all += SttChunkWord(index, w.text, w.startSec, w.endSec)
             }
             chunkStarts += offset
-            val durS = slice.size.toFloat() / sampleRate
+            chunkRetries += d.retries
+            val fromSec = d.from.toFloat() / sampleRate
+            val durS = (end - offset).toFloat() / sampleRate
             Log.i(
                 TAG,
-                "chunk $index [$offsetSec..${offsetSec + durS}s] words=${r.words.size} " +
-                    "lastWordEnd=${r.words.lastOrNull()?.endSec ?: 0f} " +
-                    "head='${r.words.take(3).joinToString(" ") { it.text }}' " +
-                    "tail='${r.words.takeLast(3).joinToString(" ") { it.text }}'",
+                "chunk $index [${fromSec}..${fromSec + durS}s] words=${d.words.size} retries=${d.retries} " +
+                    "lastWordEnd=${d.words.lastOrNull()?.endSec ?: 0f} " +
+                    "head='${d.words.take(3).joinToString(" ") { it.text }}' " +
+                    "tail='${d.words.takeLast(3).joinToString(" ") { it.text }}'",
             )
 
             if (end >= samples.size) break
             // Where the decoder actually stopped, in global samples. A chunk that decoded its whole window stops at
             // (or past) the window end; clamp to the window so we do not advance past it.
-            val decodeStopGlobal = (offset + ((r.words.lastOrNull()?.endSec ?: durS) * sampleRate)).toInt()
+            val stopSec = d.words.lastOrNull()?.endSec ?: (end.toFloat() / sampleRate)
+            val decodeStopGlobal = (stopSec * sampleRate).toInt()
             offset = nextOffset(offset, end, decodeStopGlobal, overlapSamples, leadInSamples)
             index++
         }
-        all.sortBy { it.second.startSec }
 
-        // At a join the same word is decoded twice, once near the end of the previous chunk and once near the start
-        // of the next (their overlap). Keep one. Comparing real words is more robust than a fixed time window: a
-        // word that the previous chunk clipped is absent there, so the next chunk's copy must survive.
-        val words = ArrayList<SttWord>()
-        val perChunkWords = IntArray(chunkStarts.size)
-        var lastChunk = -1
-        for ((chunkIndex, w) in all) {
-            val prev = words.lastOrNull()
-            val duplicate = prev != null &&
-                chunkIndex != lastChunk &&
-                chunkIndex > 0 &&
-                w.startSec < prev.endSec + JOIN_TOLERANCE_SEC &&
-                normalize(w.text) == normalize(prev.text)
-            if (!duplicate) {
-                words += w
-                perChunkWords[chunkIndex]++
-                lastChunk = chunkIndex
-            }
-        }
+        val (words, perChunkWords) = joinWords(all, chunkStarts.size)
         val text = words.joinToString(" ") { it.text }
         lastChunkCount = chunkStarts.size
         lastChunkWords = perChunkWords.toList()
+        lastChunkRetries = chunkRetries.toList()
+        lastRetryCount = chunkRetries.sum()
         lastChunkStartsSec = chunkStarts.map { it.toFloat() / sampleRate }
         lastDecodeMs = (System.nanoTime() - t0) / 1_000_000L
         return SttResult(text, words, lastDecodeMs)
     }
 
+    /** One decoded window: the sample range it actually covers, its words (absolute) and the retries used. */
+    internal data class WindowDecode(val from: Int, val words: List<SttWord>, val retries: Int, val decodeMs: Long)
+
+    /**
+     * Decodes one window, retrying when the first attempt lost the window's head or returned no words at all.
+     *
+     * On the Note 10+ Parakeet occasionally emits EOS at frame 0 for an otherwise clear window, so the window
+     * decodes to zero words and every word in it is lost. It is chaotic (the same window decodes fine on the Mac),
+     * so the ladder perturbs the window instead of trying to predict the failure: (a) 0.25 s of the preceding
+     * audio prepended, (b) 0.05 s trimmed off the start, (c) 0.25 s trimmed off the start. All three run and the
+     * candidate with the most words wins, so a failed retry can never make the result worse than the empty first
+     * attempt.
+     *
+     * The same chaos produces a *partial* decode: the window [35.8, 50.8) decoded to words only from 48.3 s on
+     * (measured 2026-09-27 on conv_005_b), losing 12.5 s of speech that no other chunk's window covers. The first
+     * attempt is then non-empty, so a ladder that fired only on emptiness would never run; [headDropped] widens
+     * the trigger to that case, and the first attempt stays in the comparison so the retry can only add words.
+     *
+     * The ladder needs up to [RETRY_PAD_SECONDS] of audio *before* [from] and never needs the whole-file VAD pass,
+     * so the streaming path uses the same rule. [read] returns the samples of the absolute range it is given; a
+     * caller that cannot serve the pad returns an empty array, which drops that candidate only.
+     *
+     * Returned words carry absolute timestamps (relative to the file), including the shift of a padded candidate.
+     */
+    internal fun decodeWindow(
+        from: Int,
+        end: Int,
+        sampleRate: Int,
+        read: (Int, Int) -> FloatArray,
+    ): WindowDecode {
+        val padSamples = (sampleRate * RETRY_PAD_SECONDS).toInt()
+        val trimSmall = (sampleRate * RETRY_TRIM_SMALL_SECONDS).toInt()
+        val trimBig = (sampleRate * RETRY_TRIM_BIG_SECONDS).toInt()
+        val total0 = System.nanoTime()
+        val fromSec = from.toFloat() / sampleRate
+        val firstWords = shiftWords(recognize(read(from, end), sampleRate).words, fromSec)
+        // A decode is only usable when it covers its window's head. The first attempt stays in the comparison
+        // below, so a retry that does no better than it changes nothing.
+        if (!headDropped(firstWords, fromSec, end.toFloat() / sampleRate)) {
+            return WindowDecode(from, firstWords, 0, (System.nanoTime() - total0) / 1_000_000L)
+        }
+        var bestFrom = from
+        var best = firstWords
+        var retries = 0
+        for (candidate in intArrayOf(maxOf(0, from - padSamples), minOf(from + trimSmall, end), minOf(from + trimBig, end))) {
+            if (candidate == from || candidate >= end) continue
+            val samples = read(candidate, end)
+            if (samples.isEmpty()) continue
+            retries++
+            val shift = candidate.toFloat() / sampleRate
+            val r = recognize(samples, sampleRate)
+            // The padded candidate hears [from - pad, end), so it also emits the words just before this window.
+            // Keeping them would move this chunk's first word back before [from] and the join rule would then
+            // delete that whole span from the previous chunk's output, which already decoded it. Only this
+            // window's own audio counts, so the padded candidate is clamped to [fromSec].
+            val words = if (candidate < from) clampWindowStart(r.words, shift, fromSec) else shiftWords(r.words, shift)
+            if (words.size > best.size) {
+                best = words
+                bestFrom = candidate
+            }
+        }
+        return WindowDecode(bestFrom, best, retries, (System.nanoTime() - total0) / 1_000_000L)
+    }
+
     /** Runs the VAD pass and returns the speech-segment END sample indices, the only cut points we trust. */
     private fun speechEnds(samples: FloatArray, sampleRate: Int): List<Int> {
         val secs = samples.size.toDouble() / sampleRate
-        // The sherpa AssetManager must be null: with a non-null AssetManager sherpa treats the absolute model path
-        // as an asset name, fails to read it, and aborts the process natively (sherpa-onnx issue #2562). Passing
-        // null selects the newFromFile path, exactly as SttEngine does for the recognizer.
-        val windowSize = 512
-        val vad = Vad(null, VadModelConfig(
-            sileroVadModelConfig = SileroVadModelConfig(
-                model = vadModelPath,
-                threshold = 0.5f,
-                minSilenceDuration = 0.5f,
-                minSpeechDuration = 0.25f,
-                windowSize = windowSize,
-                // Above the clip length: VAD must not force-cut a segment, we do the splitting ourselves.
-                maxSpeechDuration = secs.toFloat(),
-            ),
-            sampleRate = sampleRate,
-            numThreads = 1,
-            provider = "cpu",
-            debug = false,
-        ))
+        val windowSize = VAD_WINDOW
+        val vad = openVad(sampleRate, secs)
         // Feed VAD in windowSize-sample frames, exactly like sherpa-onnx-vad-with-offline-asr.cc. A single
         // acceptWaveform call with the whole array silently drops samples: the detector only processes whole
         // windows and never sees a full one, so it emits no segments.
@@ -174,7 +225,162 @@ class ChunkedTranscriber private constructor(
         return speech.map { it[1] }
     }
 
-    private fun normalize(s: String): String = s.lowercase().trim().trim('.', ',', '?', '!')
+    /**
+     * The one VAD configuration both the offline pass and the streaming pass use. The sherpa AssetManager must be
+     * null: with a non-null AssetManager sherpa treats the absolute model path as an asset name, fails to read it,
+     * and aborts the process natively (sherpa-onnx issue #2562). Passing null selects the newFromFile path, exactly
+     * as SttEngine does for the recognizer.
+     */
+    private fun openVad(sampleRate: Int, secs: Double): Vad = Vad(null, VadModelConfig(
+        sileroVadModelConfig = SileroVadModelConfig(
+            model = vadModelPath,
+            threshold = 0.5f,
+            minSilenceDuration = 0.5f,
+            minSpeechDuration = 0.25f,
+            windowSize = VAD_WINDOW,
+            // Above the clip length: VAD must not force-cut a segment, we do the splitting ourselves.
+            maxSpeechDuration = secs.toFloat(),
+        ),
+        sampleRate = sampleRate,
+        numThreads = 1,
+        provider = "cpu",
+        debug = false,
+    ))
+
+    /**
+     * Transcribes a file of any length through [reader], pulling one decode window at a time instead of holding the
+     * whole file, and persisting [state] after every window so a killed run resumes where it stopped.
+     *
+     * Same windows, same arithmetic and same dedup as [transcribe] (both share [nextOffset] and [dedupWords]), so
+     * the words are the same; the difference is that only one window's samples are ever in memory, which is what
+     * makes an hour-long note possible. [onWindow] is called after each decode window with the state already
+     * advanced; the caller writes the checkpoint and publishes progress there. The VAD pass that must run first
+     * reads the file once without decoding anything, so it reports nothing: it cannot be resumed part-way and it
+     * produces no window the caller could count.
+     */
+    fun transcribeStream(
+        reader: WindowedWavReader,
+        state: SttStreamState,
+        onWindow: (SttStreamState) -> Unit = {},
+    ): SttResult {
+        val rate = reader.sampleRate
+        val total = reader.numFrames
+        val cap = maxChunkSeconds * rate
+        val overlapSamples = (rate * OVERLAP_SECONDS).toInt()
+        val leadInSamples = (rate * LEAD_IN_SECONDS).toInt()
+
+        // Short clips keep the measured whole-file path: a 30 s clip decoded in one pass beats any tiling of it.
+        if (total <= SINGLE_CHUNK_MAX_SECONDS.toLong() * rate) {
+            val samples = FloatArray(total.toInt())
+            reader.readRange(0, samples.size, samples)
+            val r = transcribe(samples, rate)
+            state.totalFrames = total
+            state.sampleRate = rate
+            state.vadDone = true
+            state.done = true
+            state.offset = total
+            state.decodeMs = r.decodeMs
+            return r
+        }
+
+        state.totalFrames = total
+        state.sampleRate = rate
+
+        // VAD cut points are needed before the first chunk can be placed, so this pass reads the whole file once
+        // (bounded: one 512-sample window) and then is never repeated. A resume that died before it finished reruns
+        // it from the start: VAD carries state between windows, so a mid-file restart would not be bit-identical.
+        if (!state.vadDone) {
+            val ends = ArrayList<IntArray>()
+            val win = FloatArray(VAD_WINDOW)
+            val vad = openVad(rate, total.toDouble() / rate)
+            try {
+                var i = 0L
+                while (i < total) {
+                    val n = reader.readRange(i, minOf(VAD_WINDOW.toLong(), total - i).toInt(), win)
+                    if (n <= 0) break
+                    if (n == VAD_WINDOW) vad.acceptWaveform(win) else vad.flush()
+                    i += n
+                    drain(vad, ends)
+                }
+                drain(vad, ends)
+            } finally {
+                runCatching { vad.release() }
+            }
+            state.speechEnds = ends.map { it[1] }.toIntArray()
+            state.vadDone = true
+        }
+
+        val slice = FloatArray(cap)
+        val chunkRetries = ArrayList<Int>()
+        while (!state.done && state.offset < total) {
+            val offset = state.offset.toInt()
+            val hardEnd = minOf(offset.toLong() + cap, total).toInt()
+            var end = hardEnd
+            if (hardEnd.toLong() < total) {
+                val searchFrom = maxOf(offset + 1, hardEnd - (rate * SILENCE_SEARCH_SEC).toInt())
+                end = state.speechEnds.lastOrNull { it in searchFrom until hardEnd } ?: hardEnd
+            }
+            val n = reader.readRange(offset.toLong(), end - offset, slice)
+            if (n <= 0) break
+            // The window is already in [slice]; only the retry ladder's shifted ranges are read again. A shifted
+            // range before [offset] (retry (a)'s pad) is served by the reader's random access.
+            val readWindow: (Int, Int) -> FloatArray = { s, e ->
+                if (s == offset && n == end - offset) {
+                    if (n == slice.size) slice else slice.copyOf(n)
+                } else {
+                    val buf = FloatArray(e - s)
+                    val got = reader.readRange(s.toLong(), buf.size, buf)
+                    if (got == buf.size) buf else buf.copyOf(maxOf(got, 0))
+                }
+            }
+            val d = decodeWindow(offset, end, rate, readWindow)
+            state.decodeMs += d.decodeMs
+            for (w in d.words) state.words += SttChunkWord(state.index, w.text, w.startSec, w.endSec)
+            state.chunkStarts += offset
+            chunkRetries += d.retries
+            val fromSec = d.from.toFloat() / rate
+            val durS = (end - offset).toFloat() / rate
+            Log.i(
+                TAG,
+                "chunk ${state.index} [$fromSec..${fromSec + durS}s] words=${d.words.size} retries=${d.retries} " +
+                    "lastWordEnd=${d.words.lastOrNull()?.endSec ?: 0f}",
+            )
+            if (end.toLong() >= total) {
+                state.offset = total
+                state.done = true
+                onWindow(state)
+                break
+            }
+            // Where the decoder actually stopped, in global frames. A chunk that decoded its whole window stops at
+            // (or past) the window end; clamp to the window so we do not advance past it.
+            val stopSec = d.words.lastOrNull()?.endSec ?: (end.toFloat() / rate)
+            val decodeStopGlobal = (stopSec * rate).toInt()
+            state.offset = nextOffset(offset, end, decodeStopGlobal, overlapSamples, leadInSamples).toLong()
+            state.index++
+            onWindow(state)
+        }
+
+        val result = buildResult(state)
+        lastDecodeMs = state.decodeMs
+        lastChunkRetries = chunkRetries.toList()
+        lastRetryCount = chunkRetries.sum()
+        return result
+    }
+
+    /**
+     * The join rule over [SttStreamState.words], identical to the one at the end of [transcribe] (both call
+     * [joinWords]): chunk i keeps only the words that start before the first word of chunk i+1, and a word the next
+     * chunk re-decoded across the overlap is dropped when it repeats the previous kept word within
+     * [JOIN_TOLERANCE_SEC].
+     */
+    private fun buildResult(state: SttStreamState): SttResult {
+        val chunks = maxOf(state.chunkStarts.size, (state.words.maxOfOrNull { it.chunk } ?: -1) + 1)
+        val (words, perChunkWords) = joinWords(state.words, chunks)
+        lastChunkCount = state.chunkStarts.size
+        lastChunkWords = perChunkWords.toList()
+        lastChunkStartsSec = state.chunkStarts.map { it.toFloat() / state.sampleRate }
+        return SttResult(words.joinToString(" ") { it.text }, words, state.decodeMs)
+    }
 
     /** Chunks produced by the last [transcribe] call. */
     @Volatile
@@ -184,6 +390,16 @@ class ChunkedTranscriber private constructor(
     /** Words kept per chunk in the last [transcribe] call, for diagnostics. */
     @Volatile
     var lastChunkWords: List<Int> = emptyList()
+        private set
+
+    /** Retries the empty-window ladder ran per chunk in the last [transcribe] call, for diagnostics. */
+    @Volatile
+    var lastChunkRetries: List<Int> = emptyList()
+        private set
+
+    /** Total empty-window retries in the last [transcribe] call. Zero on a clean run. */
+    @Volatile
+    var lastRetryCount: Int = 0
         private set
 
     /** Start seconds of each chunk in the last [transcribe] call, for diagnostics. */
@@ -205,7 +421,7 @@ class ChunkedTranscriber private constructor(
         }
     }
 
-    override fun close() = recognizer.close()
+    override fun close() = onClose()
 
     companion object {
         /** Silero VAD model file name in the models directory. */
@@ -243,10 +459,33 @@ class ChunkedTranscriber private constructor(
         const val LEAD_IN_SECONDS = 1.0f
         /** Two equal words from different chunks closer than this are the same utterance at a join. */
         const val JOIN_TOLERANCE_SEC = 0.5f
+        /**
+         * How far into a window its first word may start before the decode counts as having skipped the head.
+         *
+         * A window begins in speech or in at most [OVERLAP_SECONDS] of silence before speech, so its first word
+         * normally lands within a second or two. Measured head-drops are far larger (12.5 s of a 15 s window on
+         * conv_005_b), so this only has to separate "normal" from "clearly wrong".
+         */
+        const val HEAD_DROP_SECONDS = 5.0f
+
+        /**
+         * The head counts as skipped when the first word starts after this fraction of the window, whatever the
+         * window's length. Keeps a whole-clip decode from firing on a clip that genuinely opens with silence.
+         */
+        const val HEAD_DROP_FRACTION = 0.5f
+        /** Audio prepended before a window's start by retry (a) of the failed-window ladder. */
+        const val RETRY_PAD_SECONDS = 0.25f
+        /** Audio trimmed off a window's start by retry (b) of the failed-window ladder. */
+        const val RETRY_TRIM_SMALL_SECONDS = 0.05f
+        /** Audio trimmed off a window's start by retry (c) of the failed-window ladder. */
+        const val RETRY_TRIM_BIG_SECONDS = 0.25f
         /** How far back from the cap to look for a speech end (silence) to cut at. */
         const val SILENCE_SEARCH_SEC = 3.0f
 
         private const val TAG = "AmarChunk"
+
+        /** VAD frame size in samples; the detector only processes whole windows. */
+        private const val VAD_WINDOW = 512
 
         /**
          * Decides where the next chunk starts, given the current chunk's `[offset, end)` window and where the
@@ -275,7 +514,89 @@ class ChunkedTranscriber private constructor(
         fun ready(modelsDir: File): Boolean =
             SttEngine.ready(modelsDir) && File(modelsDir, VAD_FILE).isFile
 
-        /** Builds a chunking transcriber. [recognizer] is owned and closed with this instance. */
+        /**
+         * The join rule over every chunk's words, in chunk order. Pure, so it is unit-testable without a model.
+         *
+         * A word that two chunks both decoded must be kept once, and the rule is per chunk rather than a global sort:
+         * chunk i keeps only the words that start before the first word of chunk i+1. The next chunk re-decodes the
+         * overlap with fresh context, so its copy of a boundary word is the trustworthy one, and a word the previous
+         * chunk clipped is simply absent there. The equality check is kept as well, because the same word can survive
+         * the cut when the next chunk's first word is a different one.
+         *
+         * Returns the merged words and how many of each chunk's words were kept.
+         */
+    /**
+     * True when a window's first decode cannot be trusted to cover its head.
+     *
+     * The Note 10+ emits EOS at frame 0 for a clear window now and then, so the window decodes to no words at
+     * all. The same chaos also produces a *partial* decode that loses only the head: measured 2026-09-27 on
+     * conv_005_b, the window [35.8, 50.8) returned words from 48.3 s on, and because the join rule cuts a chunk
+     * at the next chunk's first word, the 12.5 s before 48.3 s appeared in no chunk's output. Both are caught by
+     * one question: does the decode reach the window's start?
+     *
+     * A window starts either at a VAD speech end minus the overlap or at the previous decode stop minus the
+     * lead-in, so it begins in speech or in at most [OVERLAP_SECONDS] of silence before speech; its first word
+     * therefore normally lands within a second or two. A first word further in than [HEAD_DROP_FRACTION] of the
+     * window (and at least [HEAD_DROP_SECONDS]) means the decoder skipped the head. The bounds are deliberately
+     * loose, because the test only decides whether to *also* run the ladder: the first attempt stays in the
+     * comparison, so a spurious trigger can add words but can never lose any, at the cost of extra decodes.
+     */
+    internal fun headDropped(words: List<SttWord>, fromSec: Float, endSec: Float): Boolean {
+        if (words.isEmpty()) return true
+        val gap = words.minOf { it.startSec } - fromSec
+        // Both bounds matter. The fraction keeps a whole-clip decode (a voice note that opens with silence) from
+        // firing on silence that is simply there, and the floor catches a real drop in a long window.
+        return gap > maxOf(HEAD_DROP_SECONDS, (endSec - fromSec) * HEAD_DROP_FRACTION)
+    }
+
+        private fun norm(s: String): String = s.lowercase().trim().trim('.', ',', '?', '!')
+
+        internal fun joinWords(all: List<SttChunkWord>, chunkCount: Int): Pair<List<SttWord>, IntArray> {
+            val words = ArrayList<SttWord>(all.size)
+            val perChunkWords = IntArray(chunkCount)
+            val firstWordStart = FloatArray(chunkCount) { Float.MAX_VALUE }
+            for (w in all) {
+                if (w.chunk < chunkCount && w.startSec < firstWordStart[w.chunk]) firstWordStart[w.chunk] = w.startSec
+            }
+            var prev: SttWord? = null
+            var prevChunk = -1
+            for (w in all) {
+                if (w.chunk >= chunkCount) continue
+                val cut = if (w.chunk + 1 < chunkCount) firstWordStart[w.chunk + 1] else Float.MAX_VALUE
+                if (w.startSec >= cut) continue
+                val duplicate = prev != null &&
+                    w.chunk != prevChunk &&
+                    w.startSec < prev.endSec + JOIN_TOLERANCE_SEC &&
+                    norm(w.text) == norm(prev.text)
+                if (duplicate) continue
+                val kept = SttWord(w.text, w.startSec, w.endSec)
+                words += kept
+                perChunkWords[w.chunk]++
+                prev = kept
+                prevChunk = w.chunk
+            }
+            return words to perChunkWords
+        }
+
+        /**
+         * Shifts a candidate's words into absolute time and drops the ones that belong to the audio before
+         * [fromSec] that was only prepended as decode context.
+         *
+         * Pure, so the rule that keeps the padded retry from stealing the previous chunk's words is unit-testable.
+         */
+        internal fun clampWindowStart(words: List<SttWord>, shiftSec: Float, fromSec: Float): List<SttWord> =
+            shiftWords(words, shiftSec).filter { it.startSec >= fromSec }
+
+        /**
+         * Moves a window-relative decode result into absolute (whole-file) time. Every path out of [decodeWindow]
+         * goes through here: a window's recognizer output is always relative to the audio it was handed, and the
+         * join rule compares those timestamps against a neighbouring chunk's, so an unshifted window would make
+         * chunk i look as if it started at 0 s and drop nearly all of its words.
+         */
+        internal fun shiftWords(words: List<SttWord>, shiftSec: Float): List<SttWord> =
+            words.map { SttWord(it.text, it.startSec + shiftSec, it.endSec + shiftSec) }
+
+        /** Builds a chunking transcriber whose Parakeet engine is owned and closed with this instance. */
         fun create(assets: AssetManager, modelsDir: File): ChunkedTranscriber {
             val vad = File(modelsDir, VAD_FILE)
             require(vad.isFile) { "VAD model missing: ${vad.absolutePath}" }
