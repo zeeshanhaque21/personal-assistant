@@ -1,0 +1,15 @@
+# Note Buddy — 8 MB flash, dual-OTA layout.
+# Two 3 MB app slots (ota_0 / ota_1) give firmware ~3 MB each with room to grow.
+# Name,   Type, SubType, Offset,    Size,     Flags
+nvs,    data, nvs,     0x9000,    0x5000,
+otadata,data, ota,     0xe000,    0x2000,
+app0,   app,  ota_0,   0x10000,   0x300000,
+app1,   app,  ota_1,   0x310000,  0x300000,
+# The Arduino ESP32 core already compiles with CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH
+# and CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF, so a panic handler was writing a dump
+# and had nowhere to put it — every boot logged "esp_core_dump_flash: No core
+# dump partition found!" and a crash left no backtrace.  This was the unused
+# spiffs region; nothing in the firmware mounts SPIFFS.  Read a dump back with
+#   esptool.py read_flash 0x610000 0x100000 coredump.bin
+# 0x710000..0x800000 is left unallocated spare flash.
+coredump, data, coredump, 0x610000, 0x100000,

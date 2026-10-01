@@ -1,5 +1,4 @@
 # Third-party clones (own git history; tracked upstream)
-/firmware/note-buddy/
 /reference/
 
 # Device flash dumps and serial logs (may contain Wi-Fi credentials from NVS)

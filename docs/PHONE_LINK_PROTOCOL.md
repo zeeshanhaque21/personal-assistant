@@ -1,6 +1,6 @@
 # Note Buddy phone link protocol (v1)
 
-Contract between the ESP32-S3 firmware (`firmware/note-buddy`, branch `feat/phone-link`) and the Android app engine (`app/android/core`).
+Contract between the ESP32-S3 firmware (`firmware/note-buddy`) and the Android app engine (`app/android/core`) in this repository.
 Both sides implement exactly this document.
 Changes go through the orchestrator; do not change it unilaterally.
 

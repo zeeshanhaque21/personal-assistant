@@ -13,8 +13,13 @@ recognition, speaker labelling and the language model all run on the phone.
 
 | | Where it lives | What it is |
 |---|---|---|
-| **Device firmware** | [`zeeshanhaque21/note-buddy`](https://github.com/zeeshanhaque21/note-buddy), built from `firmware/note-buddy/` | ESP32-S3 firmware: records to the SD card, serves the audio over a local web server, OTA updates |
+| **Device firmware** | [`firmware/note-buddy/`](firmware/note-buddy/) in this repository | ESP32-S3 firmware: records to the SD card, serves the audio over a local web server, OTA updates |
 | **Phone app** | `app/android/` | Kotlin/Compose. BLE + HTTP sync, on-device speech recognition and speaker labelling, on-device LLM for action suggestions |
+
+Both halves are tracked in this repository, so one clone contains the complete source.
+Firmware is an ordinary directory, not a submodule or separate checkout.
+Its previous Git history is preserved by the import merge; the [old repository](https://github.com/zeeshanhaque21/note-buddy) remains available for historical releases and issues.
+Firmware CI and release workflows live in the root `.github/workflows/` directory.
 
 ## What to buy
 
