@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.SdStorage
@@ -54,6 +55,7 @@ import app.notebuddy.domain.WifiState
 import app.notebuddy.ui.Format
 import app.notebuddy.ui.LocalServices
 import app.notebuddy.ui.components.ActionRow
+import app.notebuddy.ui.components.QuietButton
 import app.notebuddy.ui.components.NoteBuddyProgressBar
 import app.notebuddy.ui.components.Divider
 import app.notebuddy.ui.components.GlassTextField
@@ -109,7 +111,34 @@ fun DeviceScreen() {
                         title = "No Note Buddy paired",
                         body = "Pair over Bluetooth once. After that, notes move to this phone on their own.",
                     ) {
-                        PrimaryButton("Pair a device", onClick = { nav.push(Route.Pair) })
+                        var adopting by remember { mutableStateOf(false) }
+                        PrimaryButton(
+                            if (adopting) "Looking…" else "Pair a device",
+                            enabled = !adopting,
+                            onClick = { nav.push(Route.Pair) },
+                        )
+                        // Android keeps its bond outside app data, so a reinstall
+                        // leaves the device paired to this phone while the app has
+                        // no record of it. Offer that before making the user unpair
+                        // by hand in system settings.
+                        QuietButton(
+                            if (adopting) "Checking this phone…" else "This phone is already paired?",
+                            enabled = !adopting,
+                            onClick = {
+                                adopting = true
+                                scope.launch {
+                                    val r = services.device.adoptBondedDevice()
+                                    adopting = false
+                                    messenger.show(
+                                        if (r.getOrNull() == null) {
+                                            "No paired Note Buddy found on this phone"
+                                        } else {
+                                            "Note Buddy restored"
+                                        },
+                                    )
+                                }
+                            },
+                        )
                     }
                 }
             } else {
@@ -151,6 +180,56 @@ fun DeviceScreen() {
                     val offline = device.link == LinkState.OFFLINE
                     // While connected the timestamp only moves on Status changes, so "Now" alone is the honest value.
                     InfoRow(Icons.Rounded.Schedule, "Last seen", if (offline) Format.ago(device.lastSeen) else "Now", device.lastSeen?.takeIf { offline }?.let { Format.fullDate(it) })
+                    Divider(Modifier.padding(vertical = Space.xs))
+                    // Which network the device is actually on: "home" means the LAN
+                    // address works, "fallback" means it joined this phone's hotspot
+                    // because home was out of reach.
+                    InfoRow(
+                        Icons.Rounded.Wifi,
+                        "Reachable on",
+                        when (device.network) {
+                            "fallback" -> "This phone's hotspot"
+                            "home" -> "Home Wi-Fi"
+                            else -> "Not connected"
+                        },
+                        null,
+                    )
+                    Divider(Modifier.padding(vertical = Space.xs))
+                    var hotspotBusy by remember { mutableStateOf(false) }
+                    InfoRow(
+                        Icons.Rounded.Link,
+                        "Off-LAN transfer",
+                        if (device.network == "fallback") "On" else "Off",
+                        "Lets the device use this phone's hotspot when home Wi-Fi is out of reach",
+                    )
+                    QuietButton(
+                        text = when {
+                            hotspotBusy -> "Working…"
+                            device.network == "fallback" -> "Turn off"
+                            else -> "Turn on"
+                        },
+                        enabled = !hotspotBusy,
+                        onClick = {
+                            val turningOff = device.network == "fallback"
+                            hotspotBusy = true
+                            scope.launch {
+                                val r = if (turningOff) {
+                                    services.device.clearHotspotFallback()
+                                } else {
+                                    services.device.provisionHotspotFallback()
+                                }
+                                hotspotBusy = false
+                                r.fold(
+                                    onSuccess = {
+                                        messenger.show(if (turningOff) "Off-LAN transfer off" else "Device can now use this phone's hotspot")
+                                    },
+                                    onFailure = {
+                                        messenger.show("Could not set that up: ${it.message ?: "unknown"}")
+                                    },
+                                )
+                            }
+                        },
+                    )
                 }
                 GlassCard(Modifier.fillMaxWidth()) {
                     PrimaryButton(

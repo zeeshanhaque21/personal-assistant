@@ -67,6 +67,8 @@ data class DeviceState(
     val sdUsedMb: Int?,
     val sdTotalMb: Int?,
     val lastSeen: Instant?,
+    /** "home" = the LAN address, "fallback" = this phone's hotspot, else not connected. */
+    val network: String? = null,
 )
 
 data class DiscoveredDevice(val name: String, val address: String, val rssi: Int, val pairingMode: Boolean)

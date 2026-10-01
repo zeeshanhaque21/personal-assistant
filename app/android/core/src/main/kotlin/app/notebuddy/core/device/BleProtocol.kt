@@ -48,15 +48,35 @@ object BleProtocol {
         )
         .build()
 
-    /** True when the advert carries the Note Buddy service UUID or name. */
+    /**
+     * True when the advert is a Note Buddy.
+     *
+     * The protocol byte in the manufacturer data is the only signal that is
+     * reliably present: the firmware puts the service UUID and the manufacturer
+     * data in the ADVERTISING packet but the NAME in the SCAN RESPONSE only, so
+     * `ScanRecord.deviceName` is null for this device. The previous version
+     * returned false whenever the name was absent, which silently discarded
+     * every real Note Buddy after the platform delivered it.
+     */
     fun isNoteBuddyDevice(result: ScanResult): Boolean {
         val record = result.scanRecord ?: return false
+        val mf = record.getManufacturerSpecificData(COMPANY_ID)
+        if (mf != null && mf.isNotEmpty() && (mf[0].toInt() and 0xff) == PROTOCOL_VERSION) {
+            return true
+        }
         if (record.serviceUuids?.contains(ParcelUuid(SERVICE)) == true) return true
-        val name = record.deviceName ?: return false
+        val name = record.deviceName ?: result.device.name ?: return false
         return hasDeviceName(name)
     }
 
+    /** True for a device whose name follows the Note Buddy naming convention. */
     fun hasDeviceName(name: String): Boolean = name.startsWith(NAME_PREFIX)
+
+    /** Flags byte from the advert payload [version, flags, pending, battery], or null if absent. */
+    fun flags(result: ScanResult): Int? {
+        val mf = result.scanRecord?.getManufacturerSpecificData(COMPANY_ID) ?: return null
+        return if (mf.size >= 2) mf[1].toInt() and 0xff else null
+    }
 
     /** Pending-note count from the advert payload [version, flags, pending, battery], or null if absent. */
     fun pendingCount(result: ScanResult): Int? {

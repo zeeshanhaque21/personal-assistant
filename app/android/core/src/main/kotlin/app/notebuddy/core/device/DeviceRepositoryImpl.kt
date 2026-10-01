@@ -28,6 +28,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlin.coroutines.resume
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -125,8 +127,13 @@ internal class DeviceRepositoryImpl(
         _discovered.value = emptyList()
         _state.value = _state.value.copy(link = LinkState.SEARCHING)
         scanner = le
+        // Callback type set explicitly. With the builder default the platform's
+        // ScanController logged "unexpected callbackType=FIRST_MATCH" and did not
+        // report the match, so the device was found by the radio and then dropped
+        // before it ever reached the list.
         val settings = ScanSettings.Builder()
             .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
+            .setCallbackType(ScanSettings.CALLBACK_TYPE_ALL_MATCHES)
             .build()
         // A scan left running by an earlier attempt (e.g. a failed pairing) makes startScan fail with
         // SCAN_FAILED_ALREADY_STARTED and the retry finds nothing; restart it cleanly instead.
@@ -192,6 +199,119 @@ internal class DeviceRepositoryImpl(
         )
         if (!resp.optBoolean("ok", false)) throw IllegalStateException(wifiError(resp.optString("err")))
         refreshState()
+    }
+
+    /**
+     * Reads the phone's own local-only hotspot credentials and hands them to the
+     * device as its fallback network. The device prefers its configured home
+     * network and only joins the hotspot when that is unreachable, so this never
+     * pulls a working device off the LAN.
+     */
+    override suspend fun provisionHotspotFallback(): Result<Unit> = detached {
+        val (ssid, pass) = localHotspotCredentials()
+            ?: throw IllegalStateException("could not read hotspot credentials")
+        val client = ensureConnected()
+        val resp = client.command(
+            JSONObject().apply {
+                put("op", "wifi_fallback")
+                put("ssid", ssid)
+                put("pass", pass)
+            },
+            WIFI_TIMEOUT_MS,
+        )
+        if (!resp.optBoolean("ok", false)) throw IllegalStateException(wifiError(resp.optString("err")))
+        refreshState()
+    }
+
+    override suspend fun clearHotspotFallback(): Result<Unit> = detached {
+        val client = ensureConnected()
+        val resp = client.command(JSONObject().put("op", "wifi_fallback").put("ssid", ""), WIFI_TIMEOUT_MS)
+        if (!resp.optBoolean("ok", false)) throw IllegalStateException(wifiError(resp.optString("err")))
+        refreshState()
+    }
+
+    /**
+     * Re-adopts a Note Buddy that Android still has bonded after the app was
+     * reinstalled. The OS bond lives outside app data, so it survives; the app's
+     * own record does not. Without this the user is forced to unpair by hand in
+     * system settings, which is exactly the dead end this replaces.
+     */
+    override suspend fun adoptBondedDevice(): Result<String?> = detached {
+        val a = adapter ?: throw IllegalStateException("Bluetooth adapter unavailable")
+        if (!hasPermissions()) throw SecurityException("missing Bluetooth permissions")
+        val bonded = a.bondedDevices.orEmpty()
+        val target = bonded.firstOrNull { d ->
+            runCatching { d.name }.getOrNull()?.let(BleProtocol::hasDeviceName) == true
+        } ?: return@detached null
+        val addr = target.address
+        // Connect the same way the app connects to a known device, so the state
+        // that ends up here is produced by exactly one code path.
+        val client = GattClient(context, a.getRemoteDevice(addr))
+        client.connect()
+        val status = client.refreshStatus()
+        applyStatus(status, null)
+        val name = runCatching { target.name }.getOrNull()
+            ?: status.optString("name", BLE_UNKNOWN)
+        val firmware = status.optString("fw").takeIf { it.isNotBlank() }
+        _state.value = _state.value.copy(
+            link = LinkState.BLE_CONNECTED,
+            mac = addr,
+            name = name,
+            firmware = firmware,
+        )
+        store.save(mac = addr, address = addr, name = name, firmware = firmware)
+        addr
+    }
+
+    /**
+     * Starts the phone's hotspot with credentials WE choose, and returns them.
+     *
+     * The old LocalOnlyHotspotReservation flow is gone on API 37: there is no
+     * getLocalOnlyHotspot / addLocalOnlyHotspotListener / requestLocalOnlyHotspot,
+     * and the reservation no longer exposes getWifiInfo(). The app therefore
+     * cannot read back the SSID and password the system generated, which kills
+     * "provision whatever hotspot the phone happens to be running".
+     *
+     * startLocalOnlyHotspotWithConfiguration is the replacement: supplying the
+     * SoftApConfiguration means we choose the credentials, so we know them and
+     * can hand the same pair to the device as its fallback network.
+     *
+     * NOT YET VERIFIED: whether this needs ACCESS_FINE_LOCATION on this API
+     * level. If it does, it has to be requested at the point of opting in
+     * rather than up front, or the feature is not worth the prompt.
+     */
+    private suspend fun localHotspotCredentials(): Pair<String, String>? {
+        val wm = context.getSystemService(android.net.wifi.WifiManager::class.java) ?: return null
+        // Derived from the device identity, so re-provisioning does not need a new password.
+        val suffix = store.load().mac?.takeLast(4)?.uppercase() ?: "0000"
+        val ssid = "NoteBuddy-$suffix"
+        val pass = "nb" + suffix.lowercase() + "spot"
+        val cfg = android.net.wifi.SoftApConfiguration.Builder()
+            .setWifiSsid(android.net.wifi.WifiSsid.fromBytes(ssid.toByteArray(Charsets.UTF_8)))
+            // WPA2 rather than WPA3-SAE: the ESP32-S3 in this project does WPA2, and
+            // a fallback network that will not join is worse than no fallback.
+            .setPassphrase(pass, android.net.wifi.SoftApConfiguration.SECURITY_TYPE_WPA2_PSK)
+            .build()
+        return suspendCancellableCoroutine { cont ->
+            val callback = object : android.net.wifi.WifiManager.LocalOnlyHotspotCallback() {
+                override fun onStarted(res: android.net.wifi.WifiManager.LocalOnlyHotspotReservation) {
+                    if (cont.isActive) cont.resume(ssid to pass)
+                }
+
+                override fun onFailed(reason: Int) {
+                    Log.w(TAG, "hotspot start failed: $reason")
+                    if (cont.isActive) cont.resume(null)
+                }
+            }
+            runCatching {
+                wm.startLocalOnlyHotspotWithConfiguration(
+                    cfg, ContextCompat.getMainExecutor(context), callback,
+                )
+            }.onFailure {
+                Log.w(TAG, "hotspot could not start", it)
+                if (cont.isActive) cont.resume(null)
+            }
+        }
     }
 
     /**
@@ -472,6 +592,9 @@ internal class DeviceRepositoryImpl(
             // Status is the truth: an empty ip means Wi-Fi is down, not "keep the old address".
             wifiSsid = if (json.has("ssid")) json.optString("ssid").ifEmpty { null } else prev.wifiSsid,
             ip = if (json.has("ip")) json.optString("ip").ifEmpty { null } else prev.ip,
+            // Which network the device is actually on, so the UI can say whether the
+            // LAN address is the way to reach it or this phone's hotspot is.
+            network = if (json.has("net")) json.optString("net").ifEmpty { null } else prev.network,
             lastSeen = Instant.now(),
         )
     }
@@ -493,21 +616,22 @@ internal class DeviceRepositoryImpl(
         override fun onScanResult(callbackType: Int, result: ScanResult) {
             val record = result.scanRecord ?: return
             if (!BleProtocol.isNoteBuddyDevice(result)) return
-            val name = result.device.name ?: record.deviceName ?: ""
-            val mf = record.getManufacturerSpecificData(BleProtocol.COMPANY_ID)
-            var pairingMode = false
-            var pending = 0
-            // Payload after the company id: [version, flags, pending, battery].
-            if (mf != null && mf.size >= 4) {
-                val flags = mf[1].toInt() and 0xff
-                pending = mf[2].toInt() and 0xff
-                pairingMode = flags and BleProtocol.FLAG_PAIRING != 0
-            }
+            // The name arrives in the scan response rather than the advert, so
+            // prefer the record's copy and fall back rather than dropping the
+            // result when only the advertising packet was parsed.
+            val name = record.deviceName ?: result.device.name ?: ""
             if (name.isNotEmpty() && !BleProtocol.hasDeviceName(name)) return
-            val d = DiscoveredDevice(name.ifEmpty { BLE_UNKNOWN }, result.device.address, result.rssi, pairingMode)
+            // Payload after the company id is [version, flags, pending, battery].
+            val flags = BleProtocol.flags(result) ?: 0
+            val d = DiscoveredDevice(
+                name.ifEmpty { BLE_UNKNOWN },
+                result.device.address,
+                result.rssi,
+                flags and BleProtocol.FLAG_PAIRING != 0,
+            )
             seen[result.device.address] = d
             _discovered.value = seen.values.sortedByDescending { it.rssi }
-            if (pending > 0) pendingSeen = result.device.address
+            BleProtocol.pendingCount(result)?.let { if (it > 0) pendingSeen = result.device.address }
         }
 
         override fun onScanFailed(errorCode: Int) {
