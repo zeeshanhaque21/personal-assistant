@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.notebuddy.domain.DeviceState
+import app.notebuddy.domain.DeviceMode
 import app.notebuddy.domain.LinkState
 import app.notebuddy.domain.WifiState
 import app.notebuddy.ui.Format
@@ -50,8 +51,8 @@ fun DeviceState.linkLabel(): String = when (link) {
     LinkState.SEARCHING -> "Looking for device"
     LinkState.BLE_CONNECTED -> "Connected"
     LinkState.TRANSFERRING -> "Receiving notes"
-    LinkState.IDLE -> "Paired, idle"
-    LinkState.OFFLINE -> "Offline, seen ${Format.ago(lastSeen).lowercase()}"
+    LinkState.IDLE -> if (mode == DeviceMode.STANDBY) "Standby, wakes for sync" else "Paired, link idle"
+    LinkState.OFFLINE -> if (mode == DeviceMode.STANDBY) "Standby, wake to connect" else "Offline, seen ${Format.ago(lastSeen).lowercase()}"
 }
 
 fun LinkState.color(c: NoteBuddyColors): Color = when (this) {

@@ -24,7 +24,7 @@ See the [hardware guide](../../docs/HARDWARE.md) for board details and the [encl
 - Manual recording with streamed WAV writes, pre-roll for always-on segments and boot-time header recovery.
 - WAV audio: 16 kHz, mono, signed 16-bit PCM, stored under `/notes/` on the SD card.
 - Encrypted BLE pairing, device status and authenticated transfer coordination with the phone.
-- HTTP downloads over the existing LAN / phone-hotspot transport.
+- Private device-hotspot HTTP downloads, with existing LAN / phone-hotspot transport retained for compatibility.
 - E-paper controls, notes/tags, settings, USB mass storage, captive portal and OTA updates.
 - Optional legacy cloud transcription, AI enrichment and GitHub-vault sync through the portal.
   These need provider credentials and are separate from the phone's local processing path.
@@ -35,17 +35,24 @@ The device advertises as `NoteBuddy-XXXX` and stores runtime settings in the `no
 ### Recording and power modes
 
 The agreed product modes are **Always-on recording** and **Low-power standby**.
-The full coordinated implementation is still in progress; do not treat the existing power groundwork as a completed two-mode stack.
+The coordinated firmware and Android implementation is on PR #12; hardware acceptance remains pending.
 
 Always-on currently uses speech segmentation to avoid writing silence and an 80 MHz capture clock with clock restoration on exit.
 Continuous microphone capture cannot use ordinary deep sleep.
-The current blocking capture flow still needs restructuring before phone control and transfers can run reliably alongside recording.
+The I2S producer runs independently while the application owner drains audio, services controls and indexes completed notes.
+Completed-file streams also drain capture and service mode changes on that same owner, avoiding concurrent SD metadata mutation.
+The display image is retained while its controller rail is cut between idle refreshes; redraw restores both panel RAM planes.
 
 Standby groundwork includes RTC-retained pending/retry state, bounded BLE discovery, 5/10/20/40-minute retry backoff and a five-failure ceiling.
 Waiting-note and sync-offer screens retain useful state between wakes.
 USB-connected development and explicit stay-awake suppress ordinary sleep.
 
-Persistent shared mode control, Android mode controls, device-hotspot transfer and the real battery-powered record/sleep/wake/transfer/acknowledgement workflow are not complete.
+The device owns a persisted always-on/standby setting, selectable by REC confirmation or an authenticated BLE command.
+Android shows only device-confirmed mode changes and binds device-download HTTP traffic to the private AP network without rebinding the app's internet traffic.
+Transfer cleanup releases the AP/network and BLE connection; durable local receipt survives a failed remote ACK and retries it without duplicate downloads.
+Android can require a Wi-Fi association approval, so silent background joins are not guaranteed.
+The real battery-powered record/sleep/wake/transfer/acknowledgement workflow and concurrent-capture endurance have not been validated for this implementation.
+See [implementation validation](../../docs/TWO_MODE_VALIDATION.md) for the checks and remaining hardware gates.
 See [the full-stack plan](docs/TWO_MODE_PLAN.md), [integration status](docs/TWO_MODE_STACK.md) and [validated power groundwork](docs/POWER_LIFECYCLE.md).
 USB-input power measurements are whole-board observations, not verified battery-life estimates.
 

@@ -76,8 +76,8 @@ static bool      s_advertising  = false;
 static bool      s_pairing      = false;
 static uint32_t  s_pairingUntil = 0;
 static uint32_t  s_advUntil     = 0;       // record-triggered advertising deadline
-static uint32_t  s_passkey      = 0;
-static bool      s_connected    = false;
+static std::atomic<uint32_t> s_passkey{0};
+static std::atomic<bool> s_connected{false};
 static bool      s_bonded       = false;
 static String    s_token;
 static String    s_name;
@@ -100,7 +100,8 @@ static uint32_t s_finishAtMs = 0;
 static uint32_t s_nextSyncAtMs = 0;
 static std::atomic<uint32_t> s_linkEpoch{0};
 static std::atomic<bool> s_statusDirty{false};
-static uint16_t s_connectionHandle = 0xffff;
+static std::atomic<uint16_t> s_connectionHandle{0xffff};
+static std::atomic<bool> s_authenticated{false};
 struct QueuedCommand { uint32_t epoch; char body[512]; };
 static QueueHandle_t s_commands = nullptr;
 static String    s_ip;
@@ -203,6 +204,7 @@ static String statusJson() {
   doc["rec"]     = (state == STATE_RECORDING || alwaysOnRunning());
   doc["mode"]    = cfg::alwaysOnMode() ? "always_on" : "standby";
   doc["capture"] = alwaysOnRunning();
+  doc["drops"] = g_aoStats.droppedFrames;
   doc["device_ap"] = true;
   doc["pending"] = pendingCount();
   doc["wifi"]    = wifiStateStr();
@@ -276,6 +278,7 @@ class PlServerCallbacks : public NimBLEServerCallbacks {
   void onDisconnect(NimBLEServer*, NimBLEConnInfo&, int) override {
     s_connected = false;
     s_connectionHandle = 0xffff;
+    s_authenticated = false;
     ++s_linkEpoch;
     Serial.println("[phone] BLE disconnected");
     s_statusDirty = true;
@@ -288,23 +291,20 @@ class PlServerCallbacks : public NimBLEServerCallbacks {
   }
 
   void onAuthenticationComplete(NimBLEConnInfo& connInfo) override {
-    if (!connInfo.isEncrypted()) return;   // keep waiting for the real pairing
-    s_bonded        = true;
-    s_pairing       = false;               // one bonded phone; pairing window closes
-    plPrefs.putBool(PL_KEY_BOND, true);
-    Serial.printf("[phone] bonded, passkey=%06u\n", (unsigned)s_passkey);
+    if (!connInfo.isEncrypted() || !connInfo.isAuthenticated()) return;
+    s_authenticated = true;
     s_statusDirty = true;
   }
 };
 
 class PlCharCallbacks : public NimBLECharacteristicCallbacks {
   void onSubscribe(NimBLECharacteristic*, NimBLEConnInfo&, uint16_t subValue) override {
-    if (subValue > 0 && s_statusChr) s_statusChr->notify();
+    if (subValue > 0) s_statusDirty = true;
   }
 
   void onWrite(NimBLECharacteristic* chr, NimBLEConnInfo& connInfo) override {
 #ifndef PHONE_LINK_INSECURE_TEST
-    if (!connInfo.isEncrypted()) return;
+    if (!connInfo.isEncrypted() || !connInfo.isAuthenticated()) return;
 #endif
     std::string v = chr->getValue();
     if (!s_commands || v.empty() || v.size() >= sizeof(QueuedCommand::body)) return;
@@ -362,7 +362,7 @@ static void bleStart() {
     NimBLEDevice::setSecurityIOCap(BLE_HS_IO_DISPLAY_ONLY);
     NimBLEDevice::setSecurityInitKey(BLE_SM_PAIR_KEY_DIST_ENC | BLE_SM_PAIR_KEY_DIST_ID);
     NimBLEDevice::setSecurityRespKey(BLE_SM_PAIR_KEY_DIST_ENC | BLE_SM_PAIR_KEY_DIST_ID);
-    NimBLEDevice::setSecurityPasskey(s_passkey ? s_passkey : makePasskey());
+    NimBLEDevice::setSecurityPasskey(s_passkey ? s_passkey.load() : makePasskey());
   }
 
   s_server = NimBLEDevice::createServer();
@@ -487,7 +487,7 @@ static void sendResponse(int id, bool ok, const char* err,
     s_respChr->setValue(out.c_str());
     s_respChr->notify();
   }
-  if (k2 && !strcmp(k2, "pass")) Serial.printf("[phone] private AP response id=%d\n", id);
+  if ((k2 && !strcmp(k2, "pass")) || (k1 && !strcmp(k1, "token"))) Serial.printf("[phone] private response id=%d\n", id);
   else Serial.printf("[phone] resp %s\n", out.c_str());
 }
 
@@ -513,6 +513,7 @@ static void handleCommand(const String& body) {
     if (state == STATE_RECORDING || transferServerActive || s_otaActive) {
       sendResponse(id, false, "busy"); return;
     }
+    if (doc["retry"] | false) syncResetRetries(pendingCount());
     if (s_wifiNet != 2 || !s_wifiUp) {
       wifiDown();
       s_apSsid = String("NoteBuddy-") + s_macSuffix;
@@ -597,6 +598,20 @@ static void handleCommand(const String& body) {
   }
 }
 
+static void dispatchQueuedCommand(bool streaming = false) {
+  QueuedCommand command;
+  if (!s_commands || xQueueReceive(s_commands, &command, 0) != pdTRUE ||
+      !s_connected || command.epoch != s_linkEpoch.load()) return;
+  if (streaming) {
+    JsonDocument doc;
+    if (!deserializeJson(doc, command.body) && strcmp(doc["op"] | "", "set_mode")) {
+      sendResponse(doc["id"] | 0, false, "busy");
+      return;
+    }
+  }
+  handleCommand(String(command.body));
+}
+
 // ════════════════════════════════════════════════════════════════════════════
 //  Wi-Fi + HTTP
 // ════════════════════════════════════════════════════════════════════════════
@@ -615,7 +630,9 @@ static void sendErr(int code, const char* err) {
   s_http.send(code, "application/json", out);
 }
 
-static void touchWifiActivity() { s_lastReqMs = millis(); }
+static void touchWifiActivity() {
+  if (httpAuthorized()) s_lastReqMs = millis();
+}
 
 // Bring up one of the two configured networks.  The home network is preferred;
 // the fallback is the phone's hotspot, provisioned over BLE.
@@ -758,6 +775,8 @@ static void handleAudio(const String& uid) {
   while (f.available() && client.connected()) {
     const uint32_t drainStarted = millis();
     while (alwaysOnPoll() && millis() - drainStarted < 8) {}
+    dispatchQueuedCommand(true);
+    serviceTransferControls();
     size_t n = f.read(buf, sizeof(buf));
     if (!n) break;
     if (client.write(buf, n) != n) break;
@@ -1101,15 +1120,28 @@ void begin() {
 
 void loop() {
   uint32_t now = millis();
+  if (s_authenticated.exchange(false) && s_connected) {
+    s_bonded = true;
+    s_pairing = false;
+    plPrefs.putBool(PL_KEY_BOND, true);
+  }
   if (s_statusDirty.exchange(false)) { updateAdvertising(); publishStatus(); }
-  QueuedCommand command;
-  if (s_commands && xQueueReceive(s_commands, &command, 0) == pdTRUE &&
-      s_connected && command.epoch == s_linkEpoch.load())
-    handleCommand(String(command.body));
+  dispatchQueuedCommand();
+  static bool lastCaptureRunning = false;
+  if (lastCaptureRunning != alwaysOnRunning()) {
+    lastCaptureRunning = alwaysOnRunning();
+    publishStatus();
+  }
+  static uint32_t lastDrops = 0, lastDropStatusMs = 0;
+  if (g_aoStats.droppedFrames != lastDrops && now - lastDropStatusMs >= 1000) {
+    lastDrops = g_aoStats.droppedFrames;
+    lastDropStatusMs = now;
+    publishStatus();
+  }
 
   now = millis();
   if ((s_finishAtMs && (int32_t)(now - s_finishAtMs) >= 0) ||
-      (s_transferSession && now - s_lastReqMs >= syncpolicy::SESSION_LIMIT_MS)) {
+      (s_transferSession && syncpolicy::sessionExpired(now, s_lastReqMs))) {
     s_finishAtMs = 0;
     s_transferSession = false;
     s_syncActive = false;
@@ -1278,7 +1310,7 @@ LinkState getState() {
   ls.ip        = s_ip;
   ls.name      = s_name;
   ls.pending   = pendingCount();
-  ls.passkey   = s_pairing ? s_passkey : 0;
+  ls.passkey   = s_pairing ? s_passkey.load() : 0;
   return ls;
 }
 

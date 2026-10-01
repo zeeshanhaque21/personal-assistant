@@ -7,6 +7,7 @@
 #include "battery.h"
 #include "config_store.h"
 #include "record.h"
+#include "draw.h"
 #include "network.h"
 #include "phone_link.h"
 #include "sync_policy.h"
@@ -85,7 +86,12 @@ void resetActivity() {
 }
 
 void enterUltraSleep() {
-  if (cfg::alwaysOnMode() || alwaysOnRunning()) { resetActivity(); return; }
+  if (cfg::alwaysOnMode() || alwaysOnRunning()) {
+    resetActivity();
+    state = STATE_IDLE;
+    showIdle();
+    return;
+  }
   // Settings -> "stay awake" outranks every other reason to sleep.  The guard
   // lives here rather than at the checkAutoSleep() call site because
   // enterUltraSleep() is also reached directly from the button handlers, and
@@ -121,7 +127,7 @@ void enterUltraSleep() {
   // showUltraSleepScreen() will not render the image correctly, leaving the
   // previous screen frozen on the display.  EPD_Init() reloads the full LUT
   // and makes the subsequent refresh reliable regardless of prior state.
-  if (display) display->EPD_Init();
+  if (display) { wakeDisplay(); display->EPD_Init(); }
 
   auto link = phonelink::getState();
   syncReconcilePending(link.pending);

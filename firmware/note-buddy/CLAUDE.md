@@ -13,3 +13,8 @@ An earlier version panicked in its second NimBLE teardown at 60 seconds per step
 Full-duration regression is therefore required for this sweep, not only the short smoke check.
 USB-input meter readings include the whole board and must not be presented as isolated ESP32 current or battery-life estimates.
 Raw reports and user readings live in the parent project's `firmware-logs/` directory.
+
+Production always-on capture uses `alwaysOnBegin/Poll/Finish`, not the blocking diagnostic wrapper.
+Keep SD writes, metadata changes, queued BLE commands and completed-file streams on the application owner; the I2S producer only fills the ring.
+Do not clear the e-paper framebuffer when restoring its powered-down controller; reload both base-image RAM planes before partial updates.
+Source/build/simulator proof is not physical capture, panel or battery proof; outstanding gates are in `docs/TWO_MODE_VALIDATION.md` at the project root.

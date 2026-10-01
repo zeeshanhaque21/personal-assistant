@@ -9,6 +9,7 @@ import android.net.NetworkRequest
 import android.net.wifi.WifiNetworkSpecifier
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.TimeoutCancellationException
 import java.io.Closeable
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
@@ -51,12 +52,16 @@ internal class DeviceHotspot(context: Context) {
                     }
                     callback = cb
                     continuation.invokeOnCancellation { release() }
-                    manager.requestNetwork(request, cb, 90_000)
+                    if (continuation.isActive) {
+                        manager.requestNetwork(request, cb, 90_000)
+                        if (!continuation.isActive) release()
+                    }
                 }
             }
             return Connection(network, ::release)
         } catch (error: Throwable) {
             release()
+            if (error is TimeoutCancellationException) throw IOException("Open Note Buddy and approve the device Wi-Fi connection to sync", error)
             throw error
         }
     }

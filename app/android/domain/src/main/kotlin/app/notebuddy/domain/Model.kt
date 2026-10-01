@@ -80,6 +80,7 @@ data class DeviceState(
     /** Last device-confirmed mode, never an optimistic phone-side selection. */
     val mode: DeviceMode? = null,
     val captureActive: Boolean = false,
+    val captureDroppedChunks: Long = 0,
     val deviceHotspotCapable: Boolean = false,
 )
 

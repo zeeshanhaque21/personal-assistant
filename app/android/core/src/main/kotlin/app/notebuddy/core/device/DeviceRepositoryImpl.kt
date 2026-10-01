@@ -82,6 +82,10 @@ internal class DeviceRepositoryImpl(
             sdUsedMb = null,
             sdTotalMb = null,
             lastSeen = null,
+            mode = null,
+            captureActive = false,
+            deviceHotspotCapable = false,
+            network = null,
         ),
     )
     override val state: StateFlow<DeviceState> = _state.asStateFlow()
@@ -102,7 +106,7 @@ internal class DeviceRepositoryImpl(
     private var statusJob: Job? = null
     @Volatile private var lastAutoFailMs = 0L
 
-    private val adapter: BluetoothAdapter? get() = GattClient.manager(context)?.adapter
+    private val adapter: BluetoothAdapter? get() = GattClient.manager(context).adapter
 
     /** Seeds the saved identity from disk so a previously paired device shows as IDLE, not UNPAIRED. */
     suspend fun restoreSaved() {
@@ -329,7 +333,7 @@ internal class DeviceRepositoryImpl(
     override suspend fun syncNow(): Result<Int> = detached {
         transferLock.withLock {
             try {
-                transferPending()
+                transferPending(manualRetry = true)
             } finally {
                 releaseLink()
             }
@@ -364,7 +368,7 @@ internal class DeviceRepositoryImpl(
         gatt = null
         client.close()
         if (_state.value.link != LinkState.UNPAIRED) {
-            _state.value = _state.value.copy(link = LinkState.IDLE, wifi = null, ip = null)
+            _state.value = _state.value.copy(link = LinkState.IDLE, wifi = null, ip = null, network = null)
         }
     }
 
@@ -386,6 +390,12 @@ internal class DeviceRepositoryImpl(
         store.clear()
         _state.value = _state.value.copy(
             link = LinkState.UNPAIRED,
+            mode = null,
+            captureActive = false,
+            captureDroppedChunks = 0,
+            deviceHotspotCapable = false,
+            network = null,
+            recording = false,
             name = null,
             mac = null,
             firmware = null,
@@ -402,11 +412,22 @@ internal class DeviceRepositoryImpl(
 
     /** Called by the PendingScanReceiver when the advertisement has the pending flag set. */
     /** Suspends until the transfer finishes, so the calling foreground service stays up for its duration. */
-    suspend fun onPendingAdvertised(address: String) {
-        runCatching {
-            if (gatt?.connected?.value != true) connectStored(address)
-            syncNow().getOrThrow()
-        }.onFailure { Log.w(TAG, "background transfer failed", it) }
+    suspend fun onPendingAdvertised(address: String): Result<Int> {
+        if (!address.equals(store.address(), ignoreCase = true) ||
+            System.currentTimeMillis() - lastAutoFailMs <= AUTO_RETRY_MS || !transferLock.tryLock())
+            return Result.success(0)
+        return try {
+            runCatching {
+                if (gatt?.connected?.value != true) connectStored(address)
+                transferPending()
+            }.onFailure {
+                lastAutoFailMs = System.currentTimeMillis()
+                Log.w(TAG, "background transfer failed", it)
+            }
+        } finally {
+            releaseLink()
+            transferLock.unlock()
+        }
     }
 
     private suspend fun connectStored(address: String) {
@@ -433,7 +454,7 @@ internal class DeviceRepositoryImpl(
         return gatt ?: throw IllegalStateException("device not connected")
     }
 
-    private suspend fun transferPending(): Int {
+    private suspend fun transferPending(manualRetry: Boolean = false): Int {
         if (Build.VERSION.SDK_INT >= API_LOCAL_NETWORK && !granted(PERMISSION_LOCAL_NETWORK)) {
             onPermissionsChanged()
             throw IllegalStateException("Allow access to devices on your local network so notes can arrive over Wi-Fi.")
@@ -444,6 +465,7 @@ internal class DeviceRepositoryImpl(
 
         val status = client.refreshStatus()
         var hotspot: DeviceHotspot.Connection? = null
+        var transferClient: okhttp3.OkHttpClient? = null
         val useDeviceAp = status.optBoolean("device_ap")
         var ip = status.optString("ip")
         try {
@@ -453,7 +475,7 @@ internal class DeviceRepositoryImpl(
                 onPermissionsChanged()
                 throw SecurityException("Allow nearby Wi-Fi access to receive notes from the device hotspot")
             }
-            val response = client.command(JSONObject().put("op", "ap_start"), WIFI_TIMEOUT_MS)
+            val response = client.command(JSONObject().put("op", "ap_start").put("retry", manualRetry), WIFI_TIMEOUT_MS)
             if (!response.optBoolean("ok")) throw IllegalStateException(wifiError(response.optString("err")))
             ip = response.optString("ip")
             if (ip.isEmpty()) throw IllegalStateException("The device reported no hotspot address")
@@ -475,6 +497,7 @@ internal class DeviceRepositoryImpl(
             })
             .connectionPool(okhttp3.ConnectionPool())
             .build()
+            .also { transferClient = it }
         val http = DeviceHttp(token, httpClient)
         runCatching { withContext(Dispatchers.IO) { http.info(ip) } }.onSuccess { i ->
             // Name and firmware change with firmware updates (for example the Note Buddy rename), not only at pairing.
@@ -504,6 +527,7 @@ internal class DeviceRepositoryImpl(
                 runCatching {
                     withTimeout(5_000) { client.command(JSONObject().put("op", if (useDeviceAp) "sync_done" else "wifi_down")) }
                 }.onFailure { Log.w(TAG, "device session shutdown was not confirmed", it) }
+                transferClient?.connectionPool?.evictAll()
                 hotspot?.close()
             }
         }
@@ -608,6 +632,7 @@ internal class DeviceRepositoryImpl(
             network = if (json.has("net")) json.optString("net").ifEmpty { null } else prev.network,
             mode = if (json.has("mode")) DeviceMode.fromWire(json.optString("mode")) else prev.mode,
             captureActive = if (json.has("capture")) json.optBoolean("capture") else prev.captureActive,
+            captureDroppedChunks = if (json.has("drops")) json.optLong("drops").coerceAtLeast(0) else prev.captureDroppedChunks,
             deviceHotspotCapable = if (json.has("device_ap")) json.optBoolean("device_ap") else prev.deviceHotspotCapable,
             lastSeen = Instant.now(),
         )
@@ -669,12 +694,14 @@ internal class DeviceRepositoryImpl(
             add(Manifest.permission.BLUETOOTH_SCAN)
             add(Manifest.permission.BLUETOOTH_CONNECT)
         } else {
+            add(Manifest.permission.ACCESS_COARSE_LOCATION)
             add(Manifest.permission.ACCESS_FINE_LOCATION)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             add(Manifest.permission.POST_NOTIFICATIONS)
             add(Manifest.permission.NEARBY_WIFI_DEVICES)
         } else {
+            add(Manifest.permission.ACCESS_COARSE_LOCATION)
             add(Manifest.permission.ACCESS_FINE_LOCATION)
         }
         if (Build.VERSION.SDK_INT >= API_LOCAL_NETWORK) add(PERMISSION_LOCAL_NETWORK)

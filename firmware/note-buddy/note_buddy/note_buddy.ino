@@ -160,9 +160,15 @@ void startRecordFlow() {
 }
 
 bool setDeviceMode(DeviceMode mode) {
-  if (state == STATE_RECORDING) return false;
+  if (state == STATE_RECORDING || transferServerActive || state == STATE_USB_MSC ||
+      state == STATE_TAMAGOTCHI || state == STATE_RESET_MENU ||
+      state == STATE_RESET_CONFIRM || state == STATE_RESET_WIFI_CONFIRM ||
+      state == STATE_DELETE_ALL_CONFIRM) return false;
   const bool on = mode == DeviceMode::AlwaysOn;
   const bool previous = cfg::alwaysOnMode();
+  const bool wasRunning = alwaysOnRunning();
+  static bool previousSounds = true;
+  if (on && !wasRunning) previousSounds = noteBuddySoundIsEnabled();
   if (on && !alwaysOnBegin()) return false;
   if (!on && alwaysOnRunning() && !alwaysOnFinish()) return false;
   if (!cfg::setAlwaysOnMode(on)) {
@@ -170,7 +176,8 @@ bool setDeviceMode(DeviceMode mode) {
     else alwaysOnFinish();
     return false;
   }
-  noteBuddySoundSetEnabled(!on);
+  if (on) noteBuddySoundSetEnabled(false);
+  else if (previous || wasRunning) noteBuddySoundSetEnabled(previousSounds);
   if (!on && g_aoStats.notes) phonelink::notifyNoteSaved();
   state = STATE_IDLE;
   resetActivity();
@@ -179,6 +186,23 @@ bool setDeviceMode(DeviceMode mode) {
 }
 
 // Start the engine and immediately return control to UI/BLE/HTTP servicing.
+void serviceTransferControls() {
+  if (!alwaysOnRunning()) return;
+  const ButtonEvent rec = pollButton(BTN_REC, false);
+  const ButtonEvent pwr = pollButton(BTN_PWR, true);
+  if (state == STATE_ALWAYS_ON_CONFIRM) {
+    if (rec == EV_SINGLE) {
+      if (!setDeviceMode(DeviceMode::Standby)) showError("MODE ERROR");
+    } else if (pwr == EV_SINGLE) {
+      state = STATE_IDLE;
+      showIdle();
+    }
+  } else if (rec == EV_SINGLE || rec == EV_LONG) {
+    state = STATE_ALWAYS_ON_CONFIRM;
+    showAlwaysOnConfirm(true);
+  }
+}
+
 void startAlwaysOnFlow() {
   if (!setDeviceMode(DeviceMode::AlwaysOn)) showError("CAPTURE ERROR");
 }
@@ -706,6 +730,7 @@ static bool handleTouch() {
           cfg::setStayAwake(!cfg::stayAwake());
           showSettings(settingsCursor);
         } else {
+          if (alwaysOnRunning()) { showError("USE STANDBY"); return true; }
           resetMenuCursor = 0;
           state = STATE_RESET_MENU;
           showResetMenu(resetMenuCursor);
@@ -1013,6 +1038,7 @@ static bool handleTouch() {
 
 // ─── Main loop ────────────────────────────────────────────────────────────────────────────────────
 void loop() {
+  if (alwaysOnRunning()) delay(10); // yield between drain/control ticks, never pause the I2S producer
   // All SD writes and metadata updates stay on this owner. The I2S producer
   // continues through UI work; HTTP streaming also services this consumer.
   const uint32_t drainStarted = millis();
@@ -1041,6 +1067,7 @@ void loop() {
   }
 #endif
   serviceDisplay();
+  if (alwaysOnRunning()) idleDisplaySleep();
   phonelink::loop();
   phonelink::loopSelfTest();   // OTA rollback: mark valid after the boot self-test
 
@@ -1198,6 +1225,7 @@ void loop() {
         showSettings(settingsCursor);
       } else {
         // row 7: reset
+        if (alwaysOnRunning()) { showError("USE STANDBY"); return; }
         resetMenuCursor = 0;
         state = STATE_RESET_MENU;
         showResetMenu(resetMenuCursor);

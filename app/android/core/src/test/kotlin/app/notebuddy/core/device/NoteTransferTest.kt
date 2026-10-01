@@ -24,8 +24,11 @@ class NoteTransferTest {
         val audio = wav()
         var downloads = 0
         var acknowledgements = 0
+        var deletions = 0
         var saves = 0
+        var canSave = false
         var transferred = false
+        var deleted = false
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.createContext("/api/v1/notes") { exchange ->
             var code = 200
@@ -33,16 +36,21 @@ class NoteTransferTest {
                 exchange.requestHeaders.getFirst("Authorization") != "Bearer test-token" -> {
                     code = 401; byteArrayOf()
                 }
+                exchange.requestMethod == "DELETE" -> {
+                    deletions++
+                    if (!transferred) code = 409 else { deleted = true; code = 204 }
+                    byteArrayOf()
+                }
                 exchange.requestURI.path.endsWith("/audio") -> { downloads++; audio }
                 exchange.requestURI.path.endsWith("/ack") -> {
                     acknowledgements++
                     val persisted = File(root, "notes/aa_1-1/audio.wav")
-                    if (!persisted.isFile || !File(root, "note.json").isFile) code = 500
+                    if (!persisted.isFile || !File(root, "notes/aa_1-1/note.json").isFile) code = 500
                     else if (acknowledgements == 1) code = 500
                     else { transferred = true; code = 204 }
                     byteArrayOf()
                 }
-                else -> """[{"uid":"1-1","num":1,"created":1,"duration_ms":1000,"bytes":${audio.size},"transferred":$transferred},{"uid":"1-1","bytes":${audio.size},"transferred":$transferred}]""".toByteArray()
+                else -> if (deleted) "[]".toByteArray() else """[{"uid":"1-1","num":1,"created":1,"duration_ms":1000,"bytes":${audio.size},"transferred":$transferred},{"uid":"1-1","bytes":${audio.size},"transferred":$transferred}]""".toByteArray()
             }
             exchange.sendResponseHeaders(code, if (code == 204) -1 else body.size.toLong())
             exchange.responseBody.use { if (body.isNotEmpty()) it.write(body) }
@@ -55,22 +63,31 @@ class NoteTransferTest {
             suspend fun transfer(ledger: ReceivedLedger) = receiveCompletedNotes(
                 http, host, "aa", File(root, "notes"), ledger,
                 onNoteTransferred = { note, _ ->
-                    assertArrayEquals(audio, File(note.audioPath).readBytes())
-                    writeTextAtomic(File(root, "note.json"), """{"uid":"${note.uid}"}""")
+                    assertArrayEquals(audio, File(requireNotNull(note.audioPath)).readBytes())
+                    if (!canSave) throw IOException("local note persistence failed")
+                    writeTextAtomic(File(File(requireNotNull(note.audioPath)).parentFile, "note.json"), """{"uid":"${note.uid}"}""")
                     saves++
                 },
-                deleteAfterTransfer = { false },
+                deleteAfterTransfer = { true },
             )
             val ledgerDir = File(root, "receipts")
             fun ledger() = ReceivedLedger(ledgerDir, File(root, "notes"))
+            try { transfer(ledger()); fail("Local persistence failure must not ACK") }
+            catch (_: IOException) { }
+            assertFalse(ledger().has("aa", "1-1"))
+            assertEquals(0, acknowledgements)
+            canSave = true
             try { transfer(ledger()); fail("Lost ACK must fail the session") }
             catch (_: IOException) { }
             assertTrue(ledger().has("aa", "1-1"))
+            assertEquals(0, deletions)
+            assertEquals(listOf("1-1"), File(ledgerDir, "aa.txt").readLines())
             assertEquals(0, transfer(ledger()))
             assertEquals(0, transfer(ledger()))
             assertEquals(1, downloads)
             assertEquals(1, saves)
             assertEquals(2, acknowledgements)
+            assertEquals(1, deletions)
             assertArrayEquals(audio, File(root, "notes/aa_1-1/audio.wav").readBytes())
         } finally { server.stop(0) }
     }

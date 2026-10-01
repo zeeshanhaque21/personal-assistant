@@ -87,13 +87,13 @@ static void recProducerTask(void* arg) {
 // REC_HDR_EVERY_MS while recording, and once at the end, so a power cut loses
 // at most that much header staleness (boot repair fixes the rest from the file
 // size anyway).
-static void writeHeader(File& f, uint32_t dataBytes) {
+static bool writeHeader(File& f, uint32_t dataBytes) {
   uint8_t h[44];
   wavBuildHeader(h, SAMPLE_RATE, dataBytes);
-  f.seek(0);
-  f.write(h, 44);
+  if (!f.seek(0)) return false;
+  const bool written = f.write(h, 44) == 44;
   f.flush();
-  f.seek(44 + dataBytes);
+  return f.seek(44 + dataBytes) && written;
 }
 
 bool record() {
@@ -311,7 +311,7 @@ static uint32_t s_aoStartMs = 0, s_aoPreviousClock = 240;
 static void aoCloseNote() {
   if (!s_aoOpen) return;
   s_aoOpen = false;
-  writeHeader(s_aoFile, s_aoBytes);
+  if (!writeHeader(s_aoFile, s_aoBytes)) s_aoError = REC_ERR_CARD_IO;
   s_aoFile.close();
   if (s_aoBytes > 1000) {
     indexNewNote(s_aoLastNum);
@@ -343,7 +343,11 @@ static bool aoOpenNote() {
   }
   s_aoLastNum = num;
   s_aoBytes = 0;
-  writeHeader(s_aoFile, 0);
+  if (!writeHeader(s_aoFile, 0)) {
+    s_aoFile.close();
+    s_aoError = REC_ERR_CARD_IO;
+    return false;
+  }
   s_aoOpen = true;
   g_aoStats.recording = 1;
   Serial.printf("[AO] note_%03d open\n", num);
@@ -484,6 +488,8 @@ bool alwaysOnFinish() {
   g_aoStats.running = 0;
   g_lastRecError = s_aoError;
   setCpuFrequencyMhz(s_aoPreviousClock);
+  Serial.printf("[AO] stopped: %us %u notes %u drops err=%d\n", (unsigned)g_aoStats.seconds,
+                (unsigned)g_aoStats.notes, (unsigned)ctx.dropped, (int)s_aoError);
   return s_aoError == REC_ERR_NONE;
 }
 
@@ -554,6 +560,7 @@ static uint32_t wavDataOffset(File& f) {
 }
 
 bool playWavFile(const char* path) {
+  if (alwaysOnRunning()) { showError("USE STANDBY"); return false; }
   File f = SD_MMC.open(path);
   if (!f) return false;
   if (f.size() <= 44) { f.close(); return false; }

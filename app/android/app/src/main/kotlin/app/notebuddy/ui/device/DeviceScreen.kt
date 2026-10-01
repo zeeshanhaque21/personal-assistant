@@ -95,6 +95,7 @@ fun DeviceScreen() {
     var topPx by remember { mutableIntStateOf(0) }
     var syncing by remember { mutableStateOf(false) }
     var modeBusy by remember { mutableStateOf(false) }
+    val reachable = device.link == LinkState.BLE_CONNECTED || device.link == LinkState.TRANSFERRING
 
     Box(Modifier.fillMaxSize()) {
         Column(
@@ -146,7 +147,7 @@ fun DeviceScreen() {
             } else {
                 HeroCard(device)
                 GlassCard(Modifier.fillMaxWidth()) {
-                    Text("Recording mode", style = MaterialTheme.typography.titleMedium)
+                    Text(if (reachable) "Recording mode" else "Last confirmed mode", style = MaterialTheme.typography.titleMedium)
                     Text(
                         when (device.mode) {
                             DeviceMode.ALWAYS_ON -> "Always on: continuously listening, saving speech to SD."
@@ -156,10 +157,16 @@ fun DeviceScreen() {
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Text("Changes appear only after the device confirms. Wake a sleeping device first.", style = MaterialTheme.typography.bodySmall)
+                    if (reachable && device.mode == DeviceMode.ALWAYS_ON && !device.captureActive) {
+                        Text("Capture stopped. Saved notes remain. Select standby and retry always on.", color = NoteBuddyTheme.colors.danger)
+                    }
+                    if (device.captureDroppedChunks > 0) {
+                        Text("Last capture reported ${device.captureDroppedChunks} dropped audio chunks; recordings may have gaps.", color = NoteBuddyTheme.colors.danger)
+                    }
                     for (mode in DeviceMode.entries) {
                         SecondaryButton(
                             text = if (mode == DeviceMode.ALWAYS_ON) "Always on" else "Standby",
-                            enabled = !modeBusy && !syncing && device.link != LinkState.TRANSFERRING && device.mode != mode,
+                            enabled = !modeBusy && !syncing && device.link != LinkState.TRANSFERRING && (device.mode != mode || !reachable),
                             onClick = {
                                 modeBusy = true
                                 scope.launch {
@@ -208,7 +215,7 @@ fun DeviceScreen() {
                     Divider(Modifier.padding(vertical = Space.xs))
                     InfoRow(Icons.Rounded.SystemUpdateAlt, "Firmware", device.firmware ?: "Unknown", null)
                     Divider(Modifier.padding(vertical = Space.xs))
-                    val offline = device.link == LinkState.OFFLINE
+                    val offline = !reachable
                     // While connected the timestamp only moves on Status changes, so "Now" alone is the honest value.
                     InfoRow(Icons.Rounded.Schedule, "Last seen", if (offline) Format.ago(device.lastSeen) else "Now", device.lastSeen?.takeIf { offline }?.let { Format.fullDate(it) })
                     Divider(Modifier.padding(vertical = Space.xs))
@@ -230,9 +237,10 @@ fun DeviceScreen() {
                     var hotspotBusy by remember { mutableStateOf(false) }
                     InfoRow(
                         Icons.Rounded.Link,
-                        "Off-LAN transfer",
+                        if (device.deviceHotspotCapable) "Legacy phone hotspot" else "Off-LAN transfer",
                         if (device.network == "fallback") "On" else "Off",
-                        "Lets the device use this phone's hotspot when home Wi-Fi is out of reach",
+                        if (device.deviceHotspotCapable) "Sync uses the device's private hotspot; Android may ask you to approve the connection. This is an optional legacy fallback."
+                        else "Lets the device use this phone's hotspot when home Wi-Fi is out of reach",
                     )
                     QuietButton(
                         text = when {
@@ -267,6 +275,7 @@ fun DeviceScreen() {
                     PrimaryButton(
                         if (device.pendingNotes > 0) "Sync ${device.pendingNotes} note${if (device.pendingNotes == 1) "" else "s"} now" else "Sync now",
                         loading = syncing,
+                        enabled = !modeBusy,
                         icon = Icons.Rounded.Sync,
                         onClick = {
                             scope.launch {
@@ -315,7 +324,7 @@ private fun HeroCard(device: DeviceState) {
                 if (device.recording || device.pendingNotes > 0) {
                     Spacer(Modifier.height(Space.xs))
                     Row(horizontalArrangement = Arrangement.spacedBy(Space.xs), verticalAlignment = Alignment.CenterVertically) {
-                        if (device.recording) RecordingPill()
+                        if (device.recording && (device.link == LinkState.BLE_CONNECTED || device.link == LinkState.TRANSFERRING)) RecordingPill()
                         if (device.pendingNotes > 0) {
                             Text("${device.pendingNotes} waiting to transfer", style = MaterialTheme.typography.labelMedium, color = c.textPrimary)
                         }

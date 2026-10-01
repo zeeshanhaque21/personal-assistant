@@ -158,16 +158,41 @@ void endBufferDraw()   { gSuppressRefresh = false; }
 
 // Coalesced-redraw dirty flag. Set by navigation, consumed by serviceDisplay().
 static bool gDirty = false;
+static bool gPanelAsleep = false;
+static uint32_t gLastPanelUpdateMs = 0;
 void requestRedraw()      { gDirty = true; }
 bool displayDirty()       { return gDirty; }
 void clearDisplayDirty()  { gDirty = false; }
 
 static void waitPanelIdle() {
+  if (gPanelAsleep) return;
   while (display->EPD_IsBusy()) vTaskDelay(pdMS_TO_TICKS(1));
 }
-bool displayBusy() { return display->EPD_IsBusy(); }
+bool displayBusy() { return !gPanelAsleep && display->EPD_IsBusy(); }
+
+void wakeDisplay() {
+  if (!gPanelAsleep) return;
+  board.POWEER_EPD_ON();
+  delay(200);
+  display->EPD_Init();
+  // Cutting the controller rail loses both panel RAM planes. Re-establish
+  // the base image before a partial refresh, without clearing the framebuffer.
+  display->EPD_DisplayPartBaseImage();
+  display->EPD_Init_Partial();
+  partialRefreshCount = 0;
+  gPanelAsleep = false;
+}
+
+void idleDisplaySleep() {
+  if (gPanelAsleep || gDirty || displayBusy() || millis() - gLastPanelUpdateMs < 4000) return;
+  display->EPD_Sleep();
+  board.POWEER_EPD_OFF();
+  gPanelAsleep = true;
+}
 
 void forceFullRefresh() {
+  wakeDisplay();
+  gLastPanelUpdateMs = millis();
   waitPanelIdle();                     // don't stomp an in-flight async update
   display->EPD_Init();                 // full-mode init (full LUT) + panel reset
   display->EPD_DisplayPartBaseImage(); // full-waveform refresh of current buffer
@@ -179,6 +204,8 @@ void forceFullRefresh() {
 // that is immediately followed by a blocking step (record, playback, delay, sleep).
 void refresh() {
   if (gSuppressRefresh) return;
+  wakeDisplay();
+  gLastPanelUpdateMs = millis();
   gDirty = false;            // a sync refresh supersedes any pending coalesced redraw
   waitPanelIdle();
   if (++partialRefreshCount >= FULL_REFRESH_EVERY) forceFullRefresh();
@@ -189,6 +216,8 @@ void refresh() {
 // immediately (panel repaints in the background). Periodically promotes to a
 // full refresh to clear ghosting.
 void refreshAsyncFromBuffer() {
+  wakeDisplay();
+  gLastPanelUpdateMs = millis();
   if (++partialRefreshCount >= FULL_REFRESH_EVERY) forceFullRefresh();   // sync, but rare
   else display->EPD_DisplayPartTrigger();
 }
@@ -201,6 +230,8 @@ void refreshAsyncFromBuffer() {
 // it is ghosting that accumulates across a long take — an accepted trade for
 // a screen that is only on while someone is recording.
 void refreshPartialOnly() {
+  wakeDisplay();
+  gLastPanelUpdateMs = millis();
   display->EPD_DisplayPartTrigger();
 }
 

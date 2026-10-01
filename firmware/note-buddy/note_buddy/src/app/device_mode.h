@@ -13,3 +13,4 @@ inline bool parseDeviceMode(const char* value, DeviceMode& mode) {
 }
 // Called only by the application owner, never by a NimBLE callback.
 bool setDeviceMode(DeviceMode mode);
+void serviceTransferControls(); // application-owner button ticks during a completed-file stream

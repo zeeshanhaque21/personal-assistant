@@ -26,3 +26,10 @@ extern char      tags[20][32];
 extern int       tagCount;
 
 extern epaper_driver_display* display;
+
+struct SimBoard {
+  bool panelOn = true;
+  void POWEER_EPD_ON() { panelOn = true; }
+  void POWEER_EPD_OFF() { panelOn = false; }
+};
+extern SimBoard board;

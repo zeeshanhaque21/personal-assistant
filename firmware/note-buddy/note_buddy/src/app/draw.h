@@ -26,6 +26,8 @@ void strokeRoundRect(int x, int y, int w, int h, int r, int t, uint8_t c);
 void drawBitmap1BPP(int x0, int y0, const uint8_t* bits, int bw, int bh, uint8_t color);
 
 void clearWhite();
+void wakeDisplay();
+void idleDisplaySleep(); // retain image and cut panel rail after a quiet refresh
 void refresh();                  // synchronous: blocks until the panel finishes
 void forceFullRefresh();         // immediate full-waveform pass to clear ghosting
 void refreshAsyncFromBuffer();   // non-blocking partial update of current buffer

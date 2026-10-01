@@ -96,9 +96,12 @@ internal class DeviceHttp(private val token: String, private val client: okhttp3
         val partial = File(target.parentFile, target.name + ".part")
         var offset = if (partial.isFile) partial.length() else 0L
         if (offset == expectedBytes) {
-            verifyWav(partial, uid)
-            if (!partial.renameTo(target)) throw IOException("could not atomically publish audio for $uid")
-            return
+            if (runCatching { verifyWav(partial, uid) }.isSuccess) {
+                if (!partial.renameTo(target)) throw IOException("could not atomically publish audio for $uid")
+                return
+            }
+            if (!partial.delete()) throw IOException("could not discard invalid partial audio for $uid")
+            offset = 0L
         }
         if (offset > expectedBytes) {
             partial.delete()

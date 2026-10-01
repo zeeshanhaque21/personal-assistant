@@ -15,9 +15,11 @@
 
 #include <functional>
 #include <string>
+#include <cassert>
 
 static epaper_driver_display panel;
 epaper_driver_display* display = &panel;
+SimBoard board;
 
 std::vector<NoteEntry> noteIndex;
 AppState state = STATE_IDLE;
@@ -65,6 +67,7 @@ bool stayAwake() { return true; }
 }  // namespace cfg
 
 AlwaysOnStats g_aoStats;
+bool alwaysOnRunning() { return g_aoStats.running; }
 
 namespace phonelink {
 static LinkState simLink{true, false, false, "", "NoteBuddy-EEC8", 1, 0};
@@ -81,7 +84,14 @@ static void savePbm(const std::string& name) {
   fclose(f);
 }
 
-int main() {
+int main(int argc, char** argv) {
+  // Exercise real drawing lifecycle against the simulated rail before images.
+  showAlwaysOnStatus();
+  simClockMs += 5000;
+  idleDisplaySleep();
+  assert(!board.panelOn);
+  showAlwaysOnStatus();
+  assert(board.panelOn);
   const char* tagNames[] = {"Work", "Personal", "Ideas", "Private", "Shopping"};
   for (int i = 0; i < 5; i++) strcpy(tags[i], tagNames[i]);
   tagCount = 5;
@@ -148,12 +158,16 @@ int main() {
     {"49-notes-waiting", [] { showNotesWaiting(3, 600, true); }},
     {"50-sync-exhausted", [] { showNotesWaiting(3, 0, true); }},
     {"51-sync-offer", [] { showNotesWaiting(3, 0, false); }},
+    {"52-alwayson-listening", [] { showAlwaysOnStatus(); }},
   };
+  size_t rendered = 0;
   for (auto& s : screens) {
+    if (argc > 1 && argv[1][0] && s.first != argv[1]) continue;
     display->EPD_Clear();
     s.second();
     savePbm(s.first);
+    ++rendered;
   }
-  printf("%zu screens\n", screens.size());
+  printf("%zu screens\n", rendered);
   return 0;
 }
