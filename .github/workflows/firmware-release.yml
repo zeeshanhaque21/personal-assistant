@@ -1,0 +1,161 @@
+# Note Buddy — Manual release workflow
+#
+# Run this from Actions > "Release Firmware" > "Run workflow".
+# Enter the new version (e.g. 1.6.0 or 1.5.1) and click Run.
+#
+# What it does:
+#   1. Reads the current FIRMWARE_VERSION from config.h (shown in the log)
+#   2. Writes the new version into config.h
+#   3. Commits + pushes that change to the branch you run it from
+#   4. Creates + pushes a matching git tag (v<version>)
+#   5. Compiles the firmware
+#   6. Creates a GitHub Release with the .bin attached
+
+name: Release Firmware
+
+defaults:
+  run:
+    working-directory: firmware/note-buddy
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'New version number (e.g. 1.6.0 or 1.5.1) — no leading v'
+        required: true
+        type: string
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # needed to push commit + tag + create release
+
+    steps:
+      # ── 1. Checkout (full history so we can push back) ─────────────────────
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history required for tagging
+
+      # ── 2. Show current version ────────────────────────────────────────
+      - name: Show current version
+        run: |
+          CURRENT=$(grep -oP '(?<=#define FIRMWARE_VERSION  ")v[^"]+' note_buddy/config.h)
+          echo "Current FIRMWARE_VERSION: $CURRENT"
+          echo "New FIRMWARE_VERSION:     v${{ github.event.inputs.version }}"
+
+      # ── 3. Validate version format ───────────────────────────────────
+      - name: Validate version
+        run: |
+          VERSION="${{ github.event.inputs.version }}"
+          if ! echo "$VERSION" | grep -qE '^[0-9]+\.[0-9]+(\.[0-9]+)?$'; then
+            echo "::error::Version must be in format X.Y or X.Y.Z (e.g. 1.6.0) — no leading v"
+            exit 1
+          fi
+
+      # ── 4. Bump FIRMWARE_VERSION in config.h ─────────────────────────────
+      - name: Bump version in config.h
+        run: |
+          VERSION="v${{ github.event.inputs.version }}"
+          sed -i "s|#define FIRMWARE_VERSION  \"v[^\"]*\"|#define FIRMWARE_VERSION  \"$VERSION\"|" note_buddy/config.h
+          grep FIRMWARE_VERSION note_buddy/config.h
+
+      # ── 5. Commit + push version bump ─────────────────────────────────
+      - name: Commit version bump
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add note_buddy/config.h
+          git commit -m "chore: bump FIRMWARE_VERSION to v${{ github.event.inputs.version }}"
+          git push
+
+      # ── 6. Create + push git tag ─────────────────────────────────────
+      - name: Tag release
+        run: |
+          git tag "v${{ github.event.inputs.version }}"
+          git push origin "v${{ github.event.inputs.version }}"
+
+      # ── 7. Install + configure arduino-cli ───────────────────────────
+      - name: Install and configure arduino-cli
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR=/usr/local/bin sh
+          arduino-cli config init
+          arduino-cli config add board_manager.additional_urls \
+            https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
+
+      # ── 8. Install ESP32 core ───────────────────────────────────────
+      - name: Install ESP32 core
+        run: |
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32@3.2.0
+
+      # ── 9. Install libraries ──────────────────────────────────────────
+      - name: Install libraries
+        run: |
+          arduino-cli lib install \
+            "ArduinoJson@7.3.1" \
+            "NimBLE-Arduino@2.5.1" \
+            "Adafruit GFX Library"
+
+      # ── 10. Create secrets.h stub ────────────────────────────────────
+      - name: Create secrets.h stub
+        run: |
+          cat > note_buddy/secrets.h << 'EOF'
+          // CI stub — placeholder values; firmware uses NVS at runtime.
+          #pragma once
+          #define WIFI_SSID     "...."
+          #define WIFI_PASS     "...."
+          #define OPENAI_KEY    "...."
+          #define GITHUB_TOKEN  "...."
+          EOF
+
+      # ── 11. Compile ───────────────────────────────────────────────────────
+      # IMPORTANT: arduino-cli does NOT resolve `build.partitions=name` against
+      # the sketch directory — it falls back to the board default (1.2 MB).
+      # Use `build.custom_partitions` with the absolute workspace path so
+      # the 3 MB OTA slots in partitions.csv are actually applied.
+      - name: Compile firmware
+        run: |
+          PARTITIONS_PATH="${{ github.workspace }}/firmware/note-buddy/note_buddy/partitions.csv"
+          arduino-cli compile \
+            --fqbn esp32:esp32:esp32s3:PSRAM=opi,CDCOnBoot=cdc,FlashSize=8M,PartitionScheme=custom \
+            --build-property "build.custom_partitions=${PARTITIONS_PATH}" \
+            --export-binaries \
+            note_buddy/note_buddy.ino
+
+      # ── 12. Locate and rename binary ───────────────────────────────────
+      # arduino-cli --export-binaries produces several .bin files:
+      #   *.ino.bin           — standalone app binary  ← OTA target
+      #   *.ino.ota.bin       — raw image, no descriptor (esptool only)
+      #   *.ino.merged.bin    — full flash image (bootloader+ptable+app)
+      #   *.ino.bootloader.bin / *.ino.partitions.bin
+      #
+      # OTA via Update.h requires ONLY *.ino.bin. Using any other variant
+      # causes Update.end() to fail: "invalid segment length 0xffffffff"
+      - name: Locate and rename binary
+        run: |
+          echo "=== Build output ==="
+          find note_buddy/build -name '*.bin' | sort
+          echo "===================="
+          BIN=$(find note_buddy/build -name '*.ino.bin' \
+                  ! -name '*.ota.bin' \
+                  ! -name '*.merged.bin' \
+                | head -1)
+          if [ -z "$BIN" ]; then
+            echo "::error::Could not find *.ino.bin in build output"
+            exit 1
+          fi
+          echo "Using binary: $BIN  ($(wc -c < "$BIN") bytes)"
+          cp "$BIN" note-buddy-firmware.bin
+
+      # ── 13. Create GitHub Release with .bin ───────────────────────────
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: "v${{ github.event.inputs.version }}"
+          name: "Note Buddy v${{ github.event.inputs.version }}"
+          files: firmware/note-buddy/note-buddy-firmware.bin
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

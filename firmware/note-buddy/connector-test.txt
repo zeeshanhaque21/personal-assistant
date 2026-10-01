@@ -1,0 +1,3 @@
+Drive connector test:
+ESP32 e-paper firmware file access works.
+Unique token: NOTEBUDDY-DRIVE-TEST-2026
