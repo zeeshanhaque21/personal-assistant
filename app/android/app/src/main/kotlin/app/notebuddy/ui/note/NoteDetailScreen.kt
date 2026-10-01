@@ -101,6 +101,7 @@ import app.notebuddy.domain.ProcessingProgress
 import app.notebuddy.domain.Speaker
 import app.notebuddy.ui.Format
 import app.notebuddy.ui.LocalServices
+import app.notebuddy.ui.device.rememberDeviceSync
 import app.notebuddy.ui.components.NoteBuddyProgressBar
 import app.notebuddy.ui.components.GlassIconButton
 import app.notebuddy.ui.components.GlassTextField
@@ -196,6 +197,12 @@ private fun NoteContent(note: Note, progress: ProcessingProgress?) {
     val messenger = LocalMessenger.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val syncDevice = rememberDeviceSync(onResult = { result ->
+        result.fold(
+            onSuccess = { messenger.show(if (it == 0) "Nothing new on the device" else "Transferring $it note${if (it == 1) "" else "s"}") },
+            onFailure = { messenger.show(it.message ?: "Could not reach the device") },
+        )
+    })
     val c = NoteBuddyTheme.colors
     val density = LocalDensity.current
     val haze = LocalHazeState.current
@@ -269,14 +276,7 @@ private fun NoteContent(note: Note, progress: ProcessingProgress?) {
                                 onFailure = { messenger.show(it.message ?: "Could not reprocess") },
                             )
                         }
-                    }, onSyncDevice = {
-                        scope.launch {
-                            services.device.syncNow().fold(
-                                onSuccess = { messenger.show(if (it == 0) "Nothing new on the device" else "Transferring $it note${if (it == 1) "" else "s"}") },
-                                onFailure = { messenger.show(it.message ?: "Could not reach the device") },
-                            )
-                        }
-                    })
+                    }, onSyncDevice = syncDevice)
                     DetailRow.TranscriptLabel -> SectionLabel("Transcript", Modifier.padding(top = Space.s, start = Space.xxs))
                     DetailRow.Summary -> SummaryCard(note)
                     DetailRow.Suggestions -> SuggestionSection(note, onChanged = {})

@@ -79,7 +79,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.rounded.Wifi
 import app.notebuddy.ui.onboarding.LOCAL_NETWORK
-import app.notebuddy.domain.NoteBuddyServices
+import app.notebuddy.ui.device.rememberDeviceSync
 import app.notebuddy.domain.DeviceState
 import app.notebuddy.domain.LinkState
 import app.notebuddy.domain.ModelState
@@ -227,13 +227,15 @@ fun HomeScreen() {
     val today = rememberToday()
 
     var refreshing by remember { mutableStateOf(false) }
-    val refresh: () -> Unit = {
-        if (!refreshing) scope.launch {
-            refreshing = true
-            messenger.show(pullFromDevice(services))
-            refreshing = false
-        }
-    }
+    val refresh = rememberDeviceSync(
+        onResult = { result ->
+            messenger.show(result.fold(
+                onSuccess = { n -> if (n == 0) "No new notes on the device" else "$n new note${if (n == 1) "" else "s"} from the device" },
+                onFailure = { it.message ?: "Could not reach the device" },
+            ))
+        },
+        onBusyChanged = { refreshing = it },
+    )
 
     val density = LocalDensity.current
     var headerHeight by remember { mutableIntStateOf(0) }
@@ -370,15 +372,6 @@ fun HomeScreen() {
             modifier = Modifier.onSizeChanged { headerHeight = it.height },
         )
     }
-}
-
-/** Pull new notes from the device. Returns a one-line summary. */
-private suspend fun pullFromDevice(services: NoteBuddyServices): String {
-    if (services.device.state.value.link == LinkState.UNPAIRED) return "No Note Buddy paired"
-    return services.device.syncNow().fold(
-        onSuccess = { n -> if (n == 0) "No new notes on the device" else "$n new note${if (n == 1) "" else "s"} from the device" },
-        onFailure = { it.message ?: "Could not reach the device" },
-    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)

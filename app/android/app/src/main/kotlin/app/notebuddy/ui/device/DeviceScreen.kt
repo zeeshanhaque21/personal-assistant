@@ -94,6 +94,15 @@ fun DeviceScreen() {
     val density = LocalDensity.current
     var topPx by remember { mutableIntStateOf(0) }
     var syncing by remember { mutableStateOf(false) }
+    val syncDevice = rememberDeviceSync(
+        onResult = { result ->
+            result.fold(
+                onSuccess = { messenger.show(if (it == 0) "Nothing new on the device" else "Transferring $it note${if (it == 1) "" else "s"}") },
+                onFailure = { messenger.show(it.message ?: "Could not reach the device") },
+            )
+        },
+        onBusyChanged = { syncing = it },
+    )
     var modeBusy by remember { mutableStateOf(false) }
     val reachable = device.link == LinkState.BLE_CONNECTED || device.link == LinkState.TRANSFERRING
 
@@ -277,16 +286,7 @@ fun DeviceScreen() {
                         loading = syncing,
                         enabled = !modeBusy,
                         icon = Icons.Rounded.Sync,
-                        onClick = {
-                            scope.launch {
-                                syncing = true
-                                services.device.syncNow().fold(
-                                    onSuccess = { messenger.show(if (it == 0) "Nothing new on the device" else "Transferring $it note${if (it == 1) "" else "s"}") },
-                                    onFailure = { messenger.show(it.message ?: "Could not reach the device") },
-                                )
-                                syncing = false
-                            }
-                        },
+                        onClick = syncDevice,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(Space.s))
