@@ -50,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.notebuddy.domain.DeviceState
+import app.notebuddy.domain.DeviceMode
 import app.notebuddy.domain.LinkState
 import app.notebuddy.domain.WifiState
 import app.notebuddy.ui.Format
@@ -93,6 +94,7 @@ fun DeviceScreen() {
     val density = LocalDensity.current
     var topPx by remember { mutableIntStateOf(0) }
     var syncing by remember { mutableStateOf(false) }
+    var modeBusy by remember { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize()) {
         Column(
@@ -143,6 +145,35 @@ fun DeviceScreen() {
                 }
             } else {
                 HeroCard(device)
+                GlassCard(Modifier.fillMaxWidth()) {
+                    Text("Recording mode", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        when (device.mode) {
+                            DeviceMode.ALWAYS_ON -> "Always on: continuously listening, saving speech to SD."
+                            DeviceMode.STANDBY -> "Standby: sleeps between button activity and bounded sync attempts."
+                            null -> "Wake the device to read its mode. Older firmware needs an update."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text("Changes appear only after the device confirms. Wake a sleeping device first.", style = MaterialTheme.typography.bodySmall)
+                    for (mode in DeviceMode.entries) {
+                        SecondaryButton(
+                            text = if (mode == DeviceMode.ALWAYS_ON) "Always on" else "Standby",
+                            enabled = !modeBusy && !syncing && device.link != LinkState.TRANSFERRING && device.mode != mode,
+                            onClick = {
+                                modeBusy = true
+                                scope.launch {
+                                    try {
+                                        services.device.setMode(mode).fold(
+                                            onSuccess = { messenger.show("Device confirmed ${if (mode == DeviceMode.ALWAYS_ON) "always on" else "standby"}") },
+                                            onFailure = { messenger.show("Mode unchanged: ${it.message}") },
+                                        )
+                                    } finally { modeBusy = false }
+                                }
+                            },
+                        )
+                    }
+                }
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
                     StatTile(
                         icon = batteryIcon(device.batteryPct, device.charging),
@@ -188,6 +219,7 @@ fun DeviceScreen() {
                         Icons.Rounded.Wifi,
                         "Reachable on",
                         when (device.network) {
+                            "device_ap" -> "Device hotspot"
                             "fallback" -> "This phone's hotspot"
                             "home" -> "Home Wi-Fi"
                             else -> "Not connected"

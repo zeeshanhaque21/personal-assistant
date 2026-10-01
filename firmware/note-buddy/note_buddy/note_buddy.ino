@@ -43,6 +43,7 @@ extern "C" {
 #include "src/app/network.h"
 #include "src/app/sleep.h"
 #include "src/app/record.h"
+#include "src/app/device_mode.h"
 #include "src/app/config_store.h"
 #include "src/app/obsidian.h"
 #include "src/app/usb_msc.h"
@@ -114,6 +115,11 @@ void keepBatteryPowerOn() {
 
 // ─── Flow functions ────────────────────────────────────────────────────────────────────────────────────
 void startRecordFlow() {
+  if (alwaysOnRunning()) {
+    state = STATE_ALWAYS_ON_CONFIRM;
+    showAlwaysOnConfirm(true);
+    return;
+  }
   state = STATE_RECORDING;
   showRecording();
 
@@ -153,23 +159,32 @@ void startRecordFlow() {
   return;
 }
 
-// Always-on capture.  The capture loop blocks loop() just as record() does, so
-// it polls the buttons itself and returns as soon as one is pressed — with the
-// open note already closed and indexed.  The confirm is asked afterwards, which
-// is why a mis-press cannot cost a take.
-void startAlwaysOnFlow() {
-  state = STATE_RECORDING;
-  showRecording();
-  noteBuddySoundSetEnabled(false);
-  recordAlways();
-  noteBuddySoundSetEnabled(true);
-  if (g_aoStats.notes) phonelink::notifyNoteSaved();
+bool setDeviceMode(DeviceMode mode) {
+  if (state == STATE_RECORDING) return false;
+  const bool on = mode == DeviceMode::AlwaysOn;
+  const bool previous = cfg::alwaysOnMode();
+  if (on && !alwaysOnBegin()) return false;
+  if (!on && alwaysOnRunning() && !alwaysOnFinish()) return false;
+  if (!cfg::setAlwaysOnMode(on)) {
+    if (previous) alwaysOnBegin();
+    else alwaysOnFinish();
+    return false;
+  }
+  noteBuddySoundSetEnabled(!on);
+  if (!on && g_aoStats.notes) phonelink::notifyNoteSaved();
+  state = STATE_IDLE;
+  resetActivity();
+  showIdle();
+  return true;
+}
 
-  state = STATE_ALWAYS_ON_CONFIRM;
-  showAlwaysOnConfirm(true);
+// Start the engine and immediately return control to UI/BLE/HTTP servicing.
+void startAlwaysOnFlow() {
+  if (!setDeviceMode(DeviceMode::AlwaysOn)) showError("CAPTURE ERROR");
 }
 
 void startSyncFlow() {
+  if (alwaysOnRunning()) { phonelink::requestSync(); showAlwaysOnStatus(); return; }
   if (!cfg::hasWifi()) {
     showError("NO WIFI CFG");
     delay(1800);
@@ -215,6 +230,7 @@ void startSyncFlow() {
 }
 
 void startTransferMode() {
+  if (alwaysOnRunning()) { showError("USE PHONE SYNC"); return; }
   state = STATE_TRANSFER;
   showTransferConnecting();
 
@@ -365,6 +381,8 @@ void setup() {
 
   if (powerSweepShowResult()) {
     state = STATE_SAVED; // any button returns to idle without starting a take
+  } else if (cfg::alwaysOnMode()) {
+    startAlwaysOnFlow();
   } else if (syncOfferOnWake()) {
     wakeToMenuRequested = wakeToRecRequested = false;
     state = STATE_SYNC_CONFIRM;
@@ -651,6 +669,7 @@ static bool handleTouch() {
       return true;
     }
     if (touchHitTest(tx, ty, 104, 138, 88, 48)) {
+      if (alwaysOnRunning()) { showError("USE STANDBY"); return true; }
       soundSelect();
       state = STATE_TAMAGOTCHI;
       petEnter();
@@ -994,6 +1013,18 @@ static bool handleTouch() {
 
 // ─── Main loop ────────────────────────────────────────────────────────────────────────────────────
 void loop() {
+  // All SD writes and metadata updates stay on this owner. The I2S producer
+  // continues through UI work; HTTP streaming also services this consumer.
+  const uint32_t drainStarted = millis();
+  while (alwaysOnPoll() && millis() - drainStarted < 8) {}
+  static uint32_t completed = 0;
+  if (g_aoStats.notes > completed) phonelink::notifyNoteSaved();
+  completed = g_aoStats.notes;
+  if (alwaysOnRunning() && g_lastRecError != REC_ERR_NONE) {
+    alwaysOnFinish();
+    state = STATE_IDLE;
+    showError("CAPTURE ERROR");
+  }
   handleSerialConfig();
 #ifdef COREDUMP_SELF_TEST
   // Test builds only: panic on a timer so the coredump path can be proved
@@ -1048,7 +1079,10 @@ void loop() {
     // Long-press opens always-on. A long press rather than a menu tile because
     // the 2x3 grid has no room for a seventh, and because starting always-on
     // is a commitment worth not making by accident.
-    if (recEv == EV_LONG) { state = STATE_ALWAYS_ON_START; showAlwaysOnConfirm(false); }
+    if (recEv == EV_LONG) {
+      state = alwaysOnRunning() ? STATE_ALWAYS_ON_CONFIRM : STATE_ALWAYS_ON_START;
+      showAlwaysOnConfirm(alwaysOnRunning());
+    }
     if (pwrEv == EV_SINGLE) {
       menuCursor = 0;
       state = STATE_MENU;
@@ -1068,17 +1102,17 @@ void loop() {
     return;
   }
 
-  // Reached only after always-on capture has already stopped and closed its
-  // note. Both answers are safe: "no" resumes capture, "yes" is already done.
+  // Asking does not stop capture. Only a confirmed standby transition drains
+  // the producer and closes/indexes the final note.
   if (state == STATE_ALWAYS_ON_CONFIRM) {
     if (recEv == EV_SINGLE || pwrEv == EV_SINGLE) {
       if (recEv == EV_SINGLE) {
-        state = STATE_IDLE;
-        showIdle();
+        if (!setDeviceMode(DeviceMode::Standby)) showError("MODE ERROR");
         Serial.printf("[AO] ended after %us, %u notes\n",
                       (unsigned)g_aoStats.seconds, (unsigned)g_aoStats.notes);
       } else {
-        startAlwaysOnFlow();
+        state = STATE_IDLE;
+        showIdle();
       }
     }
     return;
@@ -1126,7 +1160,9 @@ void loop() {
         case 2: startSyncFlow(); break;
         case 3: settingsCursor = 0; state = STATE_SETTINGS; showSettings(settingsCursor); break;
         case 4: enterMscMode(); break;
-        case 5: state = STATE_TAMAGOTCHI; petEnter(); break;
+        case 5:
+          if (alwaysOnRunning()) { showError("USE STANDBY"); break; }
+          state = STATE_TAMAGOTCHI; petEnter(); break;
       }
     }
     return;

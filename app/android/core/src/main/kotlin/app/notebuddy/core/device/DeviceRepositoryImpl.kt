@@ -14,9 +14,11 @@ import android.os.Build
 import android.util.Log
 import androidx.core.content.ContextCompat
 import app.notebuddy.core.secret.SecretStore
+import app.notebuddy.core.net.Http
 import app.notebuddy.core.store.DeviceStore
 import app.notebuddy.core.store.ReceivedLedger
 import app.notebuddy.domain.DeviceRepository
+import app.notebuddy.domain.DeviceMode
 import app.notebuddy.domain.DeviceState
 import app.notebuddy.domain.DiscoveredDevice
 import app.notebuddy.domain.LinkState
@@ -39,6 +41,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.NonCancellable
 import org.json.JSONObject
 import java.io.File
 import java.time.Instant
@@ -110,6 +113,7 @@ internal class DeviceRepositoryImpl(
                 mac = saved.mac,
                 name = saved.name,
                 firmware = saved.firmware,
+                mode = saved.mode?.let(DeviceMode::fromWire),
             )
         }
     }
@@ -332,6 +336,22 @@ internal class DeviceRepositoryImpl(
         }
     }
 
+    override suspend fun setMode(mode: DeviceMode): Result<Unit> = detached {
+        transferLock.withLock {
+            try {
+                val client = ensureConnected()
+                val response = client.command(JSONObject().put("op", "set_mode").put("mode", mode.wireName))
+                if (!response.optBoolean("ok") || response.optString("mode") != mode.wireName)
+                    throw IllegalStateException("The device did not confirm this mode; wake it or update its firmware")
+                applyStatus(client.refreshStatus(), null)
+                if (_state.value.mode != mode) throw IllegalStateException("Device mode confirmation did not match")
+                store.saveConfirmedMode(mode.wireName)
+            } finally {
+                releaseLink()
+            }
+        }
+    }
+
     /**
      * Protocol step 5: drop the GATT link after a transfer. While a phone stays connected the device
      * stops advertising, so the background scan could never see its next note, and the link costs the
@@ -422,10 +442,24 @@ internal class DeviceRepositoryImpl(
         val mac = _state.value.mac ?: store.mac() ?: throw IllegalStateException("no paired device")
         val token = secrets.get(TOKEN_NAME) ?: fetchToken(client).also { secrets.put(TOKEN_NAME, it) }
 
-        // Protocol step 2: Wi-Fi is only up on request, so ask for it unless Status already says up.
         val status = client.refreshStatus()
+        var hotspot: DeviceHotspot.Connection? = null
+        val useDeviceAp = status.optBoolean("device_ap")
         var ip = status.optString("ip")
-        if (status.optString("wifi") != "up" || ip.isEmpty()) {
+        try {
+        if (useDeviceAp) {
+            val permission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.NEARBY_WIFI_DEVICES else Manifest.permission.ACCESS_FINE_LOCATION
+            if (!granted(permission)) {
+                onPermissionsChanged()
+                throw SecurityException("Allow nearby Wi-Fi access to receive notes from the device hotspot")
+            }
+            val response = client.command(JSONObject().put("op", "ap_start"), WIFI_TIMEOUT_MS)
+            if (!response.optBoolean("ok")) throw IllegalStateException(wifiError(response.optString("err")))
+            ip = response.optString("ip")
+            if (ip.isEmpty()) throw IllegalStateException("The device reported no hotspot address")
+            hotspot = DeviceHotspot(context).join(response.getString("ssid"), response.getString("pass"))
+            _state.value = _state.value.copy(ip = ip, wifi = WifiState.UP, network = "device_ap")
+        } else if (status.optString("wifi") != "up" || ip.isEmpty()) {
             val resp = client.command(JSONObject().put("op", "wifi_up"), WIFI_TIMEOUT_MS)
             if (!resp.optBoolean("ok", false)) throw IllegalStateException(wifiError(resp.optString("err")))
             ip = resp.optString("ip").ifEmpty { client.refreshStatus().optString("ip") }
@@ -433,7 +467,15 @@ internal class DeviceRepositoryImpl(
             _state.value = _state.value.copy(ip = ip, wifi = WifiState.UP)
         }
 
-        val http = DeviceHttp(token)
+        val network = hotspot?.network
+        val httpClient = if (network == null) Http.client else Http.client.newBuilder()
+            .socketFactory(network.socketFactory)
+            .dns(object : okhttp3.Dns {
+                override fun lookup(hostname: String) = network.getAllByName(hostname).toList()
+            })
+            .connectionPool(okhttp3.ConnectionPool())
+            .build()
+        val http = DeviceHttp(token, httpClient)
         runCatching { withContext(Dispatchers.IO) { http.info(ip) } }.onSuccess { i ->
             // Name and firmware change with firmware updates (for example the Note Buddy rename), not only at pairing.
             val prev = _state.value
@@ -451,51 +493,20 @@ internal class DeviceRepositoryImpl(
                 sdTotalMb = i.sdTotalMb ?: _state.value.sdTotalMb,
             )
         }
-        // Every note on the device, not just unacked ones: another phone may have acked notes this one never received.
-        // Firmware before v1.6.8 could list one note several times; download each uid once.
-        val missing = withContext(Dispatchers.IO) { http.listNotes(ip, pendingOnly = false) }
-            .distinctBy { it.uid }
-            .filterNot { received.has(mac, it.uid) }
-        Log.i(TAG, "sync: ${missing.size} note(s) on the device not yet on this phone")
-        if (missing.isEmpty()) return 0
-
         _state.value = _state.value.copy(link = LinkState.TRANSFERRING)
-        var count = 0
         try {
-            for (r in missing) {
-                val dir = File(notesDir, "${sanitize(mac)}_${sanitize(r.uid)}").apply { mkdirs() }
-                val target = File(dir, "audio.wav")
-                withContext(Dispatchers.IO) { http.download(ip, r.uid, r.bytes, target) }
-                Log.i(TAG, "verified ${r.uid} (${r.bytes} bytes, sha256 ${http.digest(target).take(16)}...)")
-
-                onNoteTransferred(
-                    Note(
-                        uid = r.uid,
-                        origin = app.notebuddy.domain.NoteOrigin.Device(mac),
-                        // created is 0 when the device clock was unset at recording time; transfer time beats 1970.
-                        createdAt = if (r.created > 0) Instant.ofEpochSecond(r.created) else Instant.now(),
-                        durationMs = r.durationMs,
-                        title = null,
-                        tags = r.tags,
-                        status = app.notebuddy.domain.NoteStatus.QUEUED,
-                        audioPath = target.absolutePath,
-                        transcript = null,
-                        error = null,
-                    ),
-                    null,
-                )
-                received.add(mac, r.uid)
-                if (!r.transferred) withContext(Dispatchers.IO) { http.ack(ip, r.uid, null) }
-                if (deleteAfterTransfer()) {
-                    runCatching { withContext(Dispatchers.IO) { http.deleteRemote(ip, r.uid) } }
-                }
-                count++
-                refreshState()
-            }
+            return receiveCompletedNotes(http, ip, mac, notesDir, received, onNoteTransferred, deleteAfterTransfer, ::refreshState)
         } finally {
             _state.value = _state.value.copy(link = LinkState.BLE_CONNECTED)
         }
-        return count
+        } finally {
+            withContext(NonCancellable) {
+                runCatching {
+                    withTimeout(5_000) { client.command(JSONObject().put("op", if (useDeviceAp) "sync_done" else "wifi_down")) }
+                }.onFailure { Log.w(TAG, "device session shutdown was not confirmed", it) }
+                hotspot?.close()
+            }
+        }
     }
 
     private suspend fun fetchToken(client: GattClient): String {
@@ -534,8 +545,8 @@ internal class DeviceRepositoryImpl(
             client.status.collect { json ->
                 applyStatus(json, null)
                 // A connected device with waiting notes: pull them now instead of waiting for the user.
-                val ready = json.optInt("pending") > 0 && !json.optBoolean("rec") &&
-                    json.optString("wifi") != "unconfigured" &&
+                val ready = json.optInt("pending") > 0 &&
+                    (json.optBoolean("device_ap") || (!json.optBoolean("rec") && json.optString("wifi") != "unconfigured")) &&
                     System.currentTimeMillis() - lastAutoFailMs > AUTO_RETRY_MS
                 if (ready && !transferLock.isLocked) {
                     scope.launch {
@@ -595,8 +606,14 @@ internal class DeviceRepositoryImpl(
             // Which network the device is actually on, so the UI can say whether the
             // LAN address is the way to reach it or this phone's hotspot is.
             network = if (json.has("net")) json.optString("net").ifEmpty { null } else prev.network,
+            mode = if (json.has("mode")) DeviceMode.fromWire(json.optString("mode")) else prev.mode,
+            captureActive = if (json.has("capture")) json.optBoolean("capture") else prev.captureActive,
+            deviceHotspotCapable = if (json.has("device_ap")) json.optBoolean("device_ap") else prev.deviceHotspotCapable,
             lastSeen = Instant.now(),
         )
+        if (_state.value.mode != prev.mode) {
+            _state.value.mode?.let { mode -> scope.launch { store.saveConfirmedMode(mode.wireName) } }
+        }
     }
 
     private fun parseWifi(s: String): WifiState = when (s) {
@@ -654,7 +671,12 @@ internal class DeviceRepositoryImpl(
         } else {
             add(Manifest.permission.ACCESS_FINE_LOCATION)
         }
-        add(Manifest.permission.POST_NOTIFICATIONS)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            add(Manifest.permission.POST_NOTIFICATIONS)
+            add(Manifest.permission.NEARBY_WIFI_DEVICES)
+        } else {
+            add(Manifest.permission.ACCESS_FINE_LOCATION)
+        }
         if (Build.VERSION.SDK_INT >= API_LOCAL_NETWORK) add(PERMISSION_LOCAL_NETWORK)
     }
 
@@ -663,7 +685,7 @@ internal class DeviceRepositoryImpl(
 
     /** Bluetooth only: notifications are optional and local network access only matters for the Wi-Fi transfer. */
     private fun hasPermissions(): Boolean = requiredPermissions()
-        .filter { it != Manifest.permission.POST_NOTIFICATIONS && it != PERMISSION_LOCAL_NETWORK }
+        .filter { it == Manifest.permission.BLUETOOTH_SCAN || it == Manifest.permission.BLUETOOTH_CONNECT }
         .all(::granted)
 
     private fun sanitize(s: String) = s.replace(Regex("[^A-Za-z0-9._-]"), "_")

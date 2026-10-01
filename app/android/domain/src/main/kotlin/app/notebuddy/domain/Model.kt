@@ -52,6 +52,14 @@ enum class LinkState { UNPAIRED, SEARCHING, BLE_CONNECTED, TRANSFERRING, IDLE, O
 
 enum class WifiState { UP, CONNECTING, DOWN, UNCONFIGURED }
 
+enum class DeviceMode(val wireName: String) {
+    STANDBY("standby"), ALWAYS_ON("always_on");
+
+    companion object {
+        fun fromWire(value: String): DeviceMode? = entries.firstOrNull { it.wireName == value }
+    }
+}
+
 data class DeviceState(
     val link: LinkState,
     val name: String?,
@@ -69,6 +77,10 @@ data class DeviceState(
     val lastSeen: Instant?,
     /** "home" = the LAN address, "fallback" = this phone's hotspot, else not connected. */
     val network: String? = null,
+    /** Last device-confirmed mode, never an optimistic phone-side selection. */
+    val mode: DeviceMode? = null,
+    val captureActive: Boolean = false,
+    val deviceHotspotCapable: Boolean = false,
 )
 
 data class DiscoveredDevice(val name: String, val address: String, val rssi: Int, val pairingMode: Boolean)

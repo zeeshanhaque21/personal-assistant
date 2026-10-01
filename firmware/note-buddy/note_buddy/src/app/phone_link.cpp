@@ -19,6 +19,10 @@
 #include "rtc.h"
 #include "ui.h"
 #include "config_store.h"
+#include "record.h"
+#include "device_mode.h"
+#include "freertos/queue.h"
+#include <atomic>
 #include "sleep.h"
 #include "sync_policy.h"
 
@@ -89,6 +93,16 @@ static uint32_t  s_wifiConnectStart = 0;
 // Which network the current/last attempt was on: 0 = home, 1 = the phone's
 // hotspot.  Declared with the rest of the state because statusJson() reports it.
 static uint8_t   s_wifiNet = 0;
+static String s_apSsid, s_apPass;
+static bool s_transferSession = false;
+static bool s_otaActive = false;
+static uint32_t s_finishAtMs = 0;
+static uint32_t s_nextSyncAtMs = 0;
+static std::atomic<uint32_t> s_linkEpoch{0};
+static std::atomic<bool> s_statusDirty{false};
+static uint16_t s_connectionHandle = 0xffff;
+struct QueuedCommand { uint32_t epoch; char body[512]; };
+static QueueHandle_t s_commands = nullptr;
 static String    s_ip;
 static WebServer s_http(80);
 static bool      s_mdnsStarted  = false;
@@ -186,16 +200,19 @@ static String statusJson() {
   JsonDocument doc;
   doc["bat"]     = readBatteryPercent();
   doc["chg"]     = isBatteryCharging();
-  doc["rec"]     = (state == STATE_RECORDING);
+  doc["rec"]     = (state == STATE_RECORDING || alwaysOnRunning());
+  doc["mode"]    = cfg::alwaysOnMode() ? "always_on" : "standby";
+  doc["capture"] = alwaysOnRunning();
+  doc["device_ap"] = true;
   doc["pending"] = pendingCount();
   doc["wifi"]    = wifiStateStr();
   doc["ip"]      = s_wifiUp ? s_ip : "";
   doc["port"]    = 80;
-  doc["ssid"]    = s_wifiNet == 1 ? cfg::wifiFallbackSsid() : cfg::wifiSsid();
+  doc["ssid"]    = s_wifiNet == 2 ? s_apSsid : (s_wifiNet == 1 ? cfg::wifiFallbackSsid() : cfg::wifiSsid());
   // Which network the device is actually on, so the app can say "reachable on
   // the hotspot" rather than leaving the user wondering why the LAN address
   // does not answer.
-  doc["net"]     = s_wifiUp ? (s_wifiNet == 1 ? "fallback" : "home") : "";
+  doc["net"]     = s_wifiUp ? (s_wifiNet == 2 ? "device_ap" : (s_wifiNet == 1 ? "fallback" : "home")) : "";
   String out;
   serializeJson(doc, out);
   return out;
@@ -248,17 +265,20 @@ static uint32_t makePasskey() {
 }
 
 class PlServerCallbacks : public NimBLEServerCallbacks {
-  void onConnect(NimBLEServer*, NimBLEConnInfo&) override {
+  void onConnect(NimBLEServer*, NimBLEConnInfo& info) override {
     s_connected = true;
+    s_connectionHandle = info.getConnHandle();
+    ++s_linkEpoch;
     Serial.println("[phone] BLE connected");
-    publishStatus();
+    s_statusDirty = true;
   }
 
   void onDisconnect(NimBLEServer*, NimBLEConnInfo&, int) override {
     s_connected = false;
+    s_connectionHandle = 0xffff;
+    ++s_linkEpoch;
     Serial.println("[phone] BLE disconnected");
-    updateAdvertising();   // resume advertising if a reason remains
-    publishStatus();
+    s_statusDirty = true;
   }
 
   // DisplayOnly: we generate the passkey the phone must enter.
@@ -273,9 +293,7 @@ class PlServerCallbacks : public NimBLEServerCallbacks {
     s_pairing       = false;               // one bonded phone; pairing window closes
     plPrefs.putBool(PL_KEY_BOND, true);
     Serial.printf("[phone] bonded, passkey=%06u\n", (unsigned)s_passkey);
-    publishStatus();
-    // Pairing is done; drop out of pairing advertising immediately.
-    updateAdvertising();
+    s_statusDirty = true;
   }
 };
 
@@ -285,9 +303,15 @@ class PlCharCallbacks : public NimBLECharacteristicCallbacks {
   }
 
   void onWrite(NimBLECharacteristic* chr, NimBLEConnInfo& connInfo) override {
-    (void)connInfo;
+#ifndef PHONE_LINK_INSECURE_TEST
+    if (!connInfo.isEncrypted()) return;
+#endif
     std::string v = chr->getValue();
-    handleCommand(String(v.c_str()));
+    if (!s_commands || v.empty() || v.size() >= sizeof(QueuedCommand::body)) return;
+    QueuedCommand command{};
+    command.epoch = s_linkEpoch.load();
+    memcpy(command.body, v.data(), v.size());
+    xQueueSend(s_commands, &command, 0);
   }
 
   void onRead(NimBLECharacteristic*, NimBLEConnInfo&) override {}
@@ -300,7 +324,7 @@ static PlCharCallbacks   s_charCb;
 static uint8_t advFlags() {
   uint8_t f = 0;
   if (pendingCount() > 0)         f |= 0x01;   // notes pending
-  if (state == STATE_RECORDING)   f |= 0x02;   // recording
+  if (state == STATE_RECORDING || alwaysOnRunning()) f |= 0x02;
   if (s_wifiUp)                   f |= 0x04;   // wifi up
   if (s_pairing)                  f |= 0x08;   // pairing mode
   return f;
@@ -444,7 +468,9 @@ static void publishStatus() {
 // ════════════════════════════════════════════════════════════════════════════
 
 static void sendResponse(int id, bool ok, const char* err,
-                         const char* k1 = nullptr, const char* v1 = nullptr) {
+                         const char* k1 = nullptr, const char* v1 = nullptr,
+                         const char* k2 = nullptr, const char* v2 = nullptr,
+                         const char* k3 = nullptr, const char* v3 = nullptr) {
   JsonDocument doc;
   doc["id"] = id;
   doc["ok"] = ok;
@@ -452,6 +478,8 @@ static void sendResponse(int id, bool ok, const char* err,
     doc["err"] = err;
   } else {
     if (k1 && v1) doc[k1] = v1;
+    if (k2 && v2) doc[k2] = v2;
+    if (k3 && v3) doc[k3] = v3;
   }
   String out;
   serializeJson(doc, out);
@@ -459,7 +487,8 @@ static void sendResponse(int id, bool ok, const char* err,
     s_respChr->setValue(out.c_str());
     s_respChr->notify();
   }
-  Serial.printf("[phone] resp %s\n", out.c_str());
+  if (k2 && !strcmp(k2, "pass")) Serial.printf("[phone] private AP response id=%d\n", id);
+  else Serial.printf("[phone] resp %s\n", out.c_str());
 }
 
 static void handleCommand(const String& body) {
@@ -472,6 +501,45 @@ static void handleCommand(const String& body) {
 
   if (!strcmp(op, "get_token")) {
     sendResponse(id, true, nullptr, "token", s_token.c_str());
+
+  } else if (!strcmp(op, "set_mode")) {
+    DeviceMode mode;
+    if (!parseDeviceMode(doc["mode"] | "", mode)) { sendResponse(id, false, "bad_mode"); return; }
+    if (s_otaActive || !setDeviceMode(mode)) { sendResponse(id, false, "mode_failed"); return; }
+    publishStatus();
+    sendResponse(id, true, nullptr, "mode", deviceModeName(mode));
+
+  } else if (!strcmp(op, "ap_start")) {
+    if (state == STATE_RECORDING || transferServerActive || s_otaActive) {
+      sendResponse(id, false, "busy"); return;
+    }
+    if (s_wifiNet != 2 || !s_wifiUp) {
+      wifiDown();
+      s_apSsid = String("NoteBuddy-") + s_macSuffix;
+      s_apPass = randomHex(8);
+      WiFi.persistent(false);
+      WiFi.mode(WIFI_AP);
+      if (!WiFi.softAP(s_apSsid.c_str(), s_apPass.c_str(), 1, false, 1)) {
+        wifiDown(); sendResponse(id, false, "ap_failed"); return;
+      }
+      s_wifiNet = 2;
+      s_wifiUp = true;
+      s_ip = WiFi.softAPIP().toString();
+      httpSetupRoutes();
+      s_http.begin();
+      s_httpUp = true;
+    }
+    s_lastReqMs = millis();
+    s_nextSyncAtMs = 0;
+    s_transferSession = true;
+    s_sleepRequested = false;
+    s_finishAtMs = 0;
+    publishStatus();
+    sendResponse(id, true, nullptr, "ssid", s_apSsid.c_str(), "pass", s_apPass.c_str(), "ip", s_ip.c_str());
+
+  } else if (!strcmp(op, "sync_done")) {
+    sendResponse(id, true, nullptr);
+    s_finishAtMs = millis() + 250;
 
   } else if (!strcmp(op, "wifi")) {
     const char* ssid = doc["ssid"] | "";
@@ -581,11 +649,13 @@ static void wifiUp() {
 static void wifiDown() {
   if (s_httpUp) { s_http.stop(); s_httpUp = false; }
   if (s_mdnsStarted) { MDNS.end(); s_mdnsStarted = false; }
-  WiFi.disconnect(true);
+  if (s_wifiNet == 2) WiFi.softAPdisconnect(true);
+  else WiFi.disconnect(true);
   WiFi.mode(WIFI_OFF);
   s_wifiUp = false;
   s_wifiConnecting = false;
   s_ip = "";
+  s_apPass = "";
   Serial.println("[phone] wifi down (idle)");
   publishStatus();
 }
@@ -682,12 +752,16 @@ static void handleAudio(const String& uid) {
   }
 
   NetworkClient client = s_http.client();
+  client.setTimeout(1);
   f.seek(start);
   uint8_t buf[1024];
   while (f.available() && client.connected()) {
+    const uint32_t drainStarted = millis();
+    while (alwaysOnPoll() && millis() - drainStarted < 8) {}
     size_t n = f.read(buf, sizeof(buf));
     if (!n) break;
     if (client.write(buf, n) != n) break;
+    touchWifiActivity();
   }
   f.close();
   // A 12 h note streams for many minutes, far past PL_WIFI_IDLE_MS, so the idle
@@ -765,7 +839,6 @@ static void handleAckUri() {
 // needs.  All validation happens on RAW_START; a refusal aborts the stream and
 // the route handler turns the recorded status into the spec response.
 
-static bool     s_otaActive = false;    // validation passed, stream in flight
 static String   s_otaWantHex;           // expected SHA-256, lowercase hex
 static size_t   s_otaTotal = 0;         // declared Content-Length
 static size_t   s_otaGot = 0;           // bytes streamed so far
@@ -794,7 +867,7 @@ static void handleOtaRaw() {
     s_otaGot = 0;
 
     if (!httpAuthorized())          { s_otaErr = 401; s_otaErrName = "unauthorized"; return; }
-    if (state == STATE_RECORDING)   { s_otaErr = 503; s_otaErrName = "recording";     return; }
+    if (state == STATE_RECORDING || alwaysOnRunning()) { s_otaErr = 503; s_otaErrName = "recording"; return; }
     if (!isBatteryCharging() && readBatteryPercent() < 30) {
       s_otaErr = 409; s_otaErrName = "low_battery"; return;
     }
@@ -973,6 +1046,8 @@ void suspend() {
 }
 
 void begin() {
+  s_commands = xQueueCreate(4, sizeof(QueuedCommand));
+  if (!s_commands) { Serial.println("[phone] command queue allocation failed"); return; }
   plPrefs.begin(PL_NS, false);
 
   s_token = plPrefs.getString(PL_KEY_TOKEN, "");
@@ -1026,8 +1101,41 @@ void begin() {
 
 void loop() {
   uint32_t now = millis();
+  if (s_statusDirty.exchange(false)) { updateAdvertising(); publishStatus(); }
+  QueuedCommand command;
+  if (s_commands && xQueueReceive(s_commands, &command, 0) == pdTRUE &&
+      s_connected && command.epoch == s_linkEpoch.load())
+    handleCommand(String(command.body));
+
+  now = millis();
+  if ((s_finishAtMs && (int32_t)(now - s_finishAtMs) >= 0) ||
+      (s_transferSession && now - s_lastReqMs >= syncpolicy::SESSION_LIMIT_MS)) {
+    s_finishAtMs = 0;
+    s_transferSession = false;
+    s_syncActive = false;
+    s_syncPending = pendingCount();
+    if (s_syncPending) syncAttemptFailed(s_syncPending);
+    uint32_t retry = s_syncPending ? syncRetrySeconds() : 0;
+    s_nextSyncAtMs = cfg::alwaysOnMode() && retry ? now + retry * 1000UL : 0;
+    wifiDown();
+    s_advUntil = 0;
+    s_sleepRequested = !cfg::alwaysOnMode();
+    if (s_server && s_connectionHandle != 0xffff) s_server->disconnect(s_connectionHandle);
+    updateAdvertising();
+  }
 
   // Pairing window expiry.
+  if (cfg::alwaysOnMode() && s_nextSyncAtMs && !s_syncActive && !s_transferSession &&
+      (int32_t)(now - s_nextSyncAtMs) >= 0) {
+    s_nextSyncAtMs = 0;
+    s_syncPending = pendingCount();
+    s_syncActive = s_bonded && s_syncPending > 0;
+    s_sleepRequested = false;
+    s_syncStartMs = now;
+    s_advUntil = now + syncpolicy::DISCOVERY_MS;
+    updateAdvertising();
+    publishStatus();
+  }
   if (s_pairing && (int32_t)(now - s_pairingUntil) >= 0) {
     s_pairing = false;
     Serial.println("[phone] pairing window closed");
@@ -1105,21 +1213,25 @@ void loop() {
   // handler just served may have updated s_lastReqMs past `now`, and the
   // unsigned subtraction would underflow into a spurious immediate shutdown.
   now = millis();
-  if (s_wifiUp && state != STATE_RECORDING && now - s_lastReqMs >= PL_WIFI_IDLE_MS) {
+  if (s_wifiUp && !s_transferSession && state != STATE_RECORDING && now - s_lastReqMs >= PL_WIFI_IDLE_MS) {
     wifiDown();
   }
 
   // Discovery is short; a connected phone gets a bounded transfer window.
   // HTTP handlers run to completion before this check, so no file is cut off
   // halfway through a request. OTA has its own timeout and restart handling.
-  if (s_syncActive && state != STATE_RECORDING && !s_otaActive) {
-    const uint32_t elapsed = now - s_syncStartMs;
+  if (s_syncActive && !s_transferSession && state != STATE_RECORDING && !s_otaActive) {
+    const uint32_t elapsed = now - ((s_wifiUp || s_wifiConnecting) ? s_lastReqMs : s_syncStartMs);
     if (syncpolicy::windowEnded(elapsed, s_syncPending, s_connected,
                                 s_wifiConnecting || s_wifiUp)) {
       if (s_syncPending) syncAttemptFailed(pendingCount());
+      uint32_t retry = s_syncPending ? syncRetrySeconds() : 0;
+      s_nextSyncAtMs = cfg::alwaysOnMode() && retry ? now + retry * 1000UL : 0;
       s_syncActive = false;
       s_sleepRequested = true;
       s_advUntil = 0;
+      wifiDown();
+      if (s_server && s_connectionHandle != 0xffff) s_server->disconnect(s_connectionHandle);
       updateAdvertising();
       Serial.printf("[phone] sync window ended, failures=%u\n", syncFailureCount());
     }
@@ -1187,6 +1299,7 @@ void notifyNoteSaved() {
 }
 
 void requestSync() {
+  s_nextSyncAtMs = 0;
   s_syncPending = pendingCount();
   syncResetRetries(s_syncPending);
   s_sleepRequested = false;
@@ -1204,7 +1317,7 @@ bool holdAwake() {
          (!s_sleepRequested && (s_syncActive || s_wifiConnecting || s_wifiUp));
 }
 
-bool recordingActive() { return state == STATE_RECORDING; }
+bool recordingActive() { return state == STATE_RECORDING || alwaysOnRunning(); }
 
 void unpair() {
   NimBLEDevice::deleteAllBonds();

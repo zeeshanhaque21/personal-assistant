@@ -64,6 +64,8 @@ interface DeviceRepository {
     suspend fun adoptBondedDevice(): Result<String?>
     /** Pulls all pending notes now. Returns how many were transferred. */
     suspend fun syncNow(): Result<Int>
+    /** Requires a reachable device; failure leaves the last confirmed mode unchanged. */
+    suspend fun setMode(mode: DeviceMode): Result<Unit>
     suspend fun forget(): Result<Unit>
 }
 

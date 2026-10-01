@@ -30,6 +30,7 @@ void showBatteryLow(int pct);
 void showRecording();
 void showRecordingLive(uint32_t elapsedMs, int level);
 void showAlwaysOnConfirm(bool ending);
+void showAlwaysOnStatus();
 void showSaved(int num);
 void showTagSelect(int cursor);
 void showMenu(int cursor);

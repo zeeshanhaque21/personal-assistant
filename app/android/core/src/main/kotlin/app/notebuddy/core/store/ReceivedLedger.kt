@@ -1,6 +1,7 @@
 package app.notebuddy.core.store
 
 import java.io.File
+import java.io.FileOutputStream
 
 /**
  * Per-device record of every note uid this phone has received. Sync downloads whatever the device lists that is
@@ -23,7 +24,10 @@ internal class ReceivedLedger(private val dir: File, private val notesDir: File)
     @Synchronized
     fun add(mac: String, uid: String) {
         dir.mkdirs()
-        file(mac).appendText("${sanitize(uid)}\n")
+        FileOutputStream(file(mac), true).use { out ->
+            out.write("${sanitize(uid)}\n".toByteArray(Charsets.UTF_8))
+            out.fd.sync()
+        }
     }
 
     // Note directories are named from sanitized uids, so the ledger stores the same form.

@@ -199,6 +199,7 @@ static void drawChargeStatus(int x, int y, uint8_t color) {
 }
 
 void showIdle() {
+  if (alwaysOnRunning()) { showAlwaysOnStatus(); return; }
   clearWhite();
   int  batt     = readBatteryPercent();
   bool charging = isBatteryCharging();
@@ -350,6 +351,16 @@ void showAlwaysOnConfirm(bool ending) {
     drawStrC(100, 156, "records only speech", 1, BLACK);
     drawStrC(100, 176, "uses more battery", 1, BLACK);
   }
+  refresh();
+}
+
+void showAlwaysOnStatus() {
+  clearWhite();
+  drawTitle("always on");
+  drawStrC(100, 76, "listening", 2, BLACK);
+  drawStrC(100, 112, "speech saved to SD", 1, BLACK);
+  drawStrC(100, 160, "REC  change mode", 1, BLACK);
+  drawStrC(100, 182, "PWR  menu", 1, BLACK);
   refresh();
 }
 

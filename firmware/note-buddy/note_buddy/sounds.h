@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #include <math.h>
 #include "esp_heap_caps.h"
+#include "src/app/record.h"
 
 #ifndef SAMPLE_RATE
 #define SAMPLE_RATE 16000
@@ -17,8 +18,8 @@ extern "C" {
 extern bool noteBuddySoundEnabled;
 
 inline void noteBuddySoundSetEnabled(bool enabled) {
-  noteBuddySoundEnabled = enabled;
-  if (!enabled) {
+  noteBuddySoundEnabled = enabled && !alwaysOnRunning();
+  if (!noteBuddySoundEnabled) {
     audio_playback_set_vol(0);
   }
 }

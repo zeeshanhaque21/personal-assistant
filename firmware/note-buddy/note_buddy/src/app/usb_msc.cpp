@@ -9,6 +9,7 @@
 #include "../../globals.h"
 #include "ui.h"
 #include "usb_msc.h"
+#include "record.h"
 
 // ---------------------------------------------------------------------------
 // SDMMCAccessor: thin subclass to expose the protected _card pointer.
@@ -125,6 +126,7 @@ void usb_msc_check_boot_flag() {
 // enterMscMode — called from menu. Sets RTC flag and reboots.
 // ---------------------------------------------------------------------------
 void enterMscMode() {
+  if (alwaysOnRunning()) { showError("USE STANDBY"); return; }
   sMscBootMagic = MSC_BOOT_MAGIC;
   delay(50);
   ESP.restart();

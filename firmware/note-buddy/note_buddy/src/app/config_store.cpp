@@ -6,6 +6,7 @@
 
 namespace {
   Preferences prefs;
+  bool modeAlwaysOn = false;
   const char* NS = "notebuddy";
 
   // secrets.h ships with "...." placeholders; treat all-dots or empty as unset.
@@ -29,6 +30,7 @@ namespace cfg {
 
 void begin() {
   prefs.begin(NS, false);
+  modeAlwaysOn = prefs.getBool("aomode", false);
 
   // One-time migration: seed NVS from compiled secrets.h only for real
   // (non-placeholder) values that aren't already stored.
@@ -194,6 +196,14 @@ void setIdleTouchRecord(bool on) { prefs.putBool("idlerec", on); }
 bool stayAwake()           { return prefs.getBool("stayawake", false); }
 void setStayAwake(bool on) { prefs.putBool("stayawake", on); }
 
+bool alwaysOnMode() { return modeAlwaysOn; }
+bool setAlwaysOnMode(bool on) {
+  if (modeAlwaysOn == on) return true;
+  if (prefs.putBool("aomode", on) != 1 || prefs.getBool("aomode", !on) != on) return false;
+  modeAlwaysOn = on;
+  return true;
+}
+
 // ── Note numbering ───────────────────────────────────────────────────────────────────────────────────────────
 // Reserved and committed before a recording opens its file, so the number is
 // spent even if the take is lost.  A gap in the sequence is harmless; handing
@@ -216,7 +226,7 @@ int claimNoteNumber(uint32_t seedIfMissing) {
 uint8_t minRecSecs() { return (uint8_t)prefs.getUChar("minrec", MIN_REC_SECS_DEFAULT); }
 void setMinRecSecs(uint8_t secs) { prefs.putUChar("minrec", secs); }
 
-void factoryReset() { prefs.clear(); }
+void factoryReset() { prefs.clear(); modeAlwaysOn = false; }
 
 void resetWifi() {
   prefs.remove("ssid");

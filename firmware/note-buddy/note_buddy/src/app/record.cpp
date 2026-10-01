@@ -16,6 +16,7 @@
 #include "freertos/task.h"
 #include "freertos/ringbuf.h"
 #include <string.h>
+#include <atomic>
 
 extern "C" {
 #include "../../src/audio/audio_bsp.h"
@@ -45,10 +46,12 @@ static uint64_t sdFreeBytes() {
 // DMA at line rate so a slow SD write only grows the ring instead of dropping samples.
 struct RecCtx {
   RingbufHandle_t   ring;
-  volatile bool     running;
-  volatile bool     finished;
-  volatile uint32_t dropped;     // chunks the ring could not take
-  volatile uint32_t writeFails;  // SD writes that came back short
+  std::atomic<bool> running{false};
+  std::atomic<bool> finished{false};
+  std::atomic<bool> ready{false};
+  std::atomic<bool> failed{false};
+  std::atomic<uint32_t> dropped{0};
+  std::atomic<uint32_t> writeFails{0};
 };
 
 static void recProducerTask(void* arg) {
@@ -56,6 +59,8 @@ static void recProducerTask(void* arg) {
   int16_t* sbuf = (int16_t*)heap_caps_malloc(REC_BUF,   MALLOC_CAP_8BIT);
   int16_t* mbuf = (int16_t*)heap_caps_malloc(REC_BUF/2, MALLOC_CAP_8BIT);
   const int monoSamples = REC_BUF / 4;
+  ctx->failed = !sbuf || !mbuf;
+  ctx->ready = true;
 
   if (sbuf && mbuf) {
     while (ctx->running) {
@@ -298,6 +303,10 @@ static volatile uint32_t s_aoBytes = 0;
 static volatile bool   s_aoStop = false;
 static RecError        s_aoError = REC_ERR_NONE;
 AlwaysOnStats g_aoStats;
+static RecCtx s_aoCtx{};
+static Segmenter s_aoSegmenter;
+static int s_aoFrameFill = 0, s_aoPeak = 0;
+static uint32_t s_aoStartMs = 0, s_aoPreviousClock = 240;
 
 static void aoCloseNote() {
   if (!s_aoOpen) return;
@@ -345,19 +354,10 @@ void alwaysOnRequestStop() { s_aoStop = true; }
 bool alwaysOnRunning()     { return g_aoStats.running; }
 bool alwaysOnRecording()   { return g_aoStats.recording; }
 
-/**
- * Runs until alwaysOnRequestStop(). Blocking, like record(): the main loop is
- * not serviced while this is going, so the confirm screen is drawn before
- * entering rather than from in here.
- */
-bool recordAlways(uint32_t maxDurationMs) {
-  // The measured sweep captured cleanly at 80 MHz. Restore the caller's clock
-  // on every exit, including allocation/task failures, before UI or transfer.
-  struct CaptureClock {
-    uint32_t previous = getCpuFrequencyMhz();
-    CaptureClock() { setCpuFrequencyMhz(80); }
-    ~CaptureClock() { setCpuFrequencyMhz(previous); }
-  } clock;
+bool alwaysOnBegin() {
+  if (alwaysOnRunning()) return true;
+  s_aoPreviousClock = getCpuFrequencyMhz();
+  setCpuFrequencyMhz(80);
   g_lastRecError = REC_ERR_NONE;
   s_aoError = REC_ERR_NONE;
   s_aoPreFill = 0;
@@ -365,39 +365,47 @@ bool recordAlways(uint32_t maxDurationMs) {
   memset((void*)&g_aoStats, 0, sizeof(g_aoStats));
   g_aoStats.running = 1;
 
-  RecCtx ctx;
+  RecCtx& ctx = s_aoCtx;
   ctx.ring = xRingbufferCreateWithCaps(REC_RING_LEN, RINGBUF_TYPE_BYTEBUF, MALLOC_CAP_SPIRAM);
-  if (!ctx.ring) { g_aoStats.running = 0; return false; }
+  if (!ctx.ring) {
+    g_aoStats.running = 0;
+    setCpuFrequencyMhz(s_aoPreviousClock);
+    return false;
+  }
   ctx.running = true; ctx.finished = false; ctx.dropped = 0; ctx.writeFails = 0;
+  ctx.ready = false;
+  ctx.failed = false;
+  ctx.ready = ctx.failed = false;
 
   TaskHandle_t producer = NULL;
   if (xTaskCreatePinnedToCore(recProducerTask, "recprod", 6144, &ctx, 6, &producer, 0) != pdPASS) {
     vRingbufferDeleteWithCaps(ctx.ring);
+    ctx.ring = nullptr;
     g_aoStats.running = 0;
+    setCpuFrequencyMhz(s_aoPreviousClock);
     return false;
   }
+  s_aoSegmenter.reset();
+  while (!ctx.ready) vTaskDelay(pdMS_TO_TICKS(1));
+  if (ctx.failed) {
+    s_aoError = REC_ERR_CARD_IO;
+    alwaysOnFinish();
+    return false;
+  }
+  s_aoFrameFill = s_aoPeak = 0;
+  s_aoStartMs = millis();
+  return true;
+}
 
-  Segmenter seg;
-  int frameFill = 0;
-  int peak = 0;
-  const uint32_t t0 = millis();
-  uint32_t lastSec = 0;
-  // Any button raises the confirm. The capture loop blocks the main loop, so it
-  // has to notice the press itself and hand back to the UI with the note
-  // already closed — never drop a take on the way to asking.
-  bool recDown = false, pwrDown = false;
-
-  while (!s_aoStop && s_aoError == REC_ERR_NONE &&
-         (!maxDurationMs || millis() - t0 < maxDurationMs)) {
-    const bool recNow = digitalRead(BTN_REC) == LOW;
-    const bool pwrNow = digitalRead(BTN_PWR) == LOW;
-    if ((recNow && !recDown) || (pwrNow && !pwrDown)) { s_aoStop = true; break; }
-    recDown = recNow;
-    pwrDown = pwrNow;
-
+bool alwaysOnPoll() {
+  if (!alwaysOnRunning() || s_aoError != REC_ERR_NONE) return false;
+  RecCtx& ctx = s_aoCtx;
+  Segmenter& seg = s_aoSegmenter;
+  int& frameFill = s_aoFrameFill;
+  int& peak = s_aoPeak;
     size_t got = 0;
-    void* item = xRingbufferReceive(ctx.ring, &got, pdMS_TO_TICKS(60));
-    if (!item) continue;
+    void* item = xRingbufferReceiveUpTo(ctx.ring, &got, 0, AO_FRAME_BYTES);
+    if (!item) return false;
     const int16_t* sp = (const int16_t*)item;
     const int ns = got / 2;
     int used = 0;
@@ -420,11 +428,12 @@ bool recordAlways(uint32_t maxDurationMs) {
       if (ev == Segmenter::EV_SEGMENT_OPEN) {
         if (!aoOpenNote()) break;
         for (int i = 0; i < s_aoPreFill; i++) {
-          if (s_aoFile.write((uint8_t*)s_aoPre[i], AO_FRAME_BYTES) != (size_t)AO_FRAME_BYTES) {
+          size_t written = s_aoFile.write((uint8_t*)s_aoPre[i], AO_FRAME_BYTES);
+          s_aoBytes += written;
+          if (written != (size_t)AO_FRAME_BYTES) {
             s_aoError = REC_ERR_CARD_IO;
             break;
           }
-          s_aoBytes += AO_FRAME_BYTES;
         }
         s_aoPreFill = 0;
       } else if (ev == Segmenter::EV_SEGMENT_LAST) {
@@ -432,12 +441,15 @@ bool recordAlways(uint32_t maxDurationMs) {
       }
 
       if (keep && s_aoOpen && s_aoError == REC_ERR_NONE) {
-        if (s_aoFile.write((uint8_t*)s_aoOut, AO_FRAME_BYTES) != (size_t)AO_FRAME_BYTES) {
+        size_t written = s_aoFile.write((uint8_t*)s_aoOut, AO_FRAME_BYTES);
+        s_aoBytes += written;
+        if (written != (size_t)AO_FRAME_BYTES) {
           s_aoError = (sdFreeBytes() < 64ULL * 1024ULL) ? REC_ERR_CARD_FULL : REC_ERR_CARD_IO;
         }
-        s_aoBytes += AO_FRAME_BYTES;
       }
 
+      if (s_aoPreFill == AO_PRE_ROLL)
+        memmove(s_aoPre[0], s_aoPre[1], (AO_PRE_ROLL - 1) * sizeof(s_aoPre[0]));
       memcpy(s_aoPre[s_aoPreFill < AO_PRE_ROLL ? s_aoPreFill : AO_PRE_ROLL - 1],
              s_aoOut, sizeof(s_aoOut));
       if (s_aoPreFill < AO_PRE_ROLL) s_aoPreFill++;
@@ -448,21 +460,43 @@ bool recordAlways(uint32_t maxDurationMs) {
     }
     vRingbufferReturnItem(ctx.ring, item);
     g_aoStats.droppedFrames = ctx.dropped;
+    g_lastRecError = s_aoError;
 
-    const uint32_t now = millis();
-    if (now - lastSec >= 1000) {
-      lastSec = now;
-      g_aoStats.seconds = (now - t0) / 1000;
-    }
-  }
+    g_aoStats.seconds = (millis() - s_aoStartMs) / 1000;
+    return true;
+}
 
+bool alwaysOnFinish() {
+  if (!alwaysOnRunning()) return g_lastRecError == REC_ERR_NONE;
+  RecCtx& ctx = s_aoCtx;
   ctx.running = false;
   while (!ctx.finished) vTaskDelay(pdMS_TO_TICKS(5));
+  while (alwaysOnPoll()) {}
+  if (s_aoOpen && s_aoFrameFill && s_aoError == REC_ERR_NONE) {
+    size_t bytes = s_aoFrameFill * sizeof(int16_t);
+    size_t written = s_aoFile.write((uint8_t*)s_aoFrame, bytes);
+    s_aoBytes += written;
+    if (written != bytes) s_aoError = REC_ERR_CARD_IO;
+  }
   vRingbufferDeleteWithCaps(ctx.ring);
+  ctx.ring = nullptr;
   aoCloseNote();
   g_aoStats.running = 0;
   g_lastRecError = s_aoError;
+  setCpuFrequencyMhz(s_aoPreviousClock);
   return s_aoError == REC_ERR_NONE;
+}
+
+// Blocking wrapper retained solely for the existing opt-in diagnostic sweep.
+bool recordAlways(uint32_t maxDurationMs) {
+  if (!alwaysOnBegin()) return false;
+  while (!s_aoStop && s_aoError == REC_ERR_NONE &&
+         (!maxDurationMs || millis() - s_aoStartMs < maxDurationMs)) {
+    if (digitalRead(BTN_REC) == LOW || digitalRead(BTN_PWR) == LOW) break;
+    alwaysOnPoll();
+    delay(1);
+  }
+  return alwaysOnFinish();
 }
 
 // Boot repair: a power cut mid-recording leaves the RIFF/data sizes stale (or
