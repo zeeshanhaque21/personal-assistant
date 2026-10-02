@@ -15,7 +15,7 @@ Every spawn carries explicit context-mode, codebase-memory-mcp, rtk, caveman ult
 
 | Track | Branch | State | Owned outcome |
 | --- | --- | --- | --- |
-| Review and learning | `feat/note-review-learning` | Builder complete; independent critique running | Required review, inline correction decisions, raw preservation, local correction memory and its UI |
+| Review and learning | `feat/note-review-learning` | Correction-memory fix loop active | Required review, inline correction decisions, raw preservation, local correction memory and its UI |
 | Combined sharing | `feat/note-share-audio-transcript` | Software gates passed; edge-case hardening active | Audio plus complete transcript/metadata, safe URI grants, unreviewed warning and explicit ZIP fallback |
 | Recording context | `feat/note-recording-context` | Builder complete; independent critique running | Firmware/phone recording-start time/location snapshots, transfer metadata and native reverse geocoding |
 | Global speakers | `feat/note-speaker-library-ui` | Corrected candidate under fresh critique | Local enrollment, provisional identity matching, unknown-speaker prompts, forget/deletion lifecycle |
@@ -25,14 +25,16 @@ Every spawn carries explicit context-mode, codebase-memory-mcp, rtk, caveman ult
 | Sharing corrected-candidate critique | `docs/share-candidate-gauntlet-v2` | Software PASS; remaining findings routed | Retest corrected candidate and real share wiring without relying on builder reports |
 | Recording-context candidate critique | `docs/context-candidate-gauntlet` | Fresh critic launched | Independently test snapshot timing, protocol agreement, freshness and durable transfer metadata |
 | Speaker corrected-candidate critique | `docs/speaker-candidate-gauntlet-v2` | Fresh critic launched | Retest consent, privacy, content identity and enrollment after note reload |
-| Review/learning candidate critique | `docs/review-learning-candidate-gauntlet` | Critic launched | Independently verify approval gates, persistence, learning eligibility, metadata refresh and concurrent-edit safety |
+| Review/learning candidate critique | `docs/review-learning-candidate-gauntlet` | Candidate rejected; findings routed | Independently verify approval gates, persistence, learning eligibility, metadata refresh and concurrent-edit safety |
 
 ## Review and learning candidate
 
 Draft worker PR #19 contains candidate `d8750cd`, with core wiring, codec persistence, review UI, journal/race guards, learning controls and future-pass hints.
 The builder reports 169 core tests and 12 app tests passing, plus a live debug build.
 Its representative fake flow covers review, approval, learning and a later note's hints.
-A fresh critic is testing the real compiled flow independently, especially bulk-accept learning exclusion, stale results, deadlocks, revised evidence and contextual homophones.
+The [independent review](REVIEW_LEARNING_CANDIDATE_REVIEW.md) confirmed the main review, approval, learning eligibility, race and durability flows using 71 cases across five compiled-class harnesses.
+It rejected the candidate for two correction-memory defects: invalid offsets mutate cached vocabulary before throwing, and malformed stored rows can disable entries and hints.
+The original builder is adding pre-mutation range validation and per-row parsing isolation with cold-reload regression evidence.
 Actual Pixel rendering, badge/notification persistence and Finish-review behavior remain pending.
 
 ## Sharing candidate
