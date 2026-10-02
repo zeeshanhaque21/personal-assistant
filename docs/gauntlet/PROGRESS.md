@@ -16,10 +16,20 @@ Every spawn carries explicit context-mode, codebase-memory-mcp, rtk, caveman ult
 | Track | Branch | State | Owned outcome |
 | --- | --- | --- | --- |
 | Review and learning | `feat/note-review-learning` | Builder launched | Required review, inline correction decisions, raw preservation, local correction memory and its UI |
-| Combined sharing | `feat/note-share-audio-transcript` | Builder launched | Audio plus complete transcript/metadata, safe URI grants, unreviewed warning and explicit ZIP fallback |
+| Combined sharing | `feat/note-share-audio-transcript` | Builder complete; independent critique running | Audio plus complete transcript/metadata, safe URI grants, unreviewed warning and explicit ZIP fallback |
 | Recording context | `feat/note-recording-context` | Builder launched | Firmware/phone recording-start time/location snapshots, transfer metadata and native reverse geocoding |
 | Global speakers | `feat/note-speaker-library-ui` | Builder launched | Local enrollment, provisional identity matching, unknown-speaker prompts, forget/deletion lifecycle |
 | Independent gates | `docs/notebuddy-gauntlet-gates` | Initial critique complete | Concrete pass/fail acceptance matrix and immutable-scaffold critique |
+| Sharing candidate critique | `docs/share-candidate-gauntlet` | Critic launched | Independently inspect actual exports, grants, lifecycle and review warnings against track B |
+
+## Sharing candidate
+
+Draft worker PR #17 contains candidate `ed3dfa9`, with implementation `009f1fd` and test commit `68cf47a`.
+The builder reports a passing core unit suite and live debug build, with 28 sharing tests including exact audio-byte and complete Unicode export/ZIP readback.
+The candidate includes safe provider/staging helpers, a combined share sheet, an explicit ZIP choice and an unreviewed confirmation.
+The independent critic is verifying those claims from real generated artifacts and actual source before integration.
+Recording-location export still depends on integrating the context worker's schema into the ShareContext seam.
+Actual WhatsApp receiving behavior, device artifacts and screenshots remain pending.
 
 ## Initial critic result
 
