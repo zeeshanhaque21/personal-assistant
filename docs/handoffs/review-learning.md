@@ -58,12 +58,62 @@ ANDROID_HOME=/Users/zeeshanhaque/Library/Android/sdk \
 
 Always pass `--project-dir`; otherwise the build resolves to a different worktree.
 
-Result: core 169 tests, app 12 tests, 0 failures, 0 errors; `app-live-debug.apk` builds.
+Result (after the gauntlet fix): core 173 tests, app 12 tests, 0 failures, 0 errors; `app-live-debug.apk`
+builds. The `--rerun-tasks` pass was used to confirm real execution, not a cached result.
 
 New tests: `ReviewLearningFlowTest` (end-to-end review to approval to learn to next-note hints, bulk exclusion,
-edit-then-revoke, delete keeps vocabulary, long-transcript timings, enrichment race), `CorrectionMemoryTest`,
-`TranscriptReviewEditorTest`, `TranscriptEnricherTest` additions, `NoteCodecTest` additions,
-`ReviewDisplayTest`.
+edit-then-revoke, delete keeps vocabulary, long-transcript timings, enrichment race, malformed-correction
+isolation), `CorrectionMemoryTest`, `TranscriptReviewEditorTest`, `TranscriptEnricherTest` additions,
+`NoteCodecTest` additions, `ReviewDisplayTest`.
+
+## Gauntlet fix: malformed correction anchors and damaged rows
+
+The independent critic (docs commit `ab8ab2b`) reported two `CorrectionMemory` data-integrity defects. Both are
+fixed at the narrowest responsible seams; the main review, bulk-exclusion, context-hint, race, raw-timing,
+idempotency and journal behaviour is unchanged.
+
+### Defect 1 (HIGH): cached row mutated before anchors were validated
+
+Repro: a note whose approved review holds a correction with an out-of-range anchor (for example `start = 440`
+on an 18-character turn). The old `learn` inserted the row into the cached list before computing the context
+substring, so `raw.substring(...)` threw, the in-memory list was left mutated, and the never-reviewed entry
+survived the next `save` and a cold reload.
+
+Fix:
+- `CorrectionMemory.learn` validates `start in 0..raw.length`, `end in start..raw.length`, and that
+  `raw.substring(start, end) == original` before touching the cached rows. A malformed correction is skipped
+  like every other rejectable change, so no partial mutation escapes and valid corrections in the same note
+  still learn (row isolation).
+- `NoteStore.reviewFrom` drops a correction whose anchor lies outside its turn or whose anchored text no
+  longer matches raw. This keeps the loud invariant in `TranscriptReviewEditor.rebuild` intact (it is never
+  reached with bad data) and stops a record written by another build from failing an otherwise valid review.
+- `NotesRepositoryImpl.finishTranscriptReview` keeps calling `learn` directly: with validation at both the
+  decode and learn seams a malformed correction can no longer throw, and a genuine IO failure still surfaces
+  through the returned `Result` rather than being swallowed.
+
+### Defect 2 (LOW-MEDIUM): one damaged row bricked the whole memory
+
+Repro: a store row missing `original`/`replacement`, or with a wrong-typed key, made `getString` throw and
+failed every subsequent `entries`/`hints`/`edit`/`forget`/`removeSource` call.
+
+Fix: `entries`, `hints`, `apply`, `forget`, `edit` and `removeSource` read rows with `optString`/`optJSONArray`
+and skip a damaged row instead of throwing. Valid rows are preserved, remain reachable from the inspect and
+forget UI, and approved vocabulary is never silently rewritten or wiped.
+
+### Tests added
+
+- `CorrectionMemoryTest`: `farOffsetIsRejectedWithoutThrowingAndNeverLearns` (out-of-range anchor, then a
+  valid note, then a cold `CorrectionMemory(dir)` reload sees only the valid entry),
+  `reversedZeroLengthAndOversizedRangesAreRejected`, `anchorThatDoesNotMatchRawIsRejected`,
+  `validCorrectionStillLearnsWhenAnotherCorrectionIsMalformed` (row isolation),
+  `missingOrBlankKeysAreSkippedNotThrownAcrossEveryReadPath` (missing/blank/wrong-type keys interspersed with
+  valid rows across `entries`, `hints`, `edit`, `forget`).
+- `ReviewLearningFlowTest.malformedCorrectionDoesNotPoisonFinishReviewOrLeakVocabulary`: a real repository
+  `finishTranscriptReview` over a note seeded with one valid and one out-of-range correction returns success,
+  keeps the review approved, preserves the raw and approved wording, learns only the valid change, and a cold
+  reload sees no leaked entry.
+
+Fixed SHAs: latest on `feat/note-review-learning` (see `git log -1`); scoped WIP pushed before the long suite.
 
 ## Physical gates still pending (lead owns)
 
