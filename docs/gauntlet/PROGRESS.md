@@ -17,12 +17,13 @@ Every spawn carries explicit context-mode, codebase-memory-mcp, rtk, caveman ult
 | --- | --- | --- | --- |
 | Review and learning | `feat/note-review-learning` | Builder complete; independent critique running | Required review, inline correction decisions, raw preservation, local correction memory and its UI |
 | Combined sharing | `feat/note-share-audio-transcript` | Corrected candidate under fresh critique | Audio plus complete transcript/metadata, safe URI grants, unreviewed warning and explicit ZIP fallback |
-| Recording context | `feat/note-recording-context` | Builder launched | Firmware/phone recording-start time/location snapshots, transfer metadata and native reverse geocoding |
+| Recording context | `feat/note-recording-context` | Builder complete; independent critique running | Firmware/phone recording-start time/location snapshots, transfer metadata and native reverse geocoding |
 | Global speakers | `feat/note-speaker-library-ui` | Consent/privacy/independence fix loop active | Local enrollment, provisional identity matching, unknown-speaker prompts, forget/deletion lifecycle |
 | Independent gates | `docs/notebuddy-gauntlet-gates` | Initial critique complete | Concrete pass/fail acceptance matrix and immutable-scaffold critique |
 | Sharing candidate critique | `docs/share-candidate-gauntlet` | Initial candidate rejected; findings routed | Independently inspect actual exports, grants, lifecycle and review warnings against track B |
 | Speaker candidate critique | `docs/speaker-candidate-gauntlet` | Candidate rejected; findings routed | Independently verify enrollment, identity lifecycle, privacy and unknown fallback against track D |
 | Sharing corrected-candidate critique | `docs/share-candidate-gauntlet-v2` | Fresh critic launched | Retest corrected candidate and real share wiring without relying on builder reports |
+| Recording-context candidate critique | `docs/context-candidate-gauntlet` | Fresh critic launched | Independently test snapshot timing, protocol agreement, freshness and durable transfer metadata |
 | Review/learning candidate critique | `docs/review-learning-candidate-gauntlet` | Critic launched | Independently verify approval gates, persistence, learning eligibility, metadata refresh and concurrent-edit safety |
 
 ## Review and learning candidate
@@ -67,6 +68,14 @@ Each isolated builder may apply the same narrow fixes if they block validation; 
 The critic also confirmed missing review call sites/UI and missing speaker deletion/forget lifecycle; these findings were routed to the responsible builders.
 The integrated build gate remains failed/pending until a new representative run passes.
 Helper code, synthetic embeddings and constructed share intents do not establish the required end-to-end behavior.
+
+## Recording-context candidate
+
+Draft worker PR #20 contains candidate `a4eaabc`, firmware `40ca704` and Android `32b475e`.
+The builder reports a passing firmware compile and host test, 152 Android unit tests with zero failures, a live debug build and two passing CI jobs.
+The candidate adds BLE/HTTP context exchange, recording-start snapshots, preserved metadata keys, Android context persistence and best-effort native geocoding.
+A fresh critic is verifying the actual firmware-to-Android roundtrip, reboot freshness, capture ownership, permission handling and persistence before acknowledgment.
+Context export and action-date grounding remain integration dependencies; hardware behavior, location accuracy and standby/capture regressions remain unverified.
 
 ## Integration policy
 
