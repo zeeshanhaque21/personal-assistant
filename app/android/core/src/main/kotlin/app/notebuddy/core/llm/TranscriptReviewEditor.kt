@@ -37,14 +37,29 @@ internal object TranscriptReviewEditor {
         val changes = differences(index, segment.rawText ?: segment.text, text).map { change ->
             previous.firstOrNull { it.id == change.id } ?: change.copy(decision = CorrectionDecision.MANUAL)
         }
-        return rebuild(transcript, TranscriptReview(corrections = previous.filterNot { it.segment == index } + changes))
+        val review = TranscriptReview(corrections = previous.filterNot { it.segment == index } + changes)
+        return rebuild(transcript, review).copy(review = review.revokeIfEdited(transcript))
     }
 
     fun approve(transcript: Transcript): Transcript {
         val review = transcript.review ?: TranscriptReview()
         require(review.corrections.none { it.decision == CorrectionDecision.PENDING }) { "Accept or reject the remaining corrections first" }
-        return rebuild(transcript, review.copy(approved = true))
+        val approved = rebuild(transcript, review.copy(approved = true))
+        return approved.copy(review = approved.review?.copy(approved = true, approvedText = approved.text))
     }
+
+    /** The text of every turn that has any correction, for comparing one note state against another. */
+    fun correctedText(transcript: Transcript): String =
+        (transcript.review?.corrections ?: emptyList()).mapNotNull { c ->
+            transcript.segments.getOrNull(c.segment)?.let { c.segment to it.text }
+        }.distinct().sortedBy { it.first }.joinToString("\n") { it.second }
+
+    private fun TranscriptReview.revokeIfEdited(from: Transcript): TranscriptReview =
+        if (approved && correctedText(from.copy(review = this)) != approvedText.orEmpty()) {
+            copy(approved = false, approvedText = null)
+        } else {
+            this
+        }
 
     private fun rebuild(transcript: Transcript, review: TranscriptReview): Transcript {
         val segments = transcript.segments.mapIndexed { index, segment ->
@@ -61,7 +76,7 @@ internal object TranscriptReviewEditor {
                 }
                 append(raw.substring(cursor))
             }
-            segment.copy(text = text, rawText = raw)
+            segment.copy(text = text)
         }
         return transcript.copy(segments = segments,
             text = if (segments.isEmpty()) transcript.text else segments.joinToString("\n") { it.text },

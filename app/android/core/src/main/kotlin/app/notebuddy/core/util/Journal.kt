@@ -2,30 +2,21 @@ package app.notebuddy.core.util
 
 import java.io.File
 import java.io.FileOutputStream
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /**
  * Append-only log whose last complete record wins on replay. A process kill mid-write can only damage the
- * trailing record, which is dropped on the next read.
- *
- * A reader that has consumed a record subscribes to [Journal.consume] to let it be truncated; a journal without
- * a consumer grows forever, which is why the correction memory truncates its journal itself after a load.
+ * trailing record, which is dropped on the next load. Journal writes use append + fsync so a completed record
+ * survives a kill; the reader that consumes records owns replacing the file with the reconstructed state.
  */
-internal fun interface RecordConsumer {
-    fun recordConsumed(nextByteOffset: Long)
-}
-
-/** One journal file: records appended one per line, each a complete JSON object. */
 internal class Journal(private val file: File) {
 
-    /** Records still present, oldest first. */
+    /** Records still present, oldest first. A trailing partial line is ignored. */
     fun read(): List<String> {
         if (!file.isFile) return emptyList()
         return file.readText(Charsets.UTF_8).split('\n').filter { it.isNotBlank() }
     }
 
-    /** Appends [record] as one durable line. Safe to call from any thread while a snapshot is being written. */
+    /** Appends [record] as one durable line. Safe to call while a snapshot is being written. */
     fun append(record: String) {
         file.parentFile?.mkdirs()
         FileOutputStream(file, true).use { out ->
@@ -35,31 +26,29 @@ internal class Journal(private val file: File) {
         }
     }
 
+    /** Bytes currently on disk, for the reader to know how much it has replayed. */
+    fun size(): Long = runCatching { if (file.isFile) file.length() else 0L }.getOrDefault(0L)
+
     /**
-     * Drops [bytes] from the front once they are safe to forget. Used by a journal that is its own snapshot:
-     * a torn tail is acceptable only because a rewrite keeps the same last-record-wins contract.
+     * Drops [bytes] from the front once they are safe to forget. Called only when the in-memory state is the
+     * fully replayed state, so truncation can never discard a record that was not reflected in that state.
      */
-    fun truncateLeading(bytes: Int) {
+    fun truncateLeading(bytes: Long) {
         if (!file.isFile || bytes <= 0) return
         val text = file.readText(Charsets.UTF_8)
-        if (bytes >= text.length) {
-            file.delete()
-            return
+        val cut = bytes.coerceAtMost(text.length.toLong()).toInt()
+        val tmp = File(file.parentFile, file.name + ".tmp")
+        FileOutputStream(tmp).use { out ->
+            out.write(text.substring(cut).toByteArray(Charsets.UTF_8))
+            out.flush()
+            out.fd.sync()
         }
-        writeTextAtomic(file, text.substring(bytes))
+        if (!tmp.renameTo(file)) {
+            tmp.delete()
+        }
     }
 
     fun delete() {
         if (file.exists()) file.delete()
-    }
-
-    /** Removes a trailing partial line left by a kill mid-write. */
-    suspend fun recover() = withContext(Dispatchers.IO) {
-        if (!file.isFile) return@withContext
-        val text = file.readText(Charsets.UTF_8)
-        if (text.isNotEmpty() && !text.endsWith("\n")) {
-            val cut = text.lastIndexOf('\n') + 1
-            writeTextAtomic(file, text.substring(0, cut))
-        }
     }
 }

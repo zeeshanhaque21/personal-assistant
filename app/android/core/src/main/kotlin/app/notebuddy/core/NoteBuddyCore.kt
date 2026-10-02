@@ -7,7 +7,9 @@ import app.notebuddy.core.device.DeviceRepositoryImpl
 import app.notebuddy.core.model.ModelRepositoryImpl
 import app.notebuddy.core.notes.NotesRepositoryImpl
 import app.notebuddy.core.queue.ProcessingQueueImpl
+import app.notebuddy.core.llm.CorrectionMemory
 import app.notebuddy.core.record.PhoneRecorder
+import app.notebuddy.core.speaker.SpeakerLibrary
 import app.notebuddy.core.secret.SecretStore
 import app.notebuddy.core.store.DeviceStore
 import app.notebuddy.core.store.NoteStore
@@ -116,7 +118,8 @@ object NoteBuddyCore {
         val devModels = app.getExternalFilesDir("models")
 
         val store = NoteStore(notesDir)
-        val speakerLibrary = app.notebuddy.core.speaker.SpeakerLibrary(File(files, "speaker-library.json"))
+        val speakerLibrary = SpeakerLibrary(File(files, "speaker-library.json"))
+        val correctionMemory = CorrectionMemory(File(files, "learned-corrections"))
         val settingsStore = SettingsStore(File(files, "settings.json"))
         val secrets = SecretStore(File(files, "secrets"))
         // Builds before 2026-09-26 stored a GitHub token for note sync; the feature is gone, so drop it.
@@ -138,6 +141,7 @@ object NoteBuddyCore {
             // "Re-suggest" on the note screen (plan Q2) goes through the same stage the pipeline runs.
             onResuggest = { uid, remote -> queue.resuggest(uid, remote) },
             speakerLibrary = speakerLibrary,
+            correctionMemory = correctionMemory,
         )
 
         val models = ModelRepositoryImpl(modelsDir, devModels, scope)
@@ -150,6 +154,7 @@ object NoteBuddyCore {
             settings = { settings.processing.value },
             secrets = secrets,
             speakerLibrary = speakerLibrary,
+            correctionMemory = correctionMemory,
             onSuggestions = { note ->
                 SuggestionNotifier.notify(app, note, "Suggestions ready: " + (note.title ?: note.summary?.take(40) ?: "note"))
             },

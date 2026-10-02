@@ -52,6 +52,7 @@ internal class ProcessingQueueImpl(
     /** Called after suggestions land, to post the notification (plan Q25). */
     private val onSuggestions: (Note) -> Unit = {},
     private val speakerLibrary: app.notebuddy.core.speaker.SpeakerLibrary? = null,
+    private val correctionMemory: app.notebuddy.core.llm.CorrectionMemory? = null,
 ) : ProcessingQueue {
 
     private val _active = MutableStateFlow<ProcessingProgress?>(null)
@@ -231,6 +232,7 @@ internal class ProcessingQueueImpl(
         if (note.transcript == null) return
         _active.value = ProcessingProgress(note.uid, ProcessingStage.SUGGEST, null)
         notes.upsert(note.copy(status = NoteStatus.SUGGESTING))
+        notes.beginEnrichment(note.uid)
         try {
             val result = withContext(Dispatchers.IO) {
                 ActionSuggester(
@@ -268,16 +270,7 @@ internal class ProcessingQueueImpl(
                     })
                 }
             }
-            val updated = note.copy(
-                status = NoteStatus.READY,
-                title = if (note.titleIsUserEdited) note.title else result.enrichment?.title ?: note.title,
-                tags = (note.tags + result.enrichment?.tags.orEmpty()).distinctBy { it.lowercase() },
-                transcript = identifiedTranscript,
-                enrichmentError = result.enrichment?.warnings?.takeIf { it.isNotEmpty() }?.joinToString("; "),
-                summary = result.summary ?: note.summary,
-                suggestions = result.suggestions,
-                error = null,
-            )
+            val updated = merge(note, result, identifiedTranscript)
             notes.upsert(updated)
             onSuggestions(updated)
             Log.i(TAG, "suggested for ${note.uid}: ${result.suggestions.size} actions via ${result.backend}")
@@ -292,7 +285,57 @@ internal class ProcessingQueueImpl(
                     enrichmentError = "Transcript enrichment failed: ${t.message ?: t.javaClass.simpleName}"))
             }
         } finally {
+            notes.endEnrichment(note.uid)
             _active.value = null
+        }
+        // A transcript change landed while enrichment ran: refresh once, now that the edit is settled.
+        val settled = notes.find(note.uid)
+        if (settled?.reviewDirty == true && settled.transcript?.review?.approved == true) {
+            notes.markReviewRefreshed(note.uid)
+            resuggest(note.uid, remote = false)
+        }
+    }
+    /**
+     * Folds a SUGGEST result back into the note without rewriting transcript wording. A manual title and
+     * manual tags win; completed or dismissed action states survive a refresh; correction memory is fed from
+     * an approved review and its hints are attached to the enrichment result for future passes.
+     */
+    private suspend fun merge(note: Note, result: ActionSuggester.Result, transcript: app.notebuddy.domain.Transcript?): Note {
+        val corrected = result.enrichment?.transcript
+        // Changes made while enrichment ran are newer than the run's input; keep the note's transcript in that case.
+        val keepNoteTranscript = note.reviewDirty
+        return note.copy(
+            status = NoteStatus.READY,
+            title = if (note.titleIsUserEdited) note.title else result.enrichment?.title ?: note.title,
+            titleProvisional = if (note.titleIsUserEdited) false else result.enrichment?.title == null,
+            tags = mergeTags(note, result.enrichment?.tags.orEmpty()),
+            transcript = if (keepNoteTranscript) note.transcript else transcript,
+            enrichmentError = result.enrichment?.warnings?.takeIf { it.isNotEmpty() }?.joinToString("; "),
+            summary = result.summary ?: note.summary,
+            summaryStale = result.summary == null,
+            suggestions = mergeSuggestions(note.suggestions, result.suggestions),
+            actionsStale = false,
+            error = null,
+        ).also { if (corrected != null) runCatching { correctionMemory?.learn(it, notes.sourceKey(it)) } }
+    }
+
+    private fun mergeTags(note: Note, generated: List<String>): List<String> {
+        // A tag the user added or removed stays as they left it, except model tags they never touched.
+        val user = note.tagsManuallyAdded.toSet()
+        val removed = note.tags.filterNot { it.lowercase() in generated.map(String::lowercase) || it in user }
+        val kept = note.tags.filter { it in user || it.lowercase() in generated.map(String::lowercase) }
+        return (kept + generated + removed).distinctBy { it.lowercase() }.take(12)
+    }
+
+    private fun mergeSuggestions(
+        previous: List<app.notebuddy.domain.SuggestedAction>,
+        fresh: List<app.notebuddy.domain.SuggestedAction>,
+    ): List<app.notebuddy.domain.SuggestedAction> = fresh.map { action ->
+        val settled = previous.firstOrNull { it.id == action.id }
+        if (settled != null && settled.state in setOf(app.notebuddy.domain.ActionState.DONE, app.notebuddy.domain.ActionState.DISMISSED)) {
+            action.copy(state = settled.state)
+        } else {
+            action
         }
     }
 

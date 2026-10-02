@@ -46,8 +46,13 @@ internal object NoteCodec {
         put("durationMs", note.durationMs)
         put("title", note.title ?: JSONObject.NULL)
         put("titleIsUserEdited", note.titleIsUserEdited)
+        put("titleProvisional", note.titleProvisional)
+        put("summaryStale", note.summaryStale)
+        put("actionsStale", note.actionsStale)
+        put("reviewDirty", note.reviewDirty)
         put("enrichmentError", note.enrichmentError ?: JSONObject.NULL)
         put("tags", note.tags.toJsonArray())
+        put("tagsManuallyAdded", note.tagsManuallyAdded.toJsonArray())
         put("status", note.status.name)
         put("audioPath", note.audioPath ?: JSONObject.NULL)
         put("transcript", note.transcript?.let(::transcriptJson) ?: JSONObject.NULL)
@@ -81,6 +86,30 @@ internal object NoteCodec {
         evidence = j.optStringOrNull("evidence"),
     )
 
+    private fun reviewFrom(j: JSONObject): app.notebuddy.domain.TranscriptReview {
+        val corrections = j.optJSONArray("corrections")?.let { arr ->
+            List(arr.length()) { i ->
+                val c = arr.getJSONObject(i)
+                app.notebuddy.domain.TranscriptCorrection(
+                    id = c.getString("id"),
+                    segment = c.getInt("segment"),
+                    start = c.getInt("start"),
+                    end = c.getInt("end"),
+                    original = c.getString("original"),
+                    replacement = c.getString("replacement"),
+                    decision = runCatching {
+                        app.notebuddy.domain.CorrectionDecision.valueOf(c.optString("decision"))
+                    }.getOrDefault(app.notebuddy.domain.CorrectionDecision.PENDING),
+                )
+            }
+        } ?: emptyList()
+        return app.notebuddy.domain.TranscriptReview(
+            approved = j.optBoolean("approved", false),
+            corrections = corrections,
+            approvedText = j.optStringOrNull("approvedText"),
+        )
+    }
+
     /** [origin] migration: note.json written before 2026-09-27 has `deviceMac` and no `origin`. */
     private fun originFrom(j: JSONObject): NoteOrigin {
         j.optJSONObject("origin")?.let { o ->
@@ -98,6 +127,7 @@ internal object NoteCodec {
         put("asrModel", t.asrModel)
         put("diarizationModel", t.diarizationModel)
         put("processingMs", t.processingMs)
+        put("review", t.review?.let(::reviewJson) ?: JSONObject.NULL)
         put("words", JSONArray().apply {
             for (w in t.words) put(JSONObject().apply {
                 put("text", w.text)
@@ -127,6 +157,22 @@ internal object NoteCodec {
         })
     }
 
+    private fun reviewJson(review: app.notebuddy.domain.TranscriptReview): JSONObject = JSONObject().apply {
+        put("approved", review.approved)
+        put("approvedText", review.approvedText ?: JSONObject.NULL)
+        put("corrections", JSONArray().apply {
+            for (c in review.corrections) put(JSONObject().apply {
+                put("id", c.id)
+                put("segment", c.segment)
+                put("start", c.start)
+                put("end", c.end)
+                put("original", c.original)
+                put("replacement", c.replacement)
+                put("decision", c.decision.name)
+            })
+        })
+    }
+
     /** Reads only known keys, so note.json files written by older builds (with a `sync` object) still load. */
     fun decode(json: JSONObject, fallbackAudio: File): Note {
         val uid = json.getString("uid")
@@ -140,8 +186,13 @@ internal object NoteCodec {
             durationMs = json.optLong("durationMs", 0L),
             title = json.optStringOrNull("title"),
             titleIsUserEdited = json.optBoolean("titleIsUserEdited", json.optStringOrNull("title") != null),
+            titleProvisional = json.optBoolean("titleProvisional", false),
+            summaryStale = json.optBoolean("summaryStale", false),
+            actionsStale = json.optBoolean("actionsStale", false),
+            reviewDirty = json.optBoolean("reviewDirty", false),
             enrichmentError = json.optStringOrNull("enrichmentError"),
             tags = json.optJSONArray("tags")?.toStringList() ?: emptyList(),
+            tagsManuallyAdded = json.optJSONArray("tagsManuallyAdded")?.toStringList() ?: emptyList(),
             status = runCatching { NoteStatus.valueOf(json.optString("status")) }.getOrDefault(NoteStatus.QUEUED),
             audioPath = audioPath,
             transcript = transcript,
@@ -159,6 +210,7 @@ internal object NoteCodec {
         asrModel = j.optString("asrModel"),
         diarizationModel = j.optString("diarizationModel"),
         processingMs = j.optLong("processingMs", 0L),
+        review = j.optJSONObject("review")?.let(::reviewFrom),
         words = j.optJSONArray("words")?.let { arr ->
             List(arr.length()) { i ->
                 val w = arr.getJSONObject(i)
