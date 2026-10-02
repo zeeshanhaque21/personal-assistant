@@ -188,6 +188,9 @@ internal class NotesRepositoryImpl(
             val transcript = note.transcript ?: error("No transcript yet")
             val approved = TranscriptReviewEditor.approve(transcript)
             val saved = upsert(note.copy(transcript = approved, reviewDirty = true))
+            // Malformed corrections are rejected inside `learn` (offset and anchor checks), so an approved
+            // review always reaches this point and no unreviewed entry can be persisted. A real IO failure is
+            // still surfaced through the Result rather than hidden.
             correctionMemory?.learn(saved, sourceKey(saved))
             // The refresh is best-effort: a failed enrichment still leaves an approved, approvable note.
             runCatching { refreshAfterReview(uid) }

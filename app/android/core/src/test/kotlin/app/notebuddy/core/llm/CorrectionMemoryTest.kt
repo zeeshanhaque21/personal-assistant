@@ -55,6 +55,98 @@ class CorrectionMemoryTest {
         )
     }
 
+    /** A note whose single approved correction carries an arbitrary, possibly malformed, anchor range. */
+    private fun malformed(
+        start: Int,
+        end: Int,
+        original: String = "tehm",
+        raw: String = "We need tehm report.",
+        personId: String? = "p1",
+    ): Note = Note(
+        uid = "u1", origin = NoteOrigin.Phone, createdAt = Instant.ofEpochMilli(1), durationMs = 1,
+        title = null, tags = emptyList(), status = NoteStatus.READY, audioPath = null, error = null,
+        transcript = Transcript(
+            text = raw.replace("tehm", "them"), rawText = raw, words = emptyList(),
+            segments = listOf(SpeakerSegment(0, 0, 1000, raw.replace("tehm", "them"), raw)),
+            speakers = listOf(Speaker(0, "Sam", personId, SpeakerIdentity.CONFIRMED)),
+            asrModel = "t", diarizationModel = "t", processingMs = 1,
+            review = TranscriptReview(
+                approved = true,
+                corrections = listOf(TranscriptCorrection("c0", 0, start, end, original, "them", CorrectionDecision.ACCEPTED)),
+                approvedText = raw.replace("tehm", "them"),
+            ),
+        ),
+    )
+
+    /** Writes a snapshot with hand-shaped rows, to exercise the read paths against a store this code did not write. */
+    private fun writeSnapshot(dir: File, rows: String) {
+        File(dir, "correction-memory.json").writeText("""{"version":1,"entries":[$rows]}""")
+    }
+
+    @Test fun farOffsetIsRejectedWithoutThrowingAndNeverLearns() = runBlocking {
+        val dir = tmp.newFolder("memory")
+        val m = CorrectionMemory(dir)
+        // raw.length = 18; the reviewer's boundary is start > raw.length + 60 = 78.
+        m.learn(malformed(start = 440, end = 3), "phone:u1")
+        assertTrue("an out-of-range anchor must not learn anything", m.entries().isEmpty())
+        // And it must not have been persisted or leaked through a later, unrelated save.
+        m.learn(note(listOf(CorrectionDecision.ACCEPTED)), "phone:u2")
+        assertEquals("only the valid correction is learned", listOf("them"), m.entries().map { it.replacement })
+        assertEquals("cold reload sees only the valid entry", listOf("them"), CorrectionMemory(dir).entries().map { it.replacement })
+    }
+
+    @Test fun reversedZeroLengthAndOversizedRangesAreRejected() = runBlocking {
+        val m = memory()
+        // end < start, end == start with content, and end past the turn end are all malformed anchors.
+        m.learn(malformed(start = 12, end = 8), "s1")
+        m.learn(malformed(start = 8, end = 8), "s2")
+        m.learn(malformed(start = 8, end = 999), "s3")
+        assertTrue(m.entries().isEmpty())
+    }
+
+    @Test fun anchorThatDoesNotMatchRawIsRejected() = runBlocking {
+        val m = memory()
+        // In-range, but the raw slice is not the claimed original wording: refuse rather than learn a lie.
+        m.learn(malformed(start = 0, end = 4, original = "tehm"), "s1")
+        assertTrue(m.entries().isEmpty())
+    }
+
+    @Test fun validCorrectionStillLearnsWhenAnotherCorrectionIsMalformed() = runBlocking {
+        val m = memory()
+        val good = note(listOf(CorrectionDecision.ACCEPTED))
+        val mixed = good.copy(transcript = good.transcript!!.copy(review = good.transcript!!.review!!.copy(
+            corrections = good.transcript!!.review!!.corrections + TranscriptCorrection("bad", 0, 900, 3, "tehm", "them", CorrectionDecision.ACCEPTED),
+        )))
+        m.learn(mixed, "phone:u1")
+        assertEquals("row isolation: the valid correction is still learned", listOf("them"), m.entries().map { it.replacement })
+    }
+
+    @Test fun missingOrBlankKeysAreSkippedNotThrownAcrossEveryReadPath() = runBlocking {
+        val dir = tmp.newFolder("memory")
+        // Valid rows bracketing damaged ones (missing original, blank replacement, wrong-typed id).
+        val rows = """
+            {"id":"a","original":"aleph","replacement":"alpha","personId":"","evidence":[]},
+            {"id":"b","replacement":"no-original","personId":"","evidence":[]},
+            {"id":"c","original":"gamma","replacement":"   ","personId":"","evidence":[]},
+            {"id":7,"original":"delta","replacement":"DELTA","personId":"","evidence":[]},
+            {"id":"e","original":"epsilon","replacement":"EPSILON","personId":"","evidence":[]}
+        """.trimIndent()
+        writeSnapshot(dir, rows)
+        val m = CorrectionMemory(dir)
+
+        // The whole read path must degrade, not throw.
+        val entries = m.entries()
+        assertEquals("valid rows are preserved, damaged rows skipped", setOf("alpha", "DELTA", "EPSILON"), entries.map { it.replacement }.toSet())
+        assertTrue(m.hints("aleph alpha DELTA EPSILON", setOf()).contains("alpha"))
+        assertTrue(m.hints("alpha DELTA EPSILON", setOf()).contains("DELTA"))
+        // edit and forget still reach the valid rows.
+        val delta = entries.first { it.replacement == "DELTA" }
+        m.edit(delta.id, "DELTA2")
+        assertTrue(m.entries().any { it.replacement == "DELTA2" })
+        m.forget(delta.id)
+        assertFalse(m.entries().any { it.id == delta.id })
+    }
+
     @Test fun learnsIndividualAcceptanceOnlyAfterApproval() = runBlocking {
         val m = memory()
         m.learn(note(listOf(CorrectionDecision.ACCEPTED)).copy(

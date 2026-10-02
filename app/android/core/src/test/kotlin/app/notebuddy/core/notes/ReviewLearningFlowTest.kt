@@ -203,5 +203,43 @@ class ReviewLearningFlowTest {
         assertTrue(after.transcript!!.segments[0].text.contains("report now"))
     }
 
+    @Test fun malformedCorrectionDoesNotPoisonFinishReviewOrLeakVocabulary() = runBlocking {
+        notesDir = tmp.newFolder("notes")
+        val memoryDir = tmp.newFolder("memory")
+        val memory = CorrectionMemory(memoryDir)
+        // One approved-range correction (valid) plus an out-of-range one an older build could have written.
+        val raw = "We need teh report."
+        val seeded = Note(
+            uid = "u1", origin = NoteOrigin.Phone, createdAt = Instant.ofEpochMilli(1), durationMs = 1,
+            title = null, tags = emptyList(), status = NoteStatus.READY, audioPath = null, error = null,
+            transcript = Transcript(
+                text = "We need the report.", rawText = raw,
+                words = listOf(Word("teh", 100, 200, 0)),
+                segments = listOf(SpeakerSegment(0, 0, 1000, "We need the report.", raw)),
+                speakers = listOf(Speaker(0, "Sam", "p1", SpeakerIdentity.CONFIRMED)),
+                asrModel = "t", diarizationModel = "t", processingMs = 1,
+                review = TranscriptReview(
+                    approved = false,
+                    corrections = listOf(
+                        TranscriptCorrection("good", 0, 8, 11, "teh", "the", CorrectionDecision.ACCEPTED),
+                        TranscriptCorrection("bad", 0, 440, 3, "teh", "the", CorrectionDecision.ACCEPTED),
+                    ),
+                ),
+            ),
+        )
+        NoteStore(notesDir).save(seeded)
+        val repository = repo(memory)
+        repository.load()
+
+        val result = repository.finishTranscriptReview("u1")
+        assertTrue("a malformed correction must not fail an otherwise valid review", result.isSuccess)
+        val after = repository.find("u1")!!
+        assertTrue("the review is still approved", after.transcript!!.review!!.approved)
+        assertEquals("approved wording is preserved", "We need the report.", after.transcript!!.text)
+        assertEquals("raw wording is preserved", raw, after.transcript!!.rawText)
+        assertEquals("row isolation: only the valid correction is learned", listOf("the"), memory.entries().map { it.replacement })
+        assertEquals("a cold reload sees only the valid entry", listOf("the"), CorrectionMemory(memoryDir).entries().map { it.replacement })
+    }
+
     private fun Note.text(): String = requireNotNull(transcript).text
 }

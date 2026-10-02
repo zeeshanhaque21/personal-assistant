@@ -86,7 +86,7 @@ internal object NoteCodec {
         evidence = j.optStringOrNull("evidence"),
     )
 
-    private fun reviewFrom(j: JSONObject): app.notebuddy.domain.TranscriptReview {
+    private fun reviewFrom(j: JSONObject, segments: List<app.notebuddy.domain.SpeakerSegment>): app.notebuddy.domain.TranscriptReview {
         val corrections = j.optJSONArray("corrections")?.let { arr ->
             List(arr.length()) { i ->
                 val c = arr.getJSONObject(i)
@@ -102,12 +102,27 @@ internal object NoteCodec {
                     }.getOrDefault(app.notebuddy.domain.CorrectionDecision.PENDING),
                 )
             }
+                // A correction whose anchor does not lie inside its turn, or whose anchored text no longer
+                // matches the raw turn, cannot be rebuilt or learned. The store deliberately tolerates records
+                // written by other builds, so a damaged one is dropped at the boundary rather than left to
+                // fail loudly deeper in the pipeline (where it would break an otherwise valid review).
+                .filter { it.segment in segments.indices && withinRaw(it, segments[it.segment]) }
         } ?: emptyList()
         return app.notebuddy.domain.TranscriptReview(
             approved = j.optBoolean("approved", false),
             corrections = corrections,
             approvedText = j.optStringOrNull("approvedText"),
         )
+    }
+
+    private fun withinRaw(
+        correction: app.notebuddy.domain.TranscriptCorrection,
+        segment: app.notebuddy.domain.SpeakerSegment,
+    ): Boolean {
+        val raw = segment.rawText ?: segment.text
+        return correction.start in 0..raw.length &&
+            correction.end in correction.start..raw.length &&
+            raw.substring(correction.start, correction.end) == correction.original
     }
 
     /** [origin] migration: note.json written before 2026-09-27 has `deviceMac` and no `origin`. */
@@ -204,25 +219,8 @@ internal object NoteCodec {
         )
     }
 
-    private fun transcriptFrom(j: JSONObject): Transcript = Transcript(
-        text = j.optString("text"),
-        rawText = j.optStringOrNull("rawText"),
-        asrModel = j.optString("asrModel"),
-        diarizationModel = j.optString("diarizationModel"),
-        processingMs = j.optLong("processingMs", 0L),
-        review = j.optJSONObject("review")?.let(::reviewFrom),
-        words = j.optJSONArray("words")?.let { arr ->
-            List(arr.length()) { i ->
-                val w = arr.getJSONObject(i)
-                Word(
-                    text = w.getString("text"),
-                    startMs = w.getLong("startMs"),
-                    endMs = w.getLong("endMs"),
-                    speakerId = if (w.isNull("speakerId")) null else w.getInt("speakerId"),
-                )
-            }
-        } ?: emptyList(),
-        segments = j.optJSONArray("segments")?.let { arr ->
+    private fun transcriptFrom(j: JSONObject): Transcript {
+        val segments = j.optJSONArray("segments")?.let { arr ->
             List(arr.length()) { i ->
                 val s = arr.getJSONObject(i)
                 SpeakerSegment(
@@ -233,24 +231,44 @@ internal object NoteCodec {
                     rawText = s.optStringOrNull("rawText"),
                 )
             }
-        } ?: emptyList(),
-        speakers = j.optJSONArray("speakers")?.let { arr ->
-            List(arr.length()) { i ->
-                val s = arr.getJSONObject(i)
-                Speaker(
-                    id = s.getInt("id"), label = s.getString("label"),
-                    personId = s.optStringOrNull("personId"),
-                    identity = runCatching { app.notebuddy.domain.SpeakerIdentity.valueOf(s.optString("identity")) }
-                        .getOrDefault(app.notebuddy.domain.SpeakerIdentity.UNKNOWN),
-                    embeddingModel = s.optStringOrNull("embeddingModel"),
-                    voiceEmbedding = s.optJSONArray("voiceEmbedding")?.let { values ->
-                        List(values.length()) { values.getDouble(it).toFloat() }
-                            .takeIf { it.size <= 1024 && it.all(Float::isFinite) }
-                    }.orEmpty(),
-                )
-            }
-        } ?: emptyList(),
-    )
+        } ?: emptyList()
+        return Transcript(
+            text = j.optString("text"),
+            rawText = j.optStringOrNull("rawText"),
+            asrModel = j.optString("asrModel"),
+            diarizationModel = j.optString("diarizationModel"),
+            processingMs = j.optLong("processingMs", 0L),
+            review = j.optJSONObject("review")?.let { reviewFrom(it, segments) },
+            words = j.optJSONArray("words")?.let { arr ->
+                List(arr.length()) { i ->
+                    val w = arr.getJSONObject(i)
+                    Word(
+                        text = w.getString("text"),
+                        startMs = w.getLong("startMs"),
+                        endMs = w.getLong("endMs"),
+                        speakerId = if (w.isNull("speakerId")) null else w.getInt("speakerId"),
+                    )
+                }
+            } ?: emptyList(),
+            segments = segments,
+            speakers = j.optJSONArray("speakers")?.let { arr ->
+                List(arr.length()) { i ->
+                    val s = arr.getJSONObject(i)
+                    Speaker(
+                        id = s.getInt("id"), label = s.getString("label"),
+                        personId = s.optStringOrNull("personId"),
+                        identity = runCatching { app.notebuddy.domain.SpeakerIdentity.valueOf(s.optString("identity")) }
+                            .getOrDefault(app.notebuddy.domain.SpeakerIdentity.UNKNOWN),
+                        embeddingModel = s.optStringOrNull("embeddingModel"),
+                        voiceEmbedding = s.optJSONArray("voiceEmbedding")?.let { values ->
+                            List(values.length()) { values.getDouble(it).toFloat() }
+                                .takeIf { it.size <= 1024 && it.all(Float::isFinite) }
+                        }.orEmpty(),
+                    )
+                }
+            } ?: emptyList(),
+        )
+    }
 
 }
 
