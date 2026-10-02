@@ -141,20 +141,40 @@ class NoteShareExportTest {
     }
 
     @Test
-    fun correctionsAppendixShowsRawAndAppliedCorrectionsButHidesRejected() {
+    fun appendixSplitsAppliedFromPendingAndHidesRejected() {
         val corrections = listOf(
-            TranscriptCorrection("c1", 0, 0, 3, "ship", "ship", CorrectionDecision.ACCEPTED),
-            TranscriptCorrection("c2", 0, 0, 3, "fryday", "Friday", CorrectionDecision.MANUAL),
-            TranscriptCorrection("c3", 0, 0, 3, "nope", "nope", CorrectionDecision.REJECTED),
+            TranscriptCorrection("c1", 0, 0, 3, "origA", "replA", CorrectionDecision.ACCEPTED),
+            TranscriptCorrection("c2", 0, 0, 3, "origM", "replM", CorrectionDecision.MANUAL),
+            TranscriptCorrection("c3", 0, 0, 3, "origB", "replB", CorrectionDecision.BULK_ACCEPTED),
+            TranscriptCorrection("c4", 0, 0, 3, "origP", "replP", CorrectionDecision.PENDING),
+            TranscriptCorrection("c5", 0, 0, 3, "origR", "replR", CorrectionDecision.REJECTED),
         )
         val doc = NoteShareExport.renderTranscript(
-            note(t = transcript(raw = "we should ship the redesign on fryday", corrections = corrections)),
+            note(t = transcript(raw = "raw asr text", corrections = corrections)),
             includeCorrectionsAppendix = true,
         )
-        assertTrue(doc.text.contains("Appendix: original and corrections"))
-        assertTrue(doc.text.contains("we should ship the redesign on fryday"))
-        assertTrue(doc.text.contains("\"fryday\" -> \"Friday\" (manual)"))
-        assertFalse(doc.text.contains("nope"))
+        val appliedSection = doc.text.substringAfter("Corrections applied").substringBefore("Proposed corrections")
+        // Accepted, manual and bulk-accepted are applied.
+        assertTrue(appliedSection.contains("\"origA\" -> \"replA\" (accepted)"))
+        assertTrue(appliedSection.contains("\"origM\" -> \"replM\" (manual)"))
+        assertTrue(appliedSection.contains("\"origB\" -> \"replB\" (bulk_accepted)"))
+        // Pending is a proposal, never "applied".
+        assertFalse("pending must not appear under 'Corrections applied'", appliedSection.contains("origP"))
+        assertTrue(doc.text.contains("Proposed corrections (not applied, unreviewed)"))
+        assertTrue(doc.text.substringAfter("Proposed corrections").contains("\"origP\" -> \"replP\" (pending)"))
+        // Rejected is hidden entirely.
+        assertFalse(doc.text.contains("origR"))
+    }
+
+    @Test
+    fun appendixWithOnlyPendingHasNoAppliedHeading() {
+        val corrections = listOf(TranscriptCorrection("c1", 0, 0, 1, "a", "b", CorrectionDecision.PENDING))
+        val doc = NoteShareExport.renderTranscript(
+            note(t = transcript(corrections = corrections)),
+            includeCorrectionsAppendix = true,
+        )
+        assertFalse("no applied heading when nothing accepted", doc.text.contains("Corrections applied"))
+        assertTrue(doc.text.contains("Proposed corrections (not applied, unreviewed)"))
     }
 
     @Test
@@ -213,6 +233,60 @@ class NoteShareExportTest {
         val n = note(t = null)
         assertTrue(NoteShareExport.transcriptPending(n))
         assertFalse(NoteShareExport.hasCompleteTranscript(n))
+    }
+
+    @Test
+    fun completeTranscriptRequiresADurableStatusNotJustContent() {
+        // Every status with a non-blank transcript: only READY and SUGGESTING are complete.
+        val expected = mapOf(
+            NoteStatus.READY to true,
+            NoteStatus.SUGGESTING to true,
+            NoteStatus.ON_DEVICE to false,
+            NoteStatus.TRANSFERRING to false,
+            NoteStatus.RECORDING to false,
+            NoteStatus.QUEUED to false,
+            NoteStatus.TRANSCRIBING to false,
+            NoteStatus.DIARIZING to false,
+            NoteStatus.FAILED to false,
+        )
+        for ((status, complete) in expected) {
+            val n = note(t = transcript(approved = true), status = status)
+            assertEquals("status=$status", complete, NoteShareExport.isTranscriptStatusComplete(status))
+            assertEquals("hasCompleteTranscript status=$status", complete, NoteShareExport.hasCompleteTranscript(n))
+            assertEquals("transcriptPending status=$status", !complete, NoteShareExport.transcriptPending(n))
+        }
+    }
+
+    @Test
+    fun allNoteStatusesAreClassified() {
+        // Guards against a new enum value slipping through the `when` without a decision.
+        for (status in NoteStatus.entries) {
+            NoteShareExport.isTranscriptStatusComplete(status)
+        }
+    }
+
+    @Test
+    fun midPipelinePartialAsrIsNotPresentedAsComplete() {
+        val partial = note(t = transcript(), status = NoteStatus.TRANSCRIBING)
+        assertFalse(NoteShareExport.hasCompleteTranscript(partial))
+        assertTrue(NoteShareExport.transcriptPending(partial))
+    }
+
+    @Test
+    fun failedNoteIsNeverACompleteTranscriptEvenWithText() {
+        val failed = note(t = transcript(), status = NoteStatus.FAILED)
+        assertFalse(NoteShareExport.hasCompleteTranscript(failed))
+    }
+
+    @Test
+    fun stableAudioRequiresPathAndNonRecordingStatus() {
+        assertTrue(NoteShareExport.hasStableAudio(note()))
+        assertFalse(NoteShareExport.hasStableAudio(note(audioPath = null)))
+        assertFalse(NoteShareExport.hasStableAudio(note(audioPath = "")))
+        assertFalse(NoteShareExport.hasStableAudio(note(status = NoteStatus.RECORDING)))
+        // Queued/transcribing notes have usable audio even without a complete transcript.
+        assertTrue(NoteShareExport.hasStableAudio(note(t = null, status = NoteStatus.QUEUED)))
+        assertTrue(NoteShareExport.hasStableAudio(note(t = null, status = NoteStatus.TRANSCRIBING)))
     }
 
     @Test

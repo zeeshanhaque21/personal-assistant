@@ -7,13 +7,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.IosShare
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,7 +20,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -34,6 +32,7 @@ import app.notebuddy.domain.Note
 import app.notebuddy.share.NoteShareManager
 import app.notebuddy.share.ShareFailure
 import app.notebuddy.ui.components.ActionRow
+import app.notebuddy.ui.components.LocalMessenger
 import app.notebuddy.ui.components.Messenger
 import app.notebuddy.ui.components.PrimaryButton
 import app.notebuddy.ui.components.SecondaryButton
@@ -50,12 +49,14 @@ import kotlinx.coroutines.withContext
 
 /**
  * Share-note sheet: offers the combined audio + complete transcript share, an explicit ZIP
- * compatibility fallback, and an explicit audio-only option when no transcript exists.
+ * compatibility fallback, and an explicit audio-only option when no complete transcript exists.
  *
  * Approved decisions enforced here (plan section 9):
  * - Playable audio + complete UTF-8 transcript through the system share sheet.
- * - Never silently omit an attachment; a note without a transcript is not shown as complete.
- * - Unreviewed notes require an explicit warning confirmation before the chooser opens.
+ * - Never silently omit an attachment; a note without a stable complete transcript is not shown as complete.
+ * - Unreviewed notes require an explicit warning confirmation before the chooser opens, and the confirmation
+ *   preserves the exact mode the user chose (see [ShareSheetState]).
+ * - The share entry is reachable whenever stable audio exists, so explicit audio-only is possible.
  * - ZIP compatibility fallback is user-selectable, never automatic.
  */
 @Composable
@@ -65,22 +66,52 @@ fun ShareNoteSheet(
     context: ShareContext? = null,
 ) {
     val appContext = LocalContext.current
-    val messenger = app.notebuddy.ui.components.LocalMessenger.current
+    val messenger = LocalMessenger.current
     val scope = rememberCoroutineScope()
     val c = NoteBuddyTheme.colors
 
+    // Derived fresh on every recomposition; if the note changes (review/status), these flip.
+    val hasStableAudio = NoteShareExport.hasStableAudio(note)
     val hasTranscript = NoteShareExport.hasCompleteTranscript(note)
     val unreviewed = NoteShareExport.isUnreviewed(note)
-    var confirmUnreviewed by remember { mutableStateOf(false) }
-    var includeAppendix by remember { mutableStateOf(false) }
+
+    var includeAppendix by remember(note.uid) { mutableStateOf(false) }
+    // The exact mode awaiting unreviewed confirmation. Sticky only within one request.
+    var pendingMode by remember(note.uid) { mutableStateOf<ShareMode?>(null) }
+
+    // A confirmation must never survive losing the transcript it was about.
+    if (pendingMode != null && pendingMode != ShareMode.AUDIO_ONLY && !hasTranscript) pendingMode = null
+    if (pendingMode == ShareMode.AUDIO_ONLY && !hasStableAudio) pendingMode = null
+
+    fun launch(mode: ShareMode) {
+        sheets.hide()
+        launchShare(appContext, note, context, mode, includeAppendix, scope, messenger)
+    }
+
+    /** Route a share request through the pure state machine: confirm first when unreviewed. */
+    fun request(mode: ShareMode) {
+        val result = ShareSheetState.request(mode, isUnreviewed = unreviewed, hasTranscript = hasTranscript, hasStableAudio = hasStableAudio)
+        when (result) {
+            is ShareSheetState.Result.Launch -> launch(result.mode)
+            is ShareSheetState.Result.ConfirmUnreviewed -> pendingMode = result.mode
+            null -> messenger.show("That share is not available for this note.")
+        }
+    }
 
     SheetTitle(note.displayTitle())
 
-    if (!hasTranscript) {
+    if (!hasStableAudio) {
+        Text(
+            "This note has no audio to share yet.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = c.textSecondary,
+        )
+        Spacer(Modifier.height(Space.m))
+    } else if (!hasTranscript) {
         Text(
             "This note has no complete transcript yet, so a full share is not ready. " +
                 "You can share the audio alone now, or wait for processing to finish.",
-            style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyMedium,
             color = c.textSecondary,
         )
         Spacer(Modifier.height(Space.m))
@@ -89,7 +120,7 @@ fun ShareNoteSheet(
     if (unreviewed && hasTranscript) {
         Text(
             "This transcript has not been reviewed for accuracy. The shared document will be labelled Unreviewed.",
-            style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyMedium,
             color = c.warning,
         )
         Spacer(Modifier.height(Space.m))
@@ -101,44 +132,24 @@ fun ShareNoteSheet(
             "Share audio and transcript",
             subtitle = "Playable audio plus the complete text file",
             showChevron = false,
-            onClick = {
-                if (unreviewed && !confirmUnreviewed) {
-                    confirmUnreviewed = true
-                    return@ActionRow
-                }
-                sheets.hide()
-                launchShare(appContext, note, context, ShareMode.AUDIO_AND_TRANSCRIPT, includeAppendix, scope, messenger)
-            },
+            onClick = { request(ShareMode.AUDIO_AND_TRANSCRIPT) },
         )
-    }
-
-    if (hasTranscript) {
         ActionRow(
             Icons.Rounded.Archive,
             "Share as a ZIP (compatibility)",
             subtitle = "Use if an app shows only one of the two files",
             showChevron = false,
-            onClick = {
-                if (unreviewed && !confirmUnreviewed) {
-                    confirmUnreviewed = true
-                    return@ActionRow
-                }
-                sheets.hide()
-                launchShare(appContext, note, context, ShareMode.ZIP_FALLBACK, includeAppendix, scope, messenger)
-            },
+            onClick = { request(ShareMode.ZIP_FALLBACK) },
         )
     }
 
-    if (!hasTranscript) {
+    if (hasStableAudio && !hasTranscript) {
         ActionRow(
             Icons.Rounded.GraphicEq,
             "Share audio only",
             subtitle = "No transcript will be included",
             showChevron = false,
-            onClick = {
-                sheets.hide()
-                launchShare(appContext, note, context, ShareMode.AUDIO_ONLY, includeAppendix, scope, messenger)
-            },
+            onClick = { request(ShareMode.AUDIO_ONLY) },
         )
     }
 
@@ -152,21 +163,21 @@ fun ShareNoteSheet(
         )
     }
 
-    if (confirmUnreviewed) {
+    val mode = pendingMode
+    if (mode != null) {
         Spacer(Modifier.height(Space.l))
         Text(
             "Share this unreviewed transcript anyway? The document will say Unreviewed.",
-            style = androidx.compose.material3.MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.titleSmall,
             color = c.textPrimary,
         )
         Spacer(Modifier.height(Space.s))
         Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-            SecondaryButton("Cancel", onClick = { confirmUnreviewed = false }, modifier = Modifier.weight(1f))
+            SecondaryButton("Cancel", onClick = { pendingMode = null }, modifier = Modifier.weight(1f))
             PrimaryButton("Share unreviewed", onClick = {
-                confirmUnreviewed = false
-                sheets.hide()
-                val mode = if (hasTranscript) ShareMode.AUDIO_AND_TRANSCRIPT else ShareMode.AUDIO_ONLY
-                launchShare(appContext, note, context, mode, includeAppendix, scope, messenger)
+                val chosen = pendingMode
+                pendingMode = null
+                if (chosen != null) launch(chosen)
             }, modifier = Modifier.weight(1f))
         }
     }

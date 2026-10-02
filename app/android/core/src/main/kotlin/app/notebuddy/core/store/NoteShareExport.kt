@@ -5,6 +5,7 @@ import app.notebuddy.domain.CorrectionDecision
 import app.notebuddy.domain.Note
 import app.notebuddy.domain.NoteStatus
 import app.notebuddy.domain.Transcript
+import app.notebuddy.domain.TranscriptCorrection
 import app.notebuddy.core.util.formatTimestamp
 import java.time.Instant
 import java.time.ZoneId
@@ -16,6 +17,13 @@ import java.time.format.DateTimeFormatter
  * The domain model does not yet carry recording-start time/location; that lands with the context work
  * (plan section 5/6). This type is the seam: whoever owns the persistence supplies it, the renderer
  * only formats it. Null means "not known", never "zero".
+ *
+ * ADAPTER SEAM (dependency, PENDING): the context track owns persistence and produces a
+ * `RecordingContext` in the domain. The lead wires it by adding a pure adapter that maps that value to
+ * this type and passing it to [NoteShareExport.renderTranscript] and through
+ * [NoteSharePlanner.plan]. Until then both current callers pass `null` on purpose and the renderer
+ * emits `Recorded: unknown` / omits coordinates - it never invents coordinates, addresses or a timezone.
+ * Do NOT fabricate placeholder context values to make a gate look green.
  *
  * Nothing here is a secret. Voice embeddings, speaker-library records, credentials and internal
  * processing files are deliberately absent and must never enter a share.
@@ -87,7 +95,8 @@ object NoteShareExport {
 
     /**
      * A transcript is "shareable" when note and transcript both exist and the readable text is non-blank.
-     * A note that is still transcribing (or failed) is not a complete share.
+     * This checks content only; use [hasCompleteTranscript] to decide whether it is safe to present the
+     * transcript as a *complete* record, because content can exist while the note is still mid-pipeline.
      */
     fun shareableTranscript(note: Note): Transcript? {
         val t = note.transcript ?: return null
@@ -95,12 +104,47 @@ object NoteShareExport {
         return t
     }
 
-    /** True when the note may be presented as a complete (audio + transcript) share. */
-    fun hasCompleteTranscript(note: Note): Boolean = shareableTranscript(note) != null
+    /**
+     * True when the note has reached a status at which its transcript is a durable, complete record.
+     *
+     * The pipeline persists the raw ASR before enrichment, so [NoteStatus.SUGGESTING] already has a full
+     * transcript (only metadata is still being generated) and is eligible. [NoteStatus.READY] is eligible.
+     * Every other status is NOT: QUEUED/TRANSFERRING/ON_DEVICE have no processing result yet,
+     * TRANSCRIBING/DIARIZING produce partial text that must never be presented as complete, RECORDING is
+     * still being captured, and FAILED cannot be told apart from a failed transcription - so a FAILED
+     * transcript is never claimed complete. This is deliberately status-keyed rather than content-keyed.
+     */
+    fun isTranscriptStatusComplete(status: NoteStatus): Boolean = when (status) {
+        NoteStatus.READY, NoteStatus.SUGGESTING -> true
+        NoteStatus.ON_DEVICE,
+        NoteStatus.TRANSFERRING,
+        NoteStatus.RECORDING,
+        NoteStatus.QUEUED,
+        NoteStatus.TRANSCRIBING,
+        NoteStatus.DIARIZING,
+        NoteStatus.FAILED,
+        -> false
+    }
 
-    /** True when the transcript is missing, empty, or the note has not reached a processed state. */
-    fun transcriptPending(note: Note): Boolean =
-        note.transcript == null || shareableTranscript(note) == null
+    /**
+     * True when the note may be presented as a complete (audio + transcript) share: a durable status AND
+     * readable transcript content. Mid-pipeline partial ASR, failed notes and stale reprocessing states
+     * are not complete.
+     */
+    fun hasCompleteTranscript(note: Note): Boolean =
+        isTranscriptStatusComplete(note.status) && shareableTranscript(note) != null
+
+    /** True when a complete transcript is not available (missing, empty, or the note is mid-pipeline). */
+    fun transcriptPending(note: Note): Boolean = !hasCompleteTranscript(note)
+
+    /**
+     * True when the note has audio that can be shared now: a path is present and the WAV is not still being
+     * written. A RECORDING note's audio grows as it is captured, so it is not stable yet. This is the gate
+     * for opening the share sheet at all - a note may have stable audio but no usable transcript, in which
+     * case only the explicit audio-only option is offered.
+     */
+    fun hasStableAudio(note: Note): Boolean =
+        !note.audioPath.isNullOrBlank() && note.status != NoteStatus.RECORDING
 
     /** True when review has not been explicitly approved. Drives the Unreviewed warning. */
     fun isUnreviewed(note: Note): Boolean = note.transcript?.review?.approved != true
@@ -269,14 +313,27 @@ object NoteShareExport {
             sb.append("\nOriginal (uncorrected ASR) text\n")
             sb.append(raw).append('\n')
         }
-        val shown = corrections.filter { it.decision != CorrectionDecision.REJECTED }
-        if (shown.isNotEmpty()) {
-            sb.append("\nCorrections applied\n")
-            for (c in shown) {
-                sb.append("- \"").append(c.original.trim()).append("\" -> \"").append(c.replacement.trim())
-                    .append("\" (").append(c.decision.name.lowercase()).append(")\n")
-            }
+        // Only decided-and-accepted changes are "applied". PENDING is a proposal, REJECTED was declined;
+        // neither may be asserted as applied. Pending proposals get their own clearly-labelled section.
+        val applied = corrections.filter {
+            it.decision == CorrectionDecision.ACCEPTED ||
+                it.decision == CorrectionDecision.MANUAL ||
+                it.decision == CorrectionDecision.BULK_ACCEPTED
         }
+        if (applied.isNotEmpty()) {
+            sb.append("\nCorrections applied\n")
+            for (c in applied) appendCorrection(sb, c)
+        }
+        val proposed = corrections.filter { it.decision == CorrectionDecision.PENDING }
+        if (proposed.isNotEmpty()) {
+            sb.append("\nProposed corrections (not applied, unreviewed)\n")
+            for (c in proposed) appendCorrection(sb, c)
+        }
+    }
+
+    private fun appendCorrection(sb: StringBuilder, c: TranscriptCorrection) {
+        sb.append("- \"").append(c.original.trim()).append("\" -> \"").append(c.replacement.trim())
+            .append("\" (").append(c.decision.name.lowercase()).append(")\n")
     }
 
     private fun speakerLabel(t: Transcript?, speakerId: Int): String {

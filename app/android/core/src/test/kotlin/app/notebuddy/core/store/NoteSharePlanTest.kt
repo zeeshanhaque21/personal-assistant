@@ -29,14 +29,18 @@ class NoteSharePlanTest {
         processingMs = 10,
     )
 
-    private fun note(t: Transcript? = transcript(), audioPath: String? = "/data/audio.wav") = Note(
+    private fun note(
+        t: Transcript? = transcript(),
+        audioPath: String? = "/data/audio.wav",
+        status: NoteStatus = NoteStatus.READY,
+    ) = Note(
         uid = "u1",
         origin = NoteOrigin.Phone,
         createdAt = Instant.parse("2026-10-02T14:30:00Z"),
         durationMs = 1_000,
         title = "Note one",
         tags = listOf("t"),
-        status = NoteStatus.READY,
+        status = status,
         audioPath = audioPath,
         transcript = t,
         error = null,
@@ -85,6 +89,47 @@ class NoteSharePlanTest {
         assertNotNull(plan.blockedReason)
         assertFalse(plan.audioOnly)
         assertEquals(ShareMode.AUDIO_AND_TRANSCRIPT, plan.mode)
+    }
+
+    @Test
+    fun midPipelinePartialAsrBlocksCombinedShare() {
+        val plan = NoteSharePlanner.plan(
+            note(status = NoteStatus.TRANSCRIBING),
+            audioExists = true, audioSizeBytes = 1_000, availableBytes = hugeSpace,
+        )
+        assertNotNull(plan.blockedReason)
+        assertFalse(plan.audioOnly)
+    }
+
+    @Test
+    fun midPipelinePartialAsrWithOptInBecomesAudioOnlyNotCombined() {
+        val plan = NoteSharePlanner.plan(
+            note(status = NoteStatus.DIARIZING),
+            audioExists = true, audioSizeBytes = 1_000, availableBytes = hugeSpace,
+            allowAudioOnly = true,
+        )
+        assertEquals(ShareMode.AUDIO_ONLY, plan.mode)
+        assertTrue(plan.audioOnly)
+        assertEquals(1, plan.attachments.size)
+    }
+
+    @Test
+    fun failedNoteBlocksCombinedShare() {
+        val plan = NoteSharePlanner.plan(
+            note(status = NoteStatus.FAILED),
+            audioExists = true, audioSizeBytes = 1_000, availableBytes = hugeSpace,
+        )
+        assertNotNull(plan.blockedReason)
+    }
+
+    @Test
+    fun suggestingNoteStillSharesCompleteTranscript() {
+        val plan = NoteSharePlanner.plan(
+            note(status = NoteStatus.SUGGESTING),
+            audioExists = true, audioSizeBytes = 1_000, availableBytes = hugeSpace,
+        )
+        assertEquals(ShareMode.AUDIO_AND_TRANSCRIPT, plan.mode)
+        assertEquals(2, plan.attachments.size)
     }
 
     @Test
