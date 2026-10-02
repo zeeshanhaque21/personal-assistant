@@ -1,6 +1,9 @@
 package app.notebuddy.core.store
 
 import app.notebuddy.core.util.optStringOrNull
+import app.notebuddy.core.util.optIntOrNull
+import app.notebuddy.core.util.optLongOrNull
+import app.notebuddy.core.util.optDoubleOrNull
 import app.notebuddy.core.util.readText
 import app.notebuddy.core.util.toJsonArray
 import app.notebuddy.core.util.toStringList
@@ -11,6 +14,7 @@ import app.notebuddy.domain.ActionType
 import app.notebuddy.domain.Note
 import app.notebuddy.domain.NoteOrigin
 import app.notebuddy.domain.NoteStatus
+import app.notebuddy.domain.RecordingContext
 import app.notebuddy.domain.Speaker
 import app.notebuddy.domain.SpeakerSegment
 import app.notebuddy.domain.SuggestedAction
@@ -54,7 +58,50 @@ internal object NoteCodec {
         put("error", note.error ?: JSONObject.NULL)
         put("summary", note.summary ?: JSONObject.NULL)
         put("suggestions", JSONArray().apply { for (s in note.suggestions) put(suggestionJson(s)) })
+        put("recordingContext", note.recordingContext?.let(::recordingContextJson) ?: JSONObject.NULL)
     }
+
+    /**
+     * Only present fields are written, so a null field stays absent rather than becoming a zero. Reading a
+     * legacy note (no object) yields null, distinct from an object with all-null fields.
+     */
+    private fun recordingContextJson(ctx: RecordingContext): JSONObject = JSONObject().apply {
+        put("startedAtUtcMs", ctx.startedAtUtcMs ?: JSONObject.NULL)
+        put("contextSyncedAtUtcMs", ctx.contextSyncedAtUtcMs ?: JSONObject.NULL)
+        put("timezoneId", ctx.timezoneId ?: JSONObject.NULL)
+        put("timezoneOffsetMinutes", ctx.timezoneOffsetMinutes ?: JSONObject.NULL)
+        put("latitude", ctx.latitude ?: JSONObject.NULL)
+        put("longitude", ctx.longitude ?: JSONObject.NULL)
+        put("locationFixUtcMs", ctx.locationFixUtcMs ?: JSONObject.NULL)
+        put("accuracyMeters", ctx.accuracyMeters ?: JSONObject.NULL)
+        put("approximate", ctx.approximate)
+        put("timeSynchronized", ctx.timeSynchronized)
+        put("nearbyAddress", ctx.nearbyAddress ?: JSONObject.NULL)
+        put("geocodingProvider", ctx.geocodingProvider ?: JSONObject.NULL)
+        put("geocodedAtUtcMs", ctx.geocodedAtUtcMs ?: JSONObject.NULL)
+    }
+
+    /** Reads a stored recording context; returns null when the note has none (legacy or context-less). */
+    internal fun recordingContextFrom(j: JSONObject): RecordingContext? =
+        j.optJSONObject("recordingContext")?.let(::recordingContextObject)
+
+    /** Maps a bare context object (the device wire shape) to the domain type, reading only present fields. */
+    internal fun recordingContextObject(o: JSONObject): RecordingContext =
+        RecordingContext(
+            startedAtUtcMs = o.optLongOrNull("startedAtUtcMs"),
+            contextSyncedAtUtcMs = o.optLongOrNull("contextSyncedAtUtcMs"),
+            timezoneId = o.optStringOrNull("timezoneId"),
+            timezoneOffsetMinutes = o.optIntOrNull("timezoneOffsetMinutes"),
+            latitude = o.optDoubleOrNull("latitude"),
+            longitude = o.optDoubleOrNull("longitude"),
+            locationFixUtcMs = o.optLongOrNull("locationFixUtcMs"),
+            accuracyMeters = o.optDoubleOrNull("accuracyMeters")?.toFloat(),
+            approximate = o.optBoolean("approximate", false),
+            timeSynchronized = o.optBoolean("timeSynchronized", false),
+            nearbyAddress = o.optStringOrNull("nearbyAddress"),
+            geocodingProvider = o.optStringOrNull("geocodingProvider"),
+            geocodedAtUtcMs = o.optLongOrNull("geocodedAtUtcMs"),
+        )
 
     private fun originJson(origin: NoteOrigin): JSONObject = when (origin) {
         is NoteOrigin.Device -> JSONObject().put("type", "device").put("mac", origin.mac)
@@ -150,6 +197,7 @@ internal object NoteCodec {
             suggestions = json.optJSONArray("suggestions")?.let { arr ->
                 List(arr.length()) { i -> suggestionFrom(arr.getJSONObject(i)) }
             } ?: emptyList(),
+            recordingContext = recordingContextFrom(json),
         )
     }
 

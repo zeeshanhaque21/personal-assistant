@@ -1,7 +1,11 @@
 package app.notebuddy.ui.note
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.animateColor
@@ -51,6 +55,7 @@ import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Replay10
@@ -94,6 +99,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.notebuddy.domain.Note
 import app.notebuddy.domain.NoteStatus
@@ -137,6 +143,8 @@ import app.notebuddy.ui.theme.speaker
 import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import java.time.Instant
+import kotlin.math.roundToInt
 
 private sealed interface DetailRow {
     val key: String
@@ -148,6 +156,7 @@ private sealed interface DetailRow {
     data object TranscriptLabel : DetailRow { override val key = "t-label" }
     data class Turn(val index: Int) : DetailRow { override val key = "turn-$index" }
     data object Suggestions : DetailRow { override val key = "suggestions" }
+    data object Context : DetailRow { override val key = "context" }
     data object Details : DetailRow { override val key = "details" }
 }
 
@@ -217,7 +226,7 @@ private fun NoteContent(note: Note, progress: ProcessingProgress?) {
         null
     }
 
-    val rows = remember(note.status, turns.size, note.summary, note.suggestions, note.enrichmentError) {
+    val rows = remember(note.status, turns.size, note.summary, note.suggestions, note.enrichmentError, note.recordingContext) {
         buildList {
             add(DetailRow.Header)
             if (note.status != NoteStatus.READY) add(DetailRow.Status)
@@ -228,6 +237,7 @@ private fun NoteContent(note: Note, progress: ProcessingProgress?) {
                 turns.indices.forEach { add(DetailRow.Turn(it)) }
             }
             if (note.transcript != null) add(DetailRow.Suggestions)
+            if (note.recordingContext != null) add(DetailRow.Context)
             add(DetailRow.Details)
         }
     }
@@ -301,6 +311,7 @@ private fun NoteContent(note: Note, progress: ProcessingProgress?) {
                             onRename = { sheets.show { RenameSpeakerSheet(note, speaker ?: Speaker(turn.segment.speakerId, "Speaker ${turn.segment.speakerId + 1}"), sheets) } },
                         )
                     }
+                    DetailRow.Context -> ContextCard(note)
                     DetailRow.Details -> DetailsFooter(note, onDelete = { sheets.show { DeleteSheet(note, sheets) } })
                 }
             }
@@ -552,9 +563,111 @@ private fun StatusCard(note: Note, progress: ProcessingProgress?, onRetry: () ->
     }
 }
 
+/**
+ * Where and when this note was recorded, when the phone captured a context at start. The address is always an
+ * approximation, and an old fix is labelled as old rather than shown as a current position.
+ */
+@Composable
+private fun ContextCard(note: Note) {
+    val ctx = note.recordingContext ?: return
+    val c = NoteBuddyTheme.colors
+    GlassCard(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Place, null, tint = c.accent, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(Space.s))
+            Text("Recorded here", style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
+        }
+        val now = System.currentTimeMillis()
+        val approximate = ctx.approximate
+        ctx.nearbyAddress?.let { address ->
+            Spacer(Modifier.height(Space.xs))
+            Text(
+                if (approximate) "$address (approximate)" else address,
+                style = MaterialTheme.typography.bodyLarge,
+                color = c.textPrimary,
+            )
+        }
+        if (ctx.hasLocation) {
+            val lat = ctx.latitude ?: 0.0
+            val lon = ctx.longitude ?: 0.0
+            val coords = "%.5f, %.5f".format(lat, lon)
+            Spacer(Modifier.height(Space.xxs))
+            Text(coords, style = MaterialTheme.typography.bodySmall.merge(NumericStyle), color = c.textSecondary)
+            ctx.accuracyMeters?.let {
+                Text("Accuracy about ${it.roundToInt()} m", style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
+            }
+            val fixMs = ctx.locationFixUtcMs
+            if (fixMs != null) {
+                Text(
+                    if (ctx.isStale(now)) "Location from ${Format.time(Instant.ofEpochMilli(fixMs))} (may have changed)"
+                    else "Location at ${Format.time(Instant.ofEpochMilli(fixMs))}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (ctx.isStale(now)) c.warning else c.textSecondary,
+                )
+            }
+        } else {
+            Spacer(Modifier.height(Space.xs))
+            Text(
+                "No location was available for this recording.",
+                style = MaterialTheme.typography.bodySmall,
+                color = c.textSecondary,
+            )
+        }
+    }
+}
+
+/**
+ * Optional, foreground-only location opt-in. Shown only while the app lacks a location permission and never
+ * triggers a request on its own: the user taps to grant. No background location is ever requested.
+ */
+@Composable
+private fun LocationPermissionNudge() {
+    val context = LocalContext.current
+    val c = NoteBuddyTheme.colors
+    var granted by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED ||
+                ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED,
+        )
+    }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        granted = result.values.any { it }
+    }
+    if (granted) return
+    GlassCard(Modifier.fillMaxWidth().padding(top = Space.s)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Place, null, tint = c.textSecondary, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(Space.s))
+            Text("Add where new recordings were made", style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
+        }
+        Spacer(Modifier.height(Space.xs))
+        Text(
+            "Allow location while you use the app to tag new recordings with a nearby address. Used only on this phone, only while the app is open; never in the background.",
+            style = MaterialTheme.typography.bodySmall,
+            color = c.textSecondary,
+        )
+        Spacer(Modifier.height(Space.s))
+        SecondaryButton(
+            "Allow location",
+            onClick = {
+                launcher.launch(
+                    arrayOf(
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION,
+                    ),
+                )
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
 @Composable
 private fun DetailsFooter(note: Note, onDelete: () -> Unit) {
     val c = NoteBuddyTheme.colors
+    LocationPermissionNudge()
     Column(Modifier.fillMaxWidth().padding(top = Space.s, start = Space.xxs, end = Space.xxs)) {
         note.transcript?.let { t ->
             Text(

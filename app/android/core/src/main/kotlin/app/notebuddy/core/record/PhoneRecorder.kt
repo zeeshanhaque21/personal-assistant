@@ -13,6 +13,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.util.Log
 import androidx.core.content.ContextCompat
+import app.notebuddy.core.device.RecordingContextProvider
 import app.notebuddy.core.notes.NotesRepositoryImpl
 import app.notebuddy.domain.Note
 import app.notebuddy.domain.NoteOrigin
@@ -75,6 +76,7 @@ internal class PhoneRecorder(
     private val notes: NotesRepositoryImpl,
     private val modelDirs: List<File>,
     private val onRecorded: suspend (Note) -> Unit,
+    private val contextProvider: RecordingContextProvider,
 ) : Recorder {
 
     override val state: StateFlow<RecordingState> = RecorderHub.state
@@ -89,6 +91,8 @@ internal class PhoneRecorder(
         val uid = "rec-" + java.lang.Long.toString(System.currentTimeMillis(), 36)
         val file = notes.audioFile(NoteOrigin.Phone, uid)
         file.parentFile?.mkdirs()
+        // Snapshot time/location at start, not at stop: a fix taken later would misdescribe when this began.
+        val recordingContext = buildRecordingContext()
         val note = Note(
             uid = uid,
             origin = NoteOrigin.Phone,
@@ -100,6 +104,7 @@ internal class PhoneRecorder(
             audioPath = file.absolutePath,
             transcript = null,
             error = null,
+            recordingContext = recordingContext,
         )
         notes.upsert(note)
         RecorderHub.open(RecordingSession(uid, file, modelDirs, notes, onRecorded))
@@ -129,6 +134,16 @@ internal class PhoneRecorder(
         if (RecorderHub.session == null) return@runCatching
         send(RecorderService.ACTION_STOP)
     }
+
+    /**
+     * Best-effort context snapshot for a phone recording. A missing permission or unavailable provider yields a
+     * time-only context, never a fabricated location. Never blocks the start of a recording on a network lookup.
+     */
+    private suspend fun buildRecordingContext(): app.notebuddy.domain.RecordingContext? =
+        runCatching {
+            val json = contextProvider.build()
+            app.notebuddy.core.store.NoteCodec.recordingContextObject(json)
+        }.getOrNull()
 
     private fun send(action: String) {
         val i = Intent(context, RecorderService::class.java).setAction(action)

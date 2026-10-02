@@ -13,8 +13,11 @@
   <!-- Legacy BLE permissions for the API 31 floor. -->
   <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
   <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
-  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="32" />
-  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" android:maxSdkVersion="32" />
+  <!-- Foreground location, used for the optional recording-context fix (phone position at recording start).
+       Requested at runtime, never in the background; no ACCESS_BACKGROUND_LOCATION. The legacy BLE stack also
+       needs these on API <= 32, where BLUETOOTH_SCAN does not exist. -->
+  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
   <uses-permission android:name="android.permission.INTERNET" />
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />

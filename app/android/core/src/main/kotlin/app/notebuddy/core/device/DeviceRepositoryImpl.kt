@@ -64,6 +64,7 @@ internal class DeviceRepositoryImpl(
     private val onNoteTransferred: suspend (note: Note, ackTitle: String?) -> Unit,
     private val deleteAfterTransfer: () -> Boolean,
     private val onBacklogChanged: () -> Unit,
+    private val contextProvider: RecordingContextProvider,
 ) : DeviceRepository {
 
     private val _state = MutableStateFlow(
@@ -499,6 +500,10 @@ internal class DeviceRepositoryImpl(
             .build()
             .also { transferClient = it }
         val http = DeviceHttp(token, httpClient)
+        // Refresh the device's context over the supported Wi-Fi path too, so a session that never saw a BLE
+        // handshake still keeps the device current. Best-effort: a rejected or failed update never fails a transfer.
+        runCatching { withContext(Dispatchers.IO) { http.sendContext(ip, contextProvider.build()) } }
+            .onFailure { Log.d(TAG, "context over Wi-Fi failed", it) }
         runCatching { withContext(Dispatchers.IO) { http.info(ip) } }.onSuccess { i ->
             // Name and firmware change with firmware updates (for example the Note Buddy rename), not only at pairing.
             val prev = _state.value
@@ -591,7 +596,11 @@ internal class DeviceRepositoryImpl(
         }
     }
 
-    /** Sets the device clock (UTC plus a fixed-offset POSIX zone) so new notes get real timestamps and uids. */
+    /**
+     * Sets the device clock (UTC plus a fixed-offset POSIX zone) so new notes get real timestamps and uids,
+     * then sends the phone-supplied recording context (time, timezone, and the latest permitted fix) as a
+     * separate authenticated command. Both are best-effort: a failure here never blocks the link or a transfer.
+     */
     private suspend fun setTime(client: GattClient) {
         val now = System.currentTimeMillis()
         val offsetMin = java.util.TimeZone.getDefault().getOffset(now) / 60_000
@@ -601,6 +610,29 @@ internal class DeviceRepositoryImpl(
             (if (kotlin.math.abs(west) % 60 != 0) ":%02d".format(kotlin.math.abs(west) % 60) else "")
         runCatching { client.command(JSONObject().put("op", "set_time").put("unix", now / 1000).put("tz", tz)) }
             .onFailure { Log.w(TAG, "set_time failed", it) }
+        sendContextOverBle(client, now)
+    }
+
+    /**
+     * Sends the bounded context update over BLE on the handshake path. The payload is the wire object the
+     * firmware validates; it is kept within the BLE command MTU, so the nearby address is left to the Wi-Fi
+     * path (which has a 480-byte body). A version-mismatched or older device simply answers "unknown_op",
+     * which is swallowed.
+     */
+    private suspend fun sendContextOverBle(client: GattClient, nowMs: Long) {
+        val ctx = runCatching { contextProvider.build(nowMs) }.getOrNull() ?: return
+        // Keep under the 240-byte BLE payload; the time+fix object is well inside it, the address is not.
+        val compact = JSONObject().apply {
+            for (k in ctx.keys()) if (k != "nearbyAddress" && k != "geocodingProvider" && k != "geocodedAtUtcMs") {
+                put(k, ctx.get(k))
+            }
+        }
+        if (compact.toString().toByteArray(Charsets.UTF_8).size > BLE_CONTEXT_MAX_BYTES) return
+        runCatching { client.command(JSONObject(compact.toString()).put("op", "context")) }
+            .onSuccess { resp ->
+                if (!resp.optBoolean("ok", true)) Log.d(TAG, "device did not accept context: ${resp.optString("err")}")
+            }
+            .onFailure { Log.d(TAG, "context over BLE failed", it) }
     }
 
     private suspend fun refreshState() {
@@ -726,6 +758,9 @@ internal class DeviceRepositoryImpl(
         private const val WIFI_TIMEOUT_MS = 30_000L
         private const val AUTO_RETRY_MS = 60_000L
         private const val BOND_START_GRACE_MS = 5_000L
+
+        /** BLE command payload limit is 240 bytes (docs/PHONE_LINK_PROTOCOL.md); stay under it. */
+        private const val BLE_CONTEXT_MAX_BYTES = 240
 
         /** Android 17 local network protection: without it, connects to the device's LAN IP silently time out. */
         const val PERMISSION_LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"

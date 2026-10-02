@@ -32,6 +32,12 @@ suspend fun writeTextAtomic(file: File, text: String) = withContext(Dispatchers.
 fun JSONObject.optStringOrNull(key: String): String? =
     if (isNull(key)) null else optString(key).takeIf { it.isNotEmpty() }
 
+/** Numeric presence-aware reads: a JSON null or a missing key yields null, never 0. */
+fun JSONObject.optLongOrNull(key: String): Long? = if (isNull(key)) null else optLong(key)
+fun JSONObject.optIntOrNull(key: String): Int? = if (isNull(key)) null else optInt(key)
+fun JSONObject.optDoubleOrNull(key: String): Double? =
+    if (isNull(key)) null else optDouble(key).takeIf { it.isFinite() }
+
 fun JSONArray.toStringList(): List<String> = List(length()) { optString(it) }
 
 fun Iterable<String>.toJsonArray(): JSONArray {
