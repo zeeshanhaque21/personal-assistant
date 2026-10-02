@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.RateReview
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -50,19 +51,31 @@ enum class DisplayStatus(val label: String, val inProgress: Boolean) {
     SUGGESTING("Summarizing", true),
     READY("Ready", false),
     FAILED("Failed", false),
+    NEEDS_REVIEW("Needs review", false),
 }
 
-fun Note.displayStatus(): DisplayStatus = when (status) {
-    NoteStatus.ON_DEVICE -> DisplayStatus.ON_DEVICE
-    NoteStatus.TRANSFERRING -> DisplayStatus.TRANSFERRING
-    NoteStatus.RECORDING -> DisplayStatus.RECORDING
-    NoteStatus.QUEUED -> DisplayStatus.QUEUED
-    NoteStatus.TRANSCRIBING -> DisplayStatus.TRANSCRIBING
-    NoteStatus.DIARIZING -> DisplayStatus.LABELING
-    NoteStatus.SUGGESTING -> DisplayStatus.SUGGESTING
-    NoteStatus.READY -> DisplayStatus.READY
-    NoteStatus.FAILED -> DisplayStatus.FAILED
+fun Note.displayStatus(): DisplayStatus = when {
+    // A corrected transcript the user never approved is the one state that asks for action; it outranks
+    // "Ready" but never hides a failure or an in-progress stage.
+    status == NoteStatus.READY && needsReview() -> DisplayStatus.NEEDS_REVIEW
+    else -> when (status) {
+        NoteStatus.ON_DEVICE -> DisplayStatus.ON_DEVICE
+        NoteStatus.TRANSFERRING -> DisplayStatus.TRANSFERRING
+        NoteStatus.RECORDING -> DisplayStatus.RECORDING
+        NoteStatus.QUEUED -> DisplayStatus.QUEUED
+        NoteStatus.TRANSCRIBING -> DisplayStatus.TRANSCRIBING
+        NoteStatus.DIARIZING -> DisplayStatus.LABELING
+        NoteStatus.SUGGESTING -> DisplayStatus.SUGGESTING
+        NoteStatus.READY -> DisplayStatus.READY
+        NoteStatus.FAILED -> DisplayStatus.FAILED
+    }
 }
+
+/**
+ * Whether a note still needs the user's review: a corrected transcript exists and was never explicitly
+ * approved. Opening the note does not change this, and neither does generating corrections.
+ */
+fun Note.needsReview(): Boolean = transcript?.review?.let { it.corrections.isNotEmpty() && !it.approved } ?: false
 
 fun DisplayStatus.color(c: NoteBuddyColors): Color = when (this) {
     DisplayStatus.ON_DEVICE, DisplayStatus.QUEUED -> c.neutralChip
@@ -71,6 +84,7 @@ fun DisplayStatus.color(c: NoteBuddyColors): Color = when (this) {
     DisplayStatus.TRANSCRIBING, DisplayStatus.LABELING, DisplayStatus.SUGGESTING -> c.accent
     DisplayStatus.READY -> c.success
     DisplayStatus.FAILED -> c.danger
+    DisplayStatus.NEEDS_REVIEW -> c.warning
 }
 
 fun ProcessingStage.label(): String = when (this) {
@@ -98,6 +112,7 @@ fun StatusChip(status: DisplayStatus, modifier: Modifier = Modifier) {
     ) {
         when (status) {
             DisplayStatus.FAILED -> Icon(Icons.Rounded.ErrorOutline, null, tint = color, modifier = Modifier.size(14.dp))
+            DisplayStatus.NEEDS_REVIEW -> Icon(Icons.Rounded.RateReview, null, tint = color, modifier = Modifier.size(14.dp))
             else -> StatusDot(color, pulsing = status.inProgress)
         }
         Text(status.label, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1)

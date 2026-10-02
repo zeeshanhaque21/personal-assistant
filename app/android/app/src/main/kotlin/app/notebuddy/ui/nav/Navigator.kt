@@ -19,6 +19,7 @@ sealed interface Route {
     data object Device : Route { override val key = "device" }
     data object Settings : Route { override val key = "settings" }
     data object About : Route { override val key = "about" }
+    data object LearnedCorrections : Route { override val key = "learned-corrections" }
     data object Pair : Route { override val key = "pair" }
     data class Note(val uid: String) : Route { override val key = "note:$uid" }
 
@@ -31,6 +32,7 @@ sealed interface Route {
             key == "device" -> Device
             key == "settings" -> Settings
             key == "about" -> About
+            key == "learned-corrections" -> LearnedCorrections
             key == "pair" -> Pair
             key.startsWith("note:") -> Note(key.removePrefix("note:"))
             else -> null

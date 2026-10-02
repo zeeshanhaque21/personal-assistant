@@ -59,14 +59,17 @@ import app.notebuddy.ui.theme.NoteBuddyTheme
 import app.notebuddy.ui.theme.Space
 import kotlinx.coroutines.launch
 
-/** The one-line summary above the transcript (plan Q25). */
+/** The one-line summary above the transcript (plan Q25). A stale summary is one the approved wording outran. */
 @Composable
 fun SummaryCard(note: Note) {
     val summary = note.summary ?: return
     val c = NoteBuddyTheme.colors
     GlassCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(Space.m)) {
-            SectionLabel("Summary")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SectionLabel("Summary", Modifier.weight(1f))
+                if (note.summaryStale) StaleBadge()
+            }
             Spacer(Modifier.height(Space.xxs))
             Text(summary, style = MaterialTheme.typography.bodyLarge, color = c.textPrimary)
         }
@@ -104,6 +107,7 @@ fun SuggestionSection(note: Note, onChanged: () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SectionLabel("Suggested actions", Modifier.weight(1f))
+            if (note.actionsStale) StaleBadge()
             QuietButton(
                 text = "Re-suggest",
                 enabled = !busy,

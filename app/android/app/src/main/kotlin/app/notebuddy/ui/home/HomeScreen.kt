@@ -181,12 +181,14 @@ private enum class StatusFilter(val label: String) {
     PROCESSING("In progress"),
     READY("Ready"),
     FAILED("Failed"),
+    NEEDS_REVIEW("Needs review"),
     ON_DEVICE("On device");
 
     fun matches(note: Note): Boolean = when (this) {
         PROCESSING -> note.status in setOf(NoteStatus.RECORDING, NoteStatus.TRANSFERRING, NoteStatus.QUEUED, NoteStatus.TRANSCRIBING, NoteStatus.DIARIZING, NoteStatus.SUGGESTING)
         READY -> note.displayStatus() == DisplayStatus.READY
         FAILED -> note.status == NoteStatus.FAILED
+        NEEDS_REVIEW -> note.displayStatus() == DisplayStatus.NEEDS_REVIEW
         ON_DEVICE -> note.status == NoteStatus.ON_DEVICE
     }
 }
@@ -637,15 +639,16 @@ private fun LocalNetworkBanner(onAllow: () -> Unit, modifier: Modifier = Modifie
     }
 }
 
-private fun Note.cardBody(): String? = when (status) {
-    NoteStatus.ON_DEVICE -> "Still on your Note Buddy. It moves here on the next sync."
-    NoteStatus.TRANSFERRING -> "Arriving over Wi-Fi..."
-    NoteStatus.RECORDING -> "Recording on this phone..."
-    NoteStatus.QUEUED -> "Waiting its turn to be transcribed."
-    NoteStatus.TRANSCRIBING, NoteStatus.DIARIZING -> snippet() ?: "Transcribing on this phone..."
-    NoteStatus.SUGGESTING -> snippet() ?: "Summarizing and suggesting actions..."
-    NoteStatus.FAILED -> error ?: "Processing failed. Open to retry."
-    NoteStatus.READY -> snippet()
+private fun Note.cardBody(): String? = when (displayStatus()) {
+    DisplayStatus.NEEDS_REVIEW -> "Review the corrected transcript before it is treated as final."
+    DisplayStatus.ON_DEVICE -> "Still on your Note Buddy. It moves here on the next sync."
+    DisplayStatus.TRANSFERRING -> "Arriving over Wi-Fi..."
+    DisplayStatus.RECORDING -> "Recording on this phone..."
+    DisplayStatus.QUEUED -> "Waiting its turn to be transcribed."
+    DisplayStatus.TRANSCRIBING, DisplayStatus.LABELING -> snippet() ?: "Transcribing on this phone..."
+    DisplayStatus.SUGGESTING -> snippet() ?: "Summarizing and suggesting actions..."
+    DisplayStatus.FAILED -> error ?: "Processing failed. Open to retry."
+    DisplayStatus.READY -> snippet()
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -699,7 +702,7 @@ private fun NoteCard(note: Note, progress: ProcessingProgress?, onClick: () -> U
             Text(
                 body,
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (note.status == NoteStatus.FAILED) c.danger else c.textSecondary,
+                color = if (note.displayStatus() == DisplayStatus.FAILED) c.danger else c.textSecondary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
