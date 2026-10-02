@@ -17,13 +17,13 @@ Every spawn carries explicit context-mode, codebase-memory-mcp, rtk, caveman ult
 | --- | --- | --- | --- |
 | Review and learning | `feat/note-review-learning` | Correction-memory fix loop active | Required review, inline correction decisions, raw preservation, local correction memory and its UI |
 | Combined sharing | `feat/note-share-audio-transcript` | Software gates passed; edge-case hardening active | Audio plus complete transcript/metadata, safe URI grants, unreviewed warning and explicit ZIP fallback |
-| Recording context | `feat/note-recording-context` | Builder complete; independent critique running | Firmware/phone recording-start time/location snapshots, transfer metadata and native reverse geocoding |
+| Recording context | `feat/note-recording-context` | Delivery, freshness and clock-trust fix loop active | Firmware/phone recording-start time/location snapshots, transfer metadata and native reverse geocoding |
 | Global speakers | `feat/note-speaker-library-ui` | Corrected candidate under fresh critique | Local enrollment, provisional identity matching, unknown-speaker prompts, forget/deletion lifecycle |
 | Independent gates | `docs/notebuddy-gauntlet-gates` | Initial critique complete | Concrete pass/fail acceptance matrix and immutable-scaffold critique |
 | Sharing candidate critique | `docs/share-candidate-gauntlet` | Initial candidate rejected; findings routed | Independently inspect actual exports, grants, lifecycle and review warnings against track B |
 | Speaker candidate critique | `docs/speaker-candidate-gauntlet` | Candidate rejected; findings routed | Independently verify enrollment, identity lifecycle, privacy and unknown fallback against track D |
 | Sharing corrected-candidate critique | `docs/share-candidate-gauntlet-v2` | Software PASS; remaining findings routed | Retest corrected candidate and real share wiring without relying on builder reports |
-| Recording-context candidate critique | `docs/context-candidate-gauntlet` | Fresh critic launched | Independently test snapshot timing, protocol agreement, freshness and durable transfer metadata |
+| Recording-context candidate critique | `docs/context-candidate-gauntlet` | Candidate rejected; findings routed | Independently test snapshot timing, protocol agreement, freshness and durable transfer metadata |
 | Speaker corrected-candidate critique | `docs/speaker-candidate-gauntlet-v2` | Fresh critic launched | Retest consent, privacy, content identity and enrollment after note reload |
 | Review/learning candidate critique | `docs/review-learning-candidate-gauntlet` | Candidate rejected; findings routed | Independently verify approval gates, persistence, learning eligibility, metadata refresh and concurrent-edit safety |
 
@@ -85,7 +85,11 @@ Helper code, synthetic embeddings and constructed share intents do not establish
 Draft worker PR #20 contains candidate `a4eaabc`, firmware `40ca704` and Android `32b475e`.
 The builder reports a passing firmware compile and host test, 152 Android unit tests with zero failures, a live debug build and two passing CI jobs.
 The candidate adds BLE/HTTP context exchange, recording-start snapshots, preserved metadata keys, Android context persistence and best-effort native geocoding.
-A fresh critic is verifying the actual firmware-to-Android roundtrip, reboot freshness, capture ownership, permission handling and persistence before acknowledgment.
+The [independent context review](CONTEXT_CANDIDATE_REVIEW.md) rejected the candidate despite passing host and Android tests.
+Fresh-location and reverse-geocoding helpers have no production callers, typical context payloads exceed the BLE cap and are silently skipped, malformed metadata can become false zero-valued fixes, and cold boot can expose an untrusted timestamp as precise.
+The original builder is fixing actual orchestration, bounded transport delivery, strict parsing and recording-start clock trust with representative roundtrip regressions.
+The critic also flagged snapshot-time drift and inconsistent transport bounds; these are included in the fix request.
+The critic did not verify a production firmware compile, so that gate requires fresh recorded evidence alongside the corrected candidate.
 Context export and action-date grounding remain integration dependencies; hardware behavior, location accuracy and standby/capture regressions remain unverified.
 
 ## Integration policy
