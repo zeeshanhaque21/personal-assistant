@@ -17,6 +17,11 @@ Unknown, ambiguous and low-quality voices prompt the user to choose an existing 
 User confirmation, not transcript-name guesses, supplies enrollment labels.
 Naming one speaker must not conflate all other local speaker IDs or silently merge two people.
 
+The app also needs a combined sharing action for WhatsApp and other receiving apps.
+It must share both playable audio and the full readable transcript, using Android's share sheet and temporary FileProvider read grants.
+Validate WhatsApp's actual mixed-attachment behavior and provide an explicit compatibility option if necessary rather than silently omitting either file.
+The complete plan is in `docs/NOTE_CONTEXT_AND_SPEAKERS_FULL_PLAN.md`.
+
 ## Acceptance gates
 
 1. One real recording completes ASR, diarization, enrichment and speaker matching on the Pixel.
