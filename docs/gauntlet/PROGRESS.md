@@ -19,7 +19,17 @@ Every spawn carries explicit context-mode, codebase-memory-mcp, rtk, caveman ult
 | Combined sharing | `feat/note-share-audio-transcript` | Builder launched | Audio plus complete transcript/metadata, safe URI grants, unreviewed warning and explicit ZIP fallback |
 | Recording context | `feat/note-recording-context` | Builder launched | Firmware/phone recording-start time/location snapshots, transfer metadata and native reverse geocoding |
 | Global speakers | `feat/note-speaker-library-ui` | Builder launched | Local enrollment, provisional identity matching, unknown-speaker prompts, forget/deletion lifecycle |
-| Independent gates | `docs/notebuddy-gauntlet-gates` | Critic launched | Concrete pass/fail acceptance matrix and immutable-scaffold critique |
+| Independent gates | `docs/notebuddy-gauntlet-gates` | Initial critique complete | Concrete pass/fail acceptance matrix and immutable-scaffold critique |
+
+## Initial critic result
+
+[Acceptance gates](ACCEPTANCE_GATES.md) and [scaffold critique](SCAFFOLD_CRITIQUE.md) are integrated from the independent critic's commit `24cfb45`.
+The representative `NoteCodecTest` run on scaffold `c2bf524` stopped at Kotlin compilation with two demonstrated errors.
+The review/learning builder owns the import/name-shadowing fix in `NoteBuddyCore.kt` and the cross-module nullable-review fix in `CorrectionMemory.kt`.
+Each isolated builder may apply the same narrow fixes if they block validation; the lead will deduplicate them during integration.
+The critic also confirmed missing review call sites/UI and missing speaker deletion/forget lifecycle; these findings were routed to the responsible builders.
+The integrated build gate remains failed/pending until a new representative run passes.
+Helper code, synthetic embeddings and constructed share intents do not establish the required end-to-end behavior.
 
 ## Integration policy
 
