@@ -16,7 +16,7 @@ Every spawn carries explicit context-mode, codebase-memory-mcp, rtk, caveman ult
 | Track | Branch | State | Owned outcome |
 | --- | --- | --- | --- |
 | Review and learning | `feat/note-review-learning` | Correction-memory fix loop active | Required review, inline correction decisions, raw preservation, local correction memory and its UI |
-| Combined sharing | `feat/note-share-audio-transcript` | Software gates passed; edge-case hardening active | Audio plus complete transcript/metadata, safe URI grants, unreviewed warning and explicit ZIP fallback |
+| Combined sharing | `feat/note-share-audio-transcript` | Hardening complete; focused independent retest running | Audio plus complete transcript/metadata, safe URI grants, unreviewed warning and explicit ZIP fallback |
 | Recording context | `feat/note-recording-context` | Delivery, freshness and clock-trust fix loop active | Firmware/phone recording-start time/location snapshots, transfer metadata and native reverse geocoding |
 | Global speakers | `feat/note-speaker-library-ui` | Corrected candidate under fresh critique | Local enrollment, provisional identity matching, unknown-speaker prompts, forget/deletion lifecycle |
 | Independent gates | `docs/notebuddy-gauntlet-gates` | Initial critique complete | Concrete pass/fail acceptance matrix and immutable-scaffold critique |
@@ -25,6 +25,7 @@ Every spawn carries explicit context-mode, codebase-memory-mcp, rtk, caveman ult
 | Sharing corrected-candidate critique | `docs/share-candidate-gauntlet-v2` | Software PASS; remaining findings routed | Retest corrected candidate and real share wiring without relying on builder reports |
 | Recording-context candidate critique | `docs/context-candidate-gauntlet` | Candidate rejected; findings routed | Independently test snapshot timing, protocol agreement, freshness and durable transfer metadata |
 | Speaker corrected-candidate critique | `docs/speaker-candidate-gauntlet-v2` | Fresh critic launched | Retest consent, privacy, content identity and enrollment after note reload |
+| Sharing hardening critique | `docs/share-candidate-gauntlet-v3` | Fresh focused critic launched | Verify file-validation races, nonempty plans and actual shipped confirmation seam |
 | Review/learning candidate critique | `docs/review-learning-candidate-gauntlet` | Candidate rejected; findings routed | Independently verify approval gates, persistence, learning eligibility, metadata refresh and concurrent-edit safety |
 
 ## Review and learning candidate
@@ -52,6 +53,9 @@ Its independent harness reported 53 passing probes and one deliberately over-str
 The critic also ran 178 core tests and 19 app tests with zero failures, two optional core skips and a successful live build.
 Remaining findings concern path-only audio eligibility, empty audio-only plans after a disappearing file and tests exercising an unused stateful helper rather than the actual Compose flow.
 The builder is fixing these narrowly and correcting the handoff claims before integration.
+Hardening candidate `90c6a38`, code `4ff4695`, now validates finalized audio off the UI thread and again during staging, fails audio-only plans with missing attachments and removes the unused stateful helper.
+The shipped confirmation seam is now shared with the tests, with obsolete pending confirmations reset on note/review changes.
+The builder reports 207 tests, zero failures and two optional skips plus a live build; a fresh critic is independently retesting the changed paths before integration.
 Recording-location export still depends on integrating the context worker's schema into the ShareContext seam.
 Actual WhatsApp receiving behavior, device artifacts and screenshots remain pending.
 
