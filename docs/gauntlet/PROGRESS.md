@@ -15,7 +15,7 @@ Every spawn carries explicit context-mode, codebase-memory-mcp, rtk, caveman ult
 
 | Track | Branch | State | Owned outcome |
 | --- | --- | --- | --- |
-| Review and learning | `feat/note-review-learning` | Correction-memory fix loop active | Required review, inline correction decisions, raw preservation, local correction memory and its UI |
+| Review and learning | `feat/note-review-learning` | Corrected memory candidate under fresh critique | Required review, inline correction decisions, raw preservation, local correction memory and its UI |
 | Combined sharing | `feat/note-share-audio-transcript` | Hardening complete; focused independent retest running | Audio plus complete transcript/metadata, safe URI grants, unreviewed warning and explicit ZIP fallback |
 | Recording context | `feat/note-recording-context` | Delivery, freshness and clock-trust fix loop active | Firmware/phone recording-start time/location snapshots, transfer metadata and native reverse geocoding |
 | Global speakers | `feat/note-speaker-library-ui` | Corrected candidate under fresh critique | Local enrollment, provisional identity matching, unknown-speaker prompts, forget/deletion lifecycle |
@@ -26,6 +26,7 @@ Every spawn carries explicit context-mode, codebase-memory-mcp, rtk, caveman ult
 | Recording-context candidate critique | `docs/context-candidate-gauntlet` | Candidate rejected; findings routed | Independently test snapshot timing, protocol agreement, freshness and durable transfer metadata |
 | Speaker corrected-candidate critique | `docs/speaker-candidate-gauntlet-v2` | Fresh critic launched | Retest consent, privacy, content identity and enrollment after note reload |
 | Sharing hardening critique | `docs/share-candidate-gauntlet-v3` | Fresh focused critic launched | Verify file-validation races, nonempty plans and actual shipped confirmation seam |
+| Review/learning corrected-candidate critique | `docs/review-learning-gauntlet-v2` | Fresh focused critic launched | Verify malformed-anchor isolation, persisted evidence and damaged-row tolerance |
 | Review/learning candidate critique | `docs/review-learning-candidate-gauntlet` | Candidate rejected; findings routed | Independently verify approval gates, persistence, learning eligibility, metadata refresh and concurrent-edit safety |
 
 ## Review and learning candidate
@@ -36,6 +37,9 @@ Its representative fake flow covers review, approval, learning and a later note'
 The [independent review](REVIEW_LEARNING_CANDIDATE_REVIEW.md) confirmed the main review, approval, learning eligibility, race and durability flows using 71 cases across five compiled-class harnesses.
 It rejected the candidate for two correction-memory defects: invalid offsets mutate cached vocabulary before throwing, and malformed stored rows can disable entries and hints.
 The original builder is adding pre-mutation range validation and per-row parsing isolation with cold-reload regression evidence.
+Corrected candidate `d1c8b8b`, fix `75fc222`, validates anchors before mutation, filters invalid persisted corrections and isolates damaged memory rows across read/edit/delete paths.
+The builder reports 173 core tests and 12 app tests with zero failures plus a live build.
+A fresh critic is independently testing malformed anchors, mixed valid evidence, real repository approval and cold reload before integration.
 Actual Pixel rendering, badge/notification persistence and Finish-review behavior remain pending.
 
 ## Sharing candidate
