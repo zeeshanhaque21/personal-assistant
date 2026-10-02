@@ -34,11 +34,25 @@ lead's gate.
 ## Proof
 
 `JAVA_HOME=...zulu-17... ANDROID_HOME=... ./gradlew :core:testDebugUnitTest :app:assembleLiveDebug --console=plain --max-workers=1` - BUILD SUCCESSFUL.
+Full unit suite (core + app live): 197 tests, 0 failures, 0 errors.
 
-- `NoteShareExportTest` 15 tests, `NoteSharePlanTest` 9, `ShareExportSmokeTest` 4 - all pass.
+- `NoteShareExportTest` 21, `NoteSharePlanTest` 13, `ShareExportSmokeTest` 4, `ShareSheetStateTest` 9,
+  `ShareCandidateSmokeTest` 3 - all pass.
 - Smoke: fixture WAV + Unicode transcript; byte-identical audio (SHA-256 + array equality);
   full CJK/emoji/accents round-trip; ZIP exactly two entries with identical bytes; no
   voiceprint/personId/embedding-model string in any reader-facing artifact.
+
+## Gauntlet fix loop (critic `SHARING_CANDIDATE_REVIEW.md` @ 3a83916, fixed at 35e8ac8)
+
+- B7: `hasCompleteTranscript` is now status-aware (READY/SUGGESTING only); a `NoteStatus`-iterating test
+  pins the verdict for every enum value. Partial ASR on TRANSCRIBING/DIARIZING/QUEUED/FAILED is not complete.
+- B6: appendix lists only ACCEPTED/MANUAL/BULK_ACCEPTED as applied; PENDING is a separate "not applied"
+  section; REJECTED hidden.
+- B4: pure `ShareSheetState` keeps the exact requested mode through the unreviewed confirmation (ZIP stays
+  ZIP) and drops stale confirmations; 9 unit tests.
+- B7 entry gap: share is reachable when stable audio exists, so explicit audio-only works while the
+  transcript is pending; Markdown-only export stays transcript-gated.
+- B1-DEP: `ShareContext` is a documented unwired seam; callers pass null; no fabricated coordinates.
 
 ## Baseline compile fixes (narrow, record for lead dedup)
 
