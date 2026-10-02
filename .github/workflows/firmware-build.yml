@@ -61,6 +61,11 @@ jobs:
           c++ -std=c++11 -Wall -Wextra -Werror tools/sync_policy_test.cpp -o sync-policy-test
           ./sync-policy-test
 
+      - name: Check recording context policy
+        run: |
+          c++ -std=c++11 -Wall -Wextra -Werror tools/recording_context_test.cpp -o recording-context-test
+          ./recording-context-test
+
       # ── 5. Create secrets.h stub ─────────────────────────────────────────
       - name: Create secrets.h stub
         run: |

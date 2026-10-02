@@ -21,6 +21,12 @@ void   replaceTagOnNotes(const char* oldTag, const char* newTag);
 String noteMetaPath(int num);
 String readNoteMetaValue(int num, const char* key);
 void   writeNoteMeta(int num, const char* tag);
+// Whole .meta body, so a rewrite can preserve keys it does not itself own
+// (recording-context lines written at record start).
+String readNoteMetaRaw(int num);
+// Append raw serialized context lines to a note's .meta, creating it if needed
+// and preserving every existing line.  An empty block is a no-op.
+void   appendNoteMetaBlock(int num, const char* block);
 bool   noteObsidianPushed(int num);
 void   markNoteObsidianPushed(int num, bool pushed);
 
