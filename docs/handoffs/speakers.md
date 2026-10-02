@@ -3,89 +3,101 @@
 Worker branch: `feat/note-speaker-library-ui`
 Worker PR: #18 (draft), base `feat/note-context-speaker-library` (integration PR #15)
 Base commit this work builds on: `c2bf524` (reviewed scaffold, PR #16)
-Worker commit: `3e18a06`
+First candidate: `3e18a06` / handoff `38025ce` (critic review `8b3551e:docs/gauntlet/SPEAKER_CANDIDATE_REVIEW.md`)
+Corrected candidate (this doc): `1769200`
 Issue: #14
 
-## Scope landed
-- `ui/settings/SpeakerLibraryScreen.kt` - manage remembered people: forget voices (keeps
-  the name, stops matching), forget person (name + every example), clear the whole library.
-- `ui/note/IdentifySpeakerSheet.kt` + `NoteDetailScreen.kt` `IdentityCard` - per-note naming,
-  explicit "remember this voice", plays the short isolated excerpt; per-note label still works
-  when the voice model is absent (clear "no recognized voice" message).
-- `core/actions/SpeakerNotifier.kt` - one actionable notification per note (same id, replaces),
-  not an endless stack; wired from `NoteBuddyCore.onSuggestions`.
-- `ui/home/HomeScreen.kt` - pending-voices banner opening the first affected note.
-- `ui/nav/Navigator.kt` + `NoteBuddyRoot.kt` + `SettingsScreen.kt` - `Route.SpeakerLibrary`
-  registered with a back stack to Settings, entry row under a new "Voices" section.
-- `res/xml/data_extraction_rules.xml` + `res/xml/backup_rules.xml` + manifest attrs -
-  cloud-backup excludes voiceprints, correction memory, credentials and the notes dir.
+## Status
+Critic proved Track D FAIL (D1, D2, D8) against `38025ce` with runtime repros F1-F6.
+This candidate fixes F1, F2, F3, F4, F6 and adds regression tests against the **actual
+repository wiring**. D9 (threshold calibration) and all physical/UI gates remain PENDING.
 
-## Identity rules and where they live
-- `core/speaker/SpeakerLibrary.kt` - confirmed examples keyed by `(source, model)`; one
-  recording = one example per person; `MATCH_THRESHOLD`/`MATCH_MARGIN` gates plus a minimum of
-  two independent sources before any suggestion; strict model-id + dimension isolation; results
-  stay provisional `MATCHED`; corruption is quarantined (`*.corrupt-<ts>`), never deleted;
-  `removeSource` / `forgetPerson` / `forgetVoices` / `clear`.
-- `core/speaker/SpeakerVoices.kt` - injectable `Extractor`; rejects silent/short/overlapping
-  turns; bounded isolated samples; size + SHA256 model check; finite, normalized embeddings;
-  failure degrades to `UNAVAILABLE`.
-- `core/notes/NotesRepositoryImpl.kt` - `sourceKey(note)`, delete prunes that recording's
-  examples, forget person unlinks notes (clears personId/identity, keeps labels).
-- `core/queue/ProcessingQueueImpl.kt` - identity runs independently of the transcript LLM and a
-  fresh provisional match never overwrites a user-confirmed name.
+## Fixes in this candidate
 
-## Base compile fixes applied (record SHAs for lead dedup)
-The review/learning worker was assigned the two base compile blockers; they blocked this
-isolated build, so the same minimal fixes were applied here. Recorded for deduplication:
-- `core/NoteBuddyCore.kt` - `app.notebuddy...SpeakerLibrary` shadowed by the `Context app`
-  parameter; replaced with an import + `SpeakerLibrary(...)` (also added the `SpeakerNotifier`
-  import). Touches also the C1 site named in the critique.
-- `core/llm/CorrectionMemory.kt` - `review` is a cross-module property that cannot be smart
-  cast; hoisted to a local `val review = transcript.review ?: return@withLock`.
-These are the only two files outside the speaker feature touched for compilation; no review
-semantics were altered.
+### F1 - rename must never enroll (HIGH)
+- `NotesRepositoryImpl.renameSpeaker` / `identifySpeaker` are now **label-only**: they set the label
+  and person link and never call the library. `identifySpeaker` keeps an existing `CONFIRMED`
+  remembered voice only when the same person is retained; otherwise it downgrades to `LABELED`.
+- New `NotesRepositoryImpl.rememberSpeakerVoice(uid, speakerId, personId, name)` is the **only**
+  enrollment path.
+- `IdentifySpeakerSheet` routes "Save" to `rememberSpeakerVoice` **only** when the Remember toggle
+  is ON; otherwise `identifySpeaker`. The toggle now **defaults OFF** (consent is never inferred
+  from a status flag).
+- `Services.kt` declares `rememberSpeakerVoice`; demo services mirror it.
+
+### F2 - voiceprints must not leave in note JSON (MEDIUM)
+- `NoteCodec.transcriptJson` no longer writes `voiceEmbedding` (decode still reads legacy records
+  for backward compatibility).
+- `data_extraction_rules.xml` `<device-transfer>` now excludes `notes/`, matching cloud-backup.
+- `SpeakerPrivacyTest` asserts the **real persisted `note.json` bytes** and the **effective
+  extraction policy XML** (both `<cloud-backup>` and `<device-transfer>` exclude the biometric
+  stores + `notes/`), replacing the vacuous Markdown-only assertion. The Markdown allowlist test is
+  kept as a secondary check.
+
+### F3 - independence is recording content, not uid (MEDIUM)
+- `SpeakerLibrary.Example` carries `contentHash`; `enroll` dedups by content hash. `match` requires
+  ≥2 **distinct content hashes** for the person.
+- `NotesRepositoryImpl.noteContentHash` streams `sha256Hex(audioFile)` off the main thread; a
+  missing/empty audio file yields null and enrollment degrades to label-only (never uid evidence).
+- Backward compat: legacy records with no `contentHash` fall back to their `source` string.
+- Produced as a side effect: `removeSource` still matches by source for note deletion.
+
+### F4 - no invented remembered voice (MEDIUM)
+- `SpeakerLibrary.enroll` returns `EnrollResult(speaker, remembered)`. With no usable embedding or
+  no content hash it writes no example, creates no person, and returns `LABELED`, never `CONFIRMED`.
+- New `SpeakerIdentity.LABELED`; `identityNote`, the note pill and `hasRememberedVoice` report it
+  honestly ("named on this note only"). The queue preserves `LABELED` across re-suggest/unavailable.
+
+### F6 - forget revokes the claim (LOW)
+- `NotesRepositoryImpl.forgetPersonVoices` relabels affected notes to `LABELED` (name kept,
+  remembered-voice claim revoked). `forgetPerson`/`clearSpeakerLibrary` keep unlinking to `UNKNOWN`.
+- Demo services mirror the relabel.
+
+## Preserved from the proven candidate
+- Unknown fallback, runner-up margin, model/dimension isolation, corruption quarantine, notification
+  permission safety (`SpeakerNotifier` early-returns without `POST_NOTIFICATIONS`).
 
 ## Verification (no adb, no device, no phone inference)
-Command:
+Exact recipe (from `app/android`):
 ```
 JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home \
 ANDROID_HOME=$HOME/Library/Android/sdk \
 ./gradlew :core:testDebugUnitTest :app:assembleLiveDebug \
   --rerun-tasks --console=plain --max-workers=1
 ```
-Result: **BUILD SUCCESSFUL**.
-- `:core` suite: **156 tests, 0 failures, 0 errors, 2 skipped** (26 suites).
-- New tests (18, all passing):
-  - `core/src/test/.../speaker/SpeakerLibraryTest.kt` (11): same-recording confirm is one
-    example; two independent sources required and match is provisional; duplicate names get
-    distinct ids; ambiguous match stays unknown; model/dimension mismatch never matches; delete
-    drops one recording's examples but keeps the person; forget voices keeps the name; corrupt
-    file quarantined not wiped; reload survives; empty name rejected.
-  - `core/src/test/.../speaker/SpeakerVoicesTest.kt` (5): short/overlapping and silent audio
-    never embed; non-finite discarded; unavailable model degrades without guessing; normalize
-    rejects degenerate input.
-  - `core/src/test/.../store/SpeakerPrivacyTest.kt` (2): markdown export never contains the
-    embedding, model id or person id; the library file only holds confirmed examples.
+Result at `1769200`: **BUILD SUCCESSFUL**.
+- `:core` suite: **170 tests, 0 failures, 0 errors, 2 skipped** (28 suites).
+- Speaker tests (30, all passing):
+  - `core/src/test/.../speaker/SpeakerLibraryTest.kt` (12): duplicate content not independent;
+    distinct content independent and provisional; per-recording one source each; ambiguous margin;
+    model/dimension mismatch; **no-embedding -> LABELED, no person**; delete/forget/reload;
+    corrupt quarantine; duplicate names distinct ids.
+  - `core/src/test/.../speaker/SpeakerVoicesTest.kt` (5): short/overlap/silence/unavailable/non-finite.
+  - `core/src/test/.../store/SpeakerPrivacyTest.kt` (4): **real note JSON has no embedding**,
+    markdown allowlist, **extraction-policy XML excludes notes on both paths**, library local-only.
+  - `core/src/test/.../notes/SpeakerRepositoryTest.kt` (9): **actual `NotesRepositoryImpl` + `NoteStore`
+    + `SpeakerLibrary`** wiring - F1 rename-off, F3 duplicate-content vs distinct-content, F4
+    no-embedding, F6 forget/clear, delete keeps person, retry-without-consent.
 
-## Reproduce the speaker tests only
+Run just the new suite:
 ```
 JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home \
 ANDROID_HOME=$HOME/Library/Android/sdk \
-./gradlew :core:testDebugUnitTest --tests 'app.notebuddy.core.speaker.*' \
+./gradlew :core:testDebugUnitTest \
+  --tests 'app.notebuddy.core.notes.SpeakerRepositoryTest' \
   --console=plain --max-workers=1
 ```
 
-## Production-interface change
-`SpeakerVoices.extract(audio, model, transcript)` gained an optional trailing
-`modelIsReady: Boolean = true` used only by tests to bypass the pinned-model SHA check; the
-production call site is unchanged.
+## Production-interface changes
+- `SpeakerIdentity.LABELED` added.
+- `NotesRepository.rememberSpeakerVoice(...)` added (default: failure on old impls).
+- `SpeakerLibrary.confirm(...)` replaced by `enroll(...) -> EnrollResult`.
+- `SpeakerLibrary.Example` gained `contentHash`.
+- `SpeakerVoices.extract(..., modelIsReady: Boolean = true)` optional test hook (unchanged from first
+  candidate).
 
-## Pending physical gates (not run here)
-- Empirical match accuracy must be measured on **physical known-person recordings**; the
-  `0.80 / 0.12` gates are uncalibrated starting values and no synthetic accuracy is claimed.
-- Device/emulator UI run (notification tap-through, excerpt playback, library screen on a real
-  screen) has not been performed - UI is compile-verified only.
-- The shipping export path is owned by the sharing builder; only the privacy guarantee is
-  tested here.
-- Corrections from critic review: independence is enforced by the source key (tested), and the
-  review/learning semantics are untouched.
+## Pending (do not merge / release on this alone)
+- **D9 calibration**: 0.80 / 0.12 are uncalibrated; physical known-person recordings required, no
+  synthetic accuracy claim.
+- Separate critic must retest this candidate to clear D1/D2/D8.
+- Device/emulator UI + real transfer/restore run not performed.
