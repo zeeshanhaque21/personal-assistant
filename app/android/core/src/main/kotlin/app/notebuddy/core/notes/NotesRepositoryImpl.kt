@@ -78,7 +78,7 @@ internal class NotesRepositoryImpl(
     }
 
     override suspend fun setTitle(uid: String, title: String?): Result<Unit> = mutate(uid) {
-        it.copy(title = title?.trim()?.takeIf { t -> t.isNotEmpty() })
+        it.copy(title = title?.trim()?.takeIf { t -> t.isNotEmpty() }, titleIsUserEdited = !title.isNullOrBlank())
     }
 
     override suspend fun setTags(uid: String, tags: List<String>): Result<Unit> = mutate(uid) {

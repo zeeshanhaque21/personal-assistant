@@ -28,7 +28,10 @@ internal class ActionSuggester(
 ) {
 
     /** Summary text plus the actions the transcript asks for. */
-    data class Result(val summary: String?, val suggestions: List<SuggestedAction>, val backend: String)
+    data class Result(
+        val summary: String?, val suggestions: List<SuggestedAction>, val backend: String,
+        val enrichment: TranscriptEnricher.Result? = null,
+    )
 
     fun suggest(note: Note, forceRemote: Boolean): Result {
         val transcript = note.transcript
@@ -36,7 +39,8 @@ internal class ActionSuggester(
         val settings = settings()
         val backend = LlmBackends.forSettings(context, settings, secrets, forceRemote)
         return backend.use { llm ->
-            val windows = windows(transcript)
+            val enrichment = TranscriptEnricher.enrich(llm, transcript)
+            val windows = windows(enrichment.transcript)
             val calls = mutableListOf<RawCall>()
             // Note-level, not window-level: once an intent has been found anywhere the sweep stops asking
             // about it, so a long recording does not pay for the same question in every window.
@@ -54,10 +58,7 @@ internal class ActionSuggester(
                 val found = parseCalls(reply)
                 calls += groundDates(now, zone, window.text, found + sweep(llm, skill, window.text, found, asked))
             }
-            val summary = runCatching { summarize(llm, transcript.text) }
-                .onFailure { Log.w(TAG, "summary failed", it) }
-                .getOrNull()
-            Result(summary, merge(note.uid, calls), llm.label)
+            Result(enrichment.summary, merge(note.uid, calls), llm.label, enrichment)
         }
     }
 

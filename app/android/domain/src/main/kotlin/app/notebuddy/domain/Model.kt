@@ -20,6 +20,10 @@ data class Note(
     /** LLM summary, once the SUGGEST stage has run. */
     val summary: String? = null,
     val suggestions: List<SuggestedAction> = emptyList(),
+    /** User edits are never replaced by a later model pass. */
+    val titleIsUserEdited: Boolean = false,
+    /** Enrichment can fail without making a durable transcript unusable. */
+    val enrichmentError: String? = null,
 )
 
 /** Where a note's audio came from. Device notes are keyed by the device MAC; phone notes by "phone". */
@@ -39,11 +43,13 @@ data class Transcript(
     val asrModel: String,
     val diarizationModel: String,
     val processingMs: Long,
+    /** Original ASR, retained when the readable transcript is corrected. */
+    val rawText: String? = null,
 )
 
 data class Word(val text: String, val startMs: Long, val endMs: Long, val speakerId: Int?)
 
-data class SpeakerSegment(val speakerId: Int, val startMs: Long, val endMs: Long, val text: String)
+data class SpeakerSegment(val speakerId: Int, val startMs: Long, val endMs: Long, val text: String, val rawText: String? = null)
 
 /** [label] defaults to "Speaker N" and is user-renamable per note. */
 data class Speaker(val id: Int, val label: String)

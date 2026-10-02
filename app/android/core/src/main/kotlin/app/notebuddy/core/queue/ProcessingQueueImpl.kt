@@ -249,7 +249,11 @@ internal class ProcessingQueueImpl(
             }
             val updated = note.copy(
                 status = NoteStatus.READY,
-                summary = result.summary,
+                title = if (note.titleIsUserEdited) note.title else result.enrichment?.title ?: note.title,
+                tags = (note.tags + result.enrichment?.tags.orEmpty()).distinctBy { it.lowercase() },
+                transcript = result.enrichment?.transcript ?: note.transcript,
+                enrichmentError = result.enrichment?.warnings?.takeIf { it.isNotEmpty() }?.joinToString("; "),
+                summary = result.summary ?: note.summary,
                 suggestions = result.suggestions,
                 error = null,
             )
@@ -263,7 +267,8 @@ internal class ProcessingQueueImpl(
             // SUGGESTING for good - the note list shows it as still transcribing, with no Re-suggest button to
             // recover from, and only "Reprocess" clears it.
             withContext(NonCancellable) {
-                notes.upsert(note.copy(status = NoteStatus.READY, error = null))
+                notes.upsert(note.copy(status = NoteStatus.READY, error = null,
+                    enrichmentError = "Transcript enrichment failed: ${t.message ?: t.javaClass.simpleName}"))
             }
         } finally {
             _active.value = null

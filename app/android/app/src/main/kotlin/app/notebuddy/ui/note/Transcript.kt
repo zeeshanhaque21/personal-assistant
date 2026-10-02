@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -103,18 +104,21 @@ fun TurnBlock(
     val color = c.speaker(seg.speakerId)
     val label = speaker?.label ?: "Speaker ${seg.speakerId + 1}"
     val seek by rememberUpdatedState(onSeek)
-    val localActive = activeWord?.let { it - turn.firstWord }?.takeIf { it in turn.words.indices }
+    var showOriginal by remember(seg) { mutableStateOf(false) }
+    val hasCorrection = seg.rawText != null && seg.rawText != seg.text
+    val showingCorrection = hasCorrection && !showOriginal
+    val localActive = if (showingCorrection) null else activeWord?.let { it - turn.firstWord }?.takeIf { it in turn.words.indices }
 
-    val ranges = remember(turn) {
+    val ranges = remember(turn, showingCorrection) {
         var pos = 0
-        turn.words.map { w ->
+        if (showingCorrection) emptyList() else turn.words.map { w ->
             val r = pos until pos + w.text.length
             pos += w.text.length + 1
             r
         }
     }
-    val text: AnnotatedString = if (turn.words.isEmpty()) {
-        AnnotatedString(seg.text)
+    val text: AnnotatedString = if (showingCorrection || turn.words.isEmpty()) {
+        AnnotatedString(if (showOriginal) seg.rawText ?: seg.text else seg.text)
     } else {
         buildAnnotatedString {
             turn.words.forEachIndexed { i, w ->
@@ -176,6 +180,11 @@ fun TurnBlock(
                     .padding(horizontal = Space.xs, vertical = 15.dp),
             )
         }
+        if (hasCorrection) {
+            TextButton(onClick = { showOriginal = !showOriginal }) {
+                Text(if (showOriginal) "Show corrected text" else "Show original ASR and word timing")
+            }
+        }
         Text(
             text,
             style = TranscriptStyle,
@@ -196,7 +205,7 @@ fun TurnBlock(
                         )
                     }
                 }
-                .pointerInput(turn) {
+                .pointerInput(turn, showingCorrection) {
                     detectTapGestures { pos ->
                         val l = layout ?: return@detectTapGestures
                         val off = l.getOffsetForPosition(pos)

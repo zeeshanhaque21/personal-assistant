@@ -45,6 +45,8 @@ internal object NoteCodec {
         put("createdAt", note.createdAt.toEpochMilli())
         put("durationMs", note.durationMs)
         put("title", note.title ?: JSONObject.NULL)
+        put("titleIsUserEdited", note.titleIsUserEdited)
+        put("enrichmentError", note.enrichmentError ?: JSONObject.NULL)
         put("tags", note.tags.toJsonArray())
         put("status", note.status.name)
         put("audioPath", note.audioPath ?: JSONObject.NULL)
@@ -92,6 +94,7 @@ internal object NoteCodec {
 
     private fun transcriptJson(t: Transcript): JSONObject = JSONObject().apply {
         put("text", t.text)
+        put("rawText", t.rawText ?: JSONObject.NULL)
         put("asrModel", t.asrModel)
         put("diarizationModel", t.diarizationModel)
         put("processingMs", t.processingMs)
@@ -109,6 +112,7 @@ internal object NoteCodec {
                 put("startMs", s.startMs)
                 put("endMs", s.endMs)
                 put("text", s.text)
+                put("rawText", s.rawText ?: JSONObject.NULL)
             })
         })
         put("speakers", JSONArray().apply {
@@ -131,6 +135,8 @@ internal object NoteCodec {
             createdAt = Instant.ofEpochMilli(json.optLong("createdAt", 0L)),
             durationMs = json.optLong("durationMs", 0L),
             title = json.optStringOrNull("title"),
+            titleIsUserEdited = json.optBoolean("titleIsUserEdited", json.optStringOrNull("title") != null),
+            enrichmentError = json.optStringOrNull("enrichmentError"),
             tags = json.optJSONArray("tags")?.toStringList() ?: emptyList(),
             status = runCatching { NoteStatus.valueOf(json.optString("status")) }.getOrDefault(NoteStatus.QUEUED),
             audioPath = audioPath,
@@ -145,6 +151,7 @@ internal object NoteCodec {
 
     private fun transcriptFrom(j: JSONObject): Transcript = Transcript(
         text = j.optString("text"),
+        rawText = j.optStringOrNull("rawText"),
         asrModel = j.optString("asrModel"),
         diarizationModel = j.optString("diarizationModel"),
         processingMs = j.optLong("processingMs", 0L),
@@ -167,6 +174,7 @@ internal object NoteCodec {
                     startMs = s.getLong("startMs"),
                     endMs = s.getLong("endMs"),
                     text = s.getString("text"),
+                    rawText = s.optStringOrNull("rawText"),
                 )
             }
         } ?: emptyList(),

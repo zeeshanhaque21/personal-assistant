@@ -110,4 +110,26 @@ class NoteCodecTest {
         val json = NoteCodec.json(note(NoteOrigin.Phone).copy(audioPath = "/tmp/definitely-not-here.wav"))
         assertNull(NoteCodec.decode(json, missing).audioPath)
     }
+
+    @Test
+    fun correctedAndOriginalTranscriptsAndEditOwnershipSurviveReload() {
+        val original = note(NoteOrigin.Phone).copy(
+            title = "My own title", titleIsUserEdited = true, enrichmentError = "Offline",
+            transcript = app.notebuddy.domain.Transcript(
+                text = "The report", words = emptyList(),
+                segments = listOf(app.notebuddy.domain.SpeakerSegment(0, 100, 200, "The report", "Teh report")),
+                speakers = emptyList(), asrModel = "test", diarizationModel = "test", processingMs = 1,
+                rawText = "Teh report",
+            ),
+        )
+        val decoded = NoteCodec.decode(NoteCodec.json(original), missing)
+        assertEquals(original, decoded)
+    }
+
+    @Test
+    fun legacyTitlesAreProtectedUntilTheUserClearsThem() {
+        val legacy = NoteCodec.json(note(NoteOrigin.Phone).copy(title = "User title"))
+        legacy.remove("titleIsUserEdited")
+        assertTrue(NoteCodec.decode(legacy, missing).titleIsUserEdited)
+    }
 }
