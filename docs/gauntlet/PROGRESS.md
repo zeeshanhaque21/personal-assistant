@@ -18,12 +18,13 @@ Every spawn carries explicit context-mode, codebase-memory-mcp, rtk, caveman ult
 | Review and learning | `feat/note-review-learning` | Builder complete; independent critique running | Required review, inline correction decisions, raw preservation, local correction memory and its UI |
 | Combined sharing | `feat/note-share-audio-transcript` | Software gates passed; edge-case hardening active | Audio plus complete transcript/metadata, safe URI grants, unreviewed warning and explicit ZIP fallback |
 | Recording context | `feat/note-recording-context` | Builder complete; independent critique running | Firmware/phone recording-start time/location snapshots, transfer metadata and native reverse geocoding |
-| Global speakers | `feat/note-speaker-library-ui` | Consent/privacy/independence fix loop active | Local enrollment, provisional identity matching, unknown-speaker prompts, forget/deletion lifecycle |
+| Global speakers | `feat/note-speaker-library-ui` | Corrected candidate under fresh critique | Local enrollment, provisional identity matching, unknown-speaker prompts, forget/deletion lifecycle |
 | Independent gates | `docs/notebuddy-gauntlet-gates` | Initial critique complete | Concrete pass/fail acceptance matrix and immutable-scaffold critique |
 | Sharing candidate critique | `docs/share-candidate-gauntlet` | Initial candidate rejected; findings routed | Independently inspect actual exports, grants, lifecycle and review warnings against track B |
 | Speaker candidate critique | `docs/speaker-candidate-gauntlet` | Candidate rejected; findings routed | Independently verify enrollment, identity lifecycle, privacy and unknown fallback against track D |
 | Sharing corrected-candidate critique | `docs/share-candidate-gauntlet-v2` | Software PASS; remaining findings routed | Retest corrected candidate and real share wiring without relying on builder reports |
 | Recording-context candidate critique | `docs/context-candidate-gauntlet` | Fresh critic launched | Independently test snapshot timing, protocol agreement, freshness and durable transfer metadata |
+| Speaker corrected-candidate critique | `docs/speaker-candidate-gauntlet-v2` | Fresh critic launched | Retest consent, privacy, content identity and enrollment after note reload |
 | Review/learning candidate critique | `docs/review-learning-candidate-gauntlet` | Critic launched | Independently verify approval gates, persistence, learning eligibility, metadata refresh and concurrent-edit safety |
 
 ## Review and learning candidate
@@ -60,6 +61,10 @@ The candidate includes enrollment/naming UI, library controls, deletion/forget l
 The [independent speaker review](SPEAKER_CANDIDATE_REVIEW.md) reproduced enrollment despite Remember-OFF, duplicate audio counted as independent recordings and biometric exposure through device-transfer backup.
 It also found remembered-voice claims without valid embeddings and stale note references after forgetting voices.
 The original speaker builder is fixing these issues with repository-level consent, content-identity and privacy regression tests.
+Corrected candidate `c14ce80`, fix `1769200`, separates labeling from explicit opt-in enrollment, uses audio-content hashes for evidence independence and excludes embeddings from persisted note JSON.
+It also adds device-transfer note exclusions and truthful label-only state when voice enrollment is unavailable or forgotten.
+The builder reports 170 core tests passing, zero failures, two optional skips and a successful live build.
+A fresh critic is checking actual repository persistence and reload, including whether explicit enrollment still works after removing saved embeddings and whether deletion correctly tracks hashed evidence.
 No speaker candidate has passed the software gates yet.
 Similarity thresholds remain uncalibrated, and no real speaker-identification accuracy or physical UI acceptance is claimed.
 
