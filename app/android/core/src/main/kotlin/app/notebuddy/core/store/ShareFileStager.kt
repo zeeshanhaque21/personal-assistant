@@ -77,10 +77,14 @@ object ShareFileStager {
     }
 
     private fun copyAudio(sourcePath: String, target: File) {
-        val source = File(sourcePath)
-        if (!source.isFile || source.length() <= 0L) {
-            throw ShareStagingException("The audio file is missing or empty.")
+        // Re-validate at staging time to close the time-of-check race: the file may have vanished or been
+        // replaced with a temp artifact between planning (off the UI thread) and this copy.
+        when (val v = NoteShareExport.validateAudioFile(sourcePath)) {
+            is NoteShareExport.AudioValidation.Usable -> Unit
+            is NoteShareExport.AudioValidation.Unavailable ->
+                throw ShareStagingException("The audio file is ${v.reason}.")
         }
+        val source = File(sourcePath)
         try {
             FileInputStream(source).use { input ->
                 FileOutputStream(target).use { output ->

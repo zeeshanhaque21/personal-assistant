@@ -107,9 +107,24 @@ object NoteSharePlanner {
         }
 
         if (mode == ShareMode.AUDIO_ONLY || (!hasTranscript && allowAudioOnly)) {
+            // Fail closed: audio-only still requires a real audio attachment. A file that vanished between the
+            // sheet and here must produce a specific reason, never an empty-but-unblocked plan.
+            if (audioAttachment == null) {
+                return NoteSharePlan(
+                    mode = mode,
+                    note = note,
+                    attachments = emptyList(),
+                    transcript = null,
+                    subject = title,
+                    message = "",
+                    requiresUnreviewedConfirmation = false,
+                    audioOnly = false,
+                    blockedReason = "The audio for this note is unavailable, so it cannot be shared right now.",
+                )
+            }
             val message = "\"$title\" - audio only. No complete transcript is available yet."
-            val needed = audioAttachment?.sizeBytes ?: 0L
-            insufficientSpace(needed, availableBytes)?.let { return blocked(note, mode, title, unreviewed, it) }
+            insufficientSpace(audioAttachment.sizeBytes, availableBytes)
+                ?.let { return blocked(note, mode, title, unreviewed, it) }
             return NoteSharePlan(
                 mode = ShareMode.AUDIO_ONLY,
                 note = note,

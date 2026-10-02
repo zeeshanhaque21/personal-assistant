@@ -205,4 +205,52 @@ class ShareExportSmokeTest {
         }
         assertTrue("empty audio must fail the stage", failed)
     }
+
+    /**
+     * Finding 1 repro: a temp/partial audio artifact must never be staged. The planner is handed a plan
+     * that still claims a valid audio attachment (as it would if the file changed after planning), but the
+     * source path is a `.part`, which the stager's re-validation rejects.
+     */
+    @Test
+    fun tempPartAudioIsRejectedAtStagingNotSilentlyShared() {
+        val wav = writeFixtureWav(File(tmp.root, "fixture5.wav"))
+        val part = File(tmp.root, "growing.wav.part").apply { writeBytes(wav.readBytes()) }
+        val note = noteWithUnicode(part.absolutePath)
+        val plan = planFor(note, wav, ShareMode.AUDIO_ONLY).copy(
+            attachments = listOf(
+                ShareAttachment(part.absolutePath, "growing.wav", NoteShareExport.AUDIO_MIME, part.length()),
+            ),
+        )
+        var message: String? = null
+        try {
+            ShareFileStager.stage(plan, File(tmp.root, "export5"))
+        } catch (e: ShareStagingException) {
+            message = e.message
+        }
+        assertTrue("temp audio must fail the stage", message != null)
+        assertTrue("reason must name the temp file", message!!.contains("temporary"))
+    }
+
+    /**
+     * Finding 1 repro: a file that vanished between planning and staging fails closed with a specific
+     * reason instead of sharing an empty/absent attachment.
+     */
+    @Test
+    fun vanishedAudioFailsStagingWithSpecificReason() {
+        val wav = writeFixtureWav(File(tmp.root, "fixture6.wav"))
+        val note = noteWithUnicode(wav.absolutePath)
+        val plan = planFor(note, wav, ShareMode.AUDIO_ONLY).copy(
+            attachments = listOf(
+                ShareAttachment(File(tmp.root, "gone.wav").absolutePath, "gone.wav", NoteShareExport.AUDIO_MIME, 1_000L),
+            ),
+        )
+        var message: String? = null
+        try {
+            ShareFileStager.stage(plan, File(tmp.root, "export6"))
+        } catch (e: ShareStagingException) {
+            message = e.message
+        }
+        assertTrue("vanished audio must fail the stage", message != null)
+        assertTrue("reason must be specific", message!!.contains("regular file"))
+    }
 }

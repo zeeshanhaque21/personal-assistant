@@ -41,7 +41,6 @@ import app.notebuddy.ui.components.SheetTitle
 import app.notebuddy.ui.displayTitle
 import app.notebuddy.ui.theme.NoteBuddyTheme
 import app.notebuddy.ui.theme.Space
-import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -79,9 +78,10 @@ fun ShareNoteSheet(
     // The exact mode awaiting unreviewed confirmation. Sticky only within one request.
     var pendingMode by remember(note.uid) { mutableStateOf<ShareMode?>(null) }
 
-    // A confirmation must never survive losing the transcript it was about.
-    if (pendingMode != null && pendingMode != ShareMode.AUDIO_ONLY && !hasTranscript) pendingMode = null
-    if (pendingMode == ShareMode.AUDIO_ONLY && !hasStableAudio) pendingMode = null
+    // A confirmation must never survive losing the audio/transcript it was about. resolvePending is the
+    // tested, shipped guard (not a parallel state machine).
+    val resolvedPending = ShareSheetState.resolvePending(pendingMode, hasStableAudio, hasTranscript)
+    if (resolvedPending != pendingMode) pendingMode = resolvedPending
 
     fun launch(mode: ShareMode) {
         sheets.hide()
@@ -200,16 +200,16 @@ private fun launchShare(
 ) {
     scope.launch {
         val manager = NoteShareManager(context)
-        val audioPath = note.audioPath
-        val audioFile = audioPath?.let { File(it) }
         val plan: NoteSharePlan = withContext(Dispatchers.IO) {
+            // Real file validation, off the UI thread: a vanished/temp/truncated file fails closed here.
+            val audio = NoteShareExport.validateAudioFile(note.audioPath)
             NoteSharePlanner.plan(
                 note = note,
                 context = shareContext,
                 mode = mode,
                 includeCorrectionsAppendix = includeAppendix,
-                audioExists = audioFile?.isFile == true,
-                audioSizeBytes = audioFile?.length() ?: 0L,
+                audioExists = audio is NoteShareExport.AudioValidation.Usable,
+                audioSizeBytes = (audio as? NoteShareExport.AudioValidation.Usable)?.sizeBytes ?: 0L,
                 availableBytes = manager.exportsRoot.usableSpace,
                 allowAudioOnly = mode == ShareMode.AUDIO_ONLY,
             )
@@ -217,6 +217,7 @@ private fun launchShare(
         plan.blockedReason?.let { messenger.show(it); return@launch }
 
         try {
+            // ShareFileStager re-validates before copying, closing the check-to-copy race.
             val prepared = manager.stage(plan)
             withContext(Dispatchers.IO) { manager.pruneOldExports() }
             val send = manager.buildSendIntent(prepared)

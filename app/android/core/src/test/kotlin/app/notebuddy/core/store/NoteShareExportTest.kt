@@ -13,6 +13,7 @@ import app.notebuddy.domain.SuggestedAction
 import app.notebuddy.domain.Transcript
 import app.notebuddy.domain.TranscriptCorrection
 import app.notebuddy.domain.TranscriptReview
+import java.io.File
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -279,14 +280,57 @@ class NoteShareExportTest {
     }
 
     @Test
-    fun stableAudioRequiresPathAndNonRecordingStatus() {
+    fun stableAudioRequiresFinalizedStatusAndPath() {
         assertTrue(NoteShareExport.hasStableAudio(note()))
         assertFalse(NoteShareExport.hasStableAudio(note(audioPath = null)))
         assertFalse(NoteShareExport.hasStableAudio(note(audioPath = "")))
+        // Unfinished states never open the sheet, even with a path.
         assertFalse(NoteShareExport.hasStableAudio(note(status = NoteStatus.RECORDING)))
-        // Queued/transcribing notes have usable audio even without a complete transcript.
+        assertFalse(NoteShareExport.hasStableAudio(note(status = NoteStatus.ON_DEVICE)))
+        assertFalse(NoteShareExport.hasStableAudio(note(status = NoteStatus.TRANSFERRING)))
+        // Post-capture finalization states with a path do.
         assertTrue(NoteShareExport.hasStableAudio(note(t = null, status = NoteStatus.QUEUED)))
         assertTrue(NoteShareExport.hasStableAudio(note(t = null, status = NoteStatus.TRANSCRIBING)))
+        assertTrue(NoteShareExport.hasStableAudio(note(t = null, status = NoteStatus.DIARIZING)))
+        assertTrue(NoteShareExport.hasStableAudio(note(t = null, status = NoteStatus.FAILED)))
+    }
+
+    @Test
+    fun audioFinalizationMatrixCoversEveryStatus() {
+        val finalized = setOf(
+            NoteStatus.QUEUED, NoteStatus.TRANSCRIBING, NoteStatus.DIARIZING,
+            NoteStatus.SUGGESTING, NoteStatus.READY, NoteStatus.FAILED,
+        )
+        for (status in NoteStatus.entries) {
+            assertEquals("status=$status finalized", status in finalized, NoteShareExport.isAudioStatusFinalized(status))
+        }
+    }
+
+    @get:org.junit.Rule
+    val tmp = org.junit.rules.TemporaryFolder()
+
+    @Test
+    fun validateAudioFileAcceptsARealNonEmptyFile() {
+        val f = File(tmp.root, "audio.wav").apply { writeBytes(ByteArray(100)) }
+        val v = NoteShareExport.validateAudioFile(f.absolutePath)
+        assertTrue(v is NoteShareExport.AudioValidation.Usable)
+        assertEquals(100L, (v as NoteShareExport.AudioValidation.Usable).sizeBytes)
+    }
+
+    @Test
+    fun validateAudioFileRejectsMissingEmptyTruncatedAndTemp() {
+        assertTrue(NoteShareExport.validateAudioFile(null) is NoteShareExport.AudioValidation.Unavailable)
+        assertTrue(NoteShareExport.validateAudioFile("") is NoteShareExport.AudioValidation.Unavailable)
+        assertTrue(NoteShareExport.validateAudioFile(File(tmp.root, "nope.wav").absolutePath) is NoteShareExport.AudioValidation.Unavailable)
+        val empty = File(tmp.root, "empty.wav").apply { writeBytes(ByteArray(0)) }
+        assertTrue(NoteShareExport.validateAudioFile(empty.absolutePath) is NoteShareExport.AudioValidation.Unavailable)
+        val tiny = File(tmp.root, "tiny.wav").apply { writeBytes(ByteArray(44)) }
+        assertTrue(NoteShareExport.validateAudioFile(tiny.absolutePath) is NoteShareExport.AudioValidation.Unavailable)
+        val real = File(tmp.root, "real.wav").apply { writeBytes(ByteArray(200)) }
+        assertTrue(NoteShareExport.validateAudioFile(real.absolutePath + ".part") is NoteShareExport.AudioValidation.Unavailable)
+        assertTrue(NoteShareExport.validateAudioFile(real.absolutePath + ".tmp") is NoteShareExport.AudioValidation.Unavailable)
+        // The real underlying file is still usable.
+        assertTrue(NoteShareExport.validateAudioFile(real.absolutePath) is NoteShareExport.AudioValidation.Usable)
     }
 
     @Test

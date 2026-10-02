@@ -85,8 +85,8 @@ class ShareCandidateSmokeTest {
             val expected = status in durable
             assertEquals("complete status=$status", expected, NoteShareExport.hasCompleteTranscript(n))
             // The share ENTRY is reachable whenever audio is stable, regardless of transcript.
-            val stable = status != NoteStatus.RECORDING
-            assertEquals("stableAudio status=$status", stable, NoteShareExport.hasStableAudio(n))
+            val finalized = status !in setOf(NoteStatus.RECORDING, NoteStatus.ON_DEVICE, NoteStatus.TRANSFERRING)
+            assertEquals("stableAudio status=$status", finalized, NoteShareExport.hasStableAudio(n))
 
             val plan = NoteSharePlanner.plan(n, audioExists = true, audioSizeBytes = w.length(), availableBytes = Long.MAX_VALUE)
             if (expected) {
@@ -107,10 +107,11 @@ class ShareCandidateSmokeTest {
         assertTrue(NoteShareExport.hasStableAudio(n))
         assertFalse(NoteShareExport.hasCompleteTranscript(n))
 
-        val state = ShareSheetState()
+        val stable = NoteShareExport.hasStableAudio(n)
+        val complete = NoteShareExport.hasCompleteTranscript(n)
         // Requesting the combined share is refused; audio-only launches.
-        assertNull(state.requestShare(n, ShareMode.AUDIO_AND_TRANSCRIPT, isUnreviewed = true))
-        assertTrue(state.requestShare(n, ShareMode.AUDIO_ONLY, isUnreviewed = true) is ShareSheetState.Result.Launch)
+        assertNull(ShareSheetState.request(ShareMode.AUDIO_AND_TRANSCRIPT, true, hasTranscript = complete, hasStableAudio = stable))
+        assertTrue(ShareSheetState.request(ShareMode.AUDIO_ONLY, true, hasTranscript = complete, hasStableAudio = stable) is ShareSheetState.Result.Launch)
         // The combined plan is blocked, and the audio-only plan is allowed and labelled.
         assertNotNull(NoteSharePlanner.plan(n, audioExists = true, audioSizeBytes = w.length(), availableBytes = Long.MAX_VALUE).blockedReason)
         val audioOnly = NoteSharePlanner.plan(

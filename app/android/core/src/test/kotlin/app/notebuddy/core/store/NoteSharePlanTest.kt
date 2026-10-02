@@ -10,6 +10,7 @@ import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -175,6 +176,32 @@ class NoteSharePlanTest {
             note(), audioExists = true, audioSizeBytes = 1_000, availableBytes = hugeSpace,
         )
         assertTrue(plan.requiresUnreviewedConfirmation)
+    }
+
+    @Test
+    fun audioOnlyFailsClosedWhenFileVanishesBetweenSheetAndPlanner() {
+        // hasStableAudio was true when the sheet opened; the file is gone by planning time.
+        val plan = NoteSharePlanner.plan(
+            note(t = null), mode = ShareMode.AUDIO_ONLY,
+            audioExists = false, audioSizeBytes = 0, availableBytes = hugeSpace,
+            allowAudioOnly = true,
+        )
+        assertEquals(ShareMode.AUDIO_ONLY, plan.mode)
+        assertTrue("must not carry an empty unblocked plan", plan.attachments.isEmpty())
+        assertNotNull("must fail closed with a specific reason", plan.blockedReason)
+        assertFalse(plan.audioOnly)
+    }
+
+    @Test
+    fun audioOnlyStillWorksWithRealAudio() {
+        val plan = NoteSharePlanner.plan(
+            note(t = null), mode = ShareMode.AUDIO_ONLY,
+            audioExists = true, audioSizeBytes = 2_000, availableBytes = hugeSpace,
+            allowAudioOnly = true,
+        )
+        assertEquals(1, plan.attachments.size)
+        assertNull(plan.blockedReason)
+        assertTrue(plan.audioOnly)
     }
 
     @Test

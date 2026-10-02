@@ -138,13 +138,63 @@ object NoteShareExport {
     fun transcriptPending(note: Note): Boolean = !hasCompleteTranscript(note)
 
     /**
-     * True when the note has audio that can be shared now: a path is present and the WAV is not still being
-     * written. A RECORDING note's audio grows as it is captured, so it is not stable yet. This is the gate
-     * for opening the share sheet at all - a note may have stable audio but no usable transcript, in which
-     * case only the explicit audio-only option is offered.
+     * True when the note's status is one at which the audio file has been finalized (written and closed),
+     * i.e. not still being captured or transferred. RECORDING grows the WAV; ON_DEVICE/TRANSFERRING are
+     * pre-publish states where a path must not be shared yet.
+     */
+    fun isAudioStatusFinalized(status: NoteStatus): Boolean = when (status) {
+        NoteStatus.QUEUED,
+        NoteStatus.TRANSCRIBING,
+        NoteStatus.DIARIZING,
+        NoteStatus.SUGGESTING,
+        NoteStatus.READY,
+        NoteStatus.FAILED,
+        -> true
+        NoteStatus.ON_DEVICE,
+        NoteStatus.TRANSFERRING,
+        NoteStatus.RECORDING,
+        -> false
+    }
+
+    /**
+     * Cheap gate for opening the share sheet: a finalized status plus a non-blank path.
+     *
+     * This is deliberately NOT proof that the file is present, complete or readable - it does no I/O and
+     * runs on every recomposition. Actual stability is proven off the UI thread by [validateAudioFile]
+     * (used by the stager) and by the planner's `audioExists`/`audioSizeBytes`, so a file that vanishes
+     * after this check fails closed instead of silently sharing without audio.
      */
     fun hasStableAudio(note: Note): Boolean =
-        !note.audioPath.isNullOrBlank() && note.status != NoteStatus.RECORDING
+        isAudioStatusFinalized(note.status) && !note.audioPath.isNullOrBlank()
+
+    /**
+     * I/O validation of a candidate audio source, off the UI thread. Rejects a missing path, a
+     * non-regular file, an empty file, a file no larger than a WAV header, and temporary/partial artifacts
+     * (`.part`, `.tmp`, `.partial`). Returns the observed size on success.
+     *
+     * The transfer pipeline publishes atomically via `renameTo`, so a `.part` never becomes the note's
+     * `audioPath`; this guards the sharing code's own invariant rather than relying on that.
+     */
+    fun validateAudioFile(path: String?): AudioValidation {
+        if (path.isNullOrBlank()) return AudioValidation.Unavailable("no audio path")
+        val lower = path.lowercase()
+        if (TEMP_SUFFIXES.any { lower.endsWith(it) }) return AudioValidation.Unavailable("temporary file")
+        val file = java.io.File(path)
+        if (!file.isFile) return AudioValidation.Unavailable("not a regular file")
+        val size = file.length()
+        if (size <= MIN_WAV_BYTES) return AudioValidation.Unavailable("file is empty or truncated")
+        return AudioValidation.Usable(size)
+    }
+
+    /** Result of [validateAudioFile]. */
+    sealed interface AudioValidation {
+        data class Usable(val sizeBytes: Long) : AudioValidation
+        data class Unavailable(val reason: String) : AudioValidation
+    }
+
+    private val TEMP_SUFFIXES = listOf(".part", ".tmp", ".partial", ".crdownload")
+    /** A WAV header is 44 bytes; anything at or below it carries no audio frames. */
+    private const val MIN_WAV_BYTES = 44L
 
     /** True when review has not been explicitly approved. Drives the Unreviewed warning. */
     fun isUnreviewed(note: Note): Boolean = note.transcript?.review?.approved != true

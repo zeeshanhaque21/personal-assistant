@@ -1,14 +1,6 @@
 package app.notebuddy.ui.note
 
 import app.notebuddy.core.store.ShareMode
-import app.notebuddy.domain.Note
-import app.notebuddy.domain.NoteOrigin
-import app.notebuddy.domain.NoteStatus
-import app.notebuddy.domain.Speaker
-import app.notebuddy.domain.SpeakerSegment
-import app.notebuddy.domain.Transcript
-import app.notebuddy.domain.TranscriptReview
-import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -16,119 +8,96 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Regression tests for the critic's BLOCKER-3: the unreviewed confirmation must remember the exact
- * requested mode (ZIP stays ZIP), prove mode availability, and never leave a stale sticky confirmation.
- * Pure state machine, so no Compose runtime is needed.
+ * Tests for the exact seam the shipped [ShareNoteSheet] calls: [ShareSheetState.request] for a tap and
+ * [ShareSheetState.resolvePending] for the recomposition guard that resets a stale confirmation.
+ *
+ * Covers the critic's BLOCKER-3 regressions - ZIP keeps its mode, cancel clears, a note/review change
+ * drops the pending confirmation - against the real functions, not a parallel state machine.
  */
 class ShareSheetStateTest {
 
-    private fun transcript(approved: Boolean) = Transcript(
-        text = "hello",
-        words = emptyList(),
-        segments = listOf(SpeakerSegment(0, 0, 1_000, "hello")),
-        speakers = listOf(Speaker(0, "Speaker 1")),
-        asrModel = "parakeet",
-        diarizationModel = "nemotron",
-        processingMs = 1,
-        review = TranscriptReview(approved = approved),
-    )
-
-    private fun note(
-        approved: Boolean? = false,
-        audioPath: String? = "/data/audio.wav",
-        status: NoteStatus = NoteStatus.READY,
-    ) = Note(
-        uid = "u1",
-        origin = NoteOrigin.Phone,
-        createdAt = Instant.parse("2026-10-02T14:30:00Z"),
-        durationMs = 1_000,
-        title = "Note",
-        tags = emptyList(),
-        status = status,
-        audioPath = audioPath,
-        transcript = approved?.let { transcript(it) },
-        error = null,
-    )
-
     @Test
     fun zipChoiceSurvivesUnreviewedConfirmation() {
-        val state = ShareSheetState()
-        val n = note(approved = false)
-        val result = state.requestShare(n, ShareMode.ZIP_FALLBACK, isUnreviewed = true)
+        val result = ShareSheetState.request(
+            ShareMode.ZIP_FALLBACK, isUnreviewed = true, hasTranscript = true, hasStableAudio = true,
+        )
         assertTrue(result is ShareSheetState.Result.ConfirmUnreviewed)
         assertEquals(ShareMode.ZIP_FALLBACK, (result as ShareSheetState.Result.ConfirmUnreviewed).mode)
-        assertEquals(ShareMode.ZIP_FALLBACK, state.pendingMode)
-        assertEquals(ShareMode.ZIP_FALLBACK, state.confirm())
-        assertNull(state.pendingMode)
+    }
+
+    @Test
+    fun combinedChoiceConfirmsThenResolvesToItself() {
+        val result = ShareSheetState.request(ShareMode.AUDIO_AND_TRANSCRIPT, true, true, true)
+        assertEquals(ShareMode.AUDIO_AND_TRANSCRIPT, (result as ShareSheetState.Result.ConfirmUnreviewed).mode)
+        // The pending confirmation survives a recomposition while the transcript is still available.
+        assertEquals(
+            ShareMode.AUDIO_AND_TRANSCRIPT,
+            ShareSheetState.resolvePending(ShareMode.AUDIO_AND_TRANSCRIPT, hasStableAudio = true, hasTranscript = true),
+        )
     }
 
     @Test
     fun approvedNoteLaunchesImmediatelyWithoutConfirmation() {
-        val state = ShareSheetState()
-        val result = state.requestShare(note(approved = true), ShareMode.AUDIO_AND_TRANSCRIPT, isUnreviewed = false)
+        val result = ShareSheetState.request(ShareMode.AUDIO_AND_TRANSCRIPT, false, true, true)
         assertTrue(result is ShareSheetState.Result.Launch)
-        assertNull(state.pendingMode)
-    }
-
-    @Test
-    fun cancelClearsPendingAndDoesNotLaunch() {
-        val state = ShareSheetState()
-        state.requestShare(note(approved = false), ShareMode.AUDIO_AND_TRANSCRIPT, isUnreviewed = true)
-        assertTrue(state.awaitingConfirmation)
-        state.cancel()
-        assertFalse(state.awaitingConfirmation)
-        assertNull(state.confirm())
-    }
-
-    @Test
-    fun staleConfirmationDroppedWhenTranscriptDisappears() {
-        val state = ShareSheetState()
-        state.requestShare(note(approved = false), ShareMode.AUDIO_AND_TRANSCRIPT, isUnreviewed = true)
-        // Note changes to no transcript while the confirmation is open.
-        state.syncState(note(approved = null))
-        assertNull("pending complete-share confirmation must not survive losing the transcript", state.pendingMode)
-    }
-
-    @Test
-    fun staleConfirmationDroppedWhenStatusMovesToFailed() {
-        val state = ShareSheetState()
-        state.requestShare(note(approved = false), ShareMode.AUDIO_AND_TRANSCRIPT, isUnreviewed = true)
-        state.syncState(note(approved = false, status = NoteStatus.FAILED))
-        assertNull(state.pendingMode)
+        assertEquals(ShareMode.AUDIO_AND_TRANSCRIPT, (result as ShareSheetState.Result.Launch).mode)
     }
 
     @Test
     fun audioOnlyNeverRequiresUnreviewedConfirmation() {
-        val state = ShareSheetState()
-        val result = state.requestShare(note(approved = null), ShareMode.AUDIO_ONLY, isUnreviewed = true)
+        val result = ShareSheetState.request(ShareMode.AUDIO_ONLY, isUnreviewed = true, hasTranscript = false, hasStableAudio = true)
         assertTrue(result is ShareSheetState.Result.Launch)
-        assertNull(state.pendingMode)
     }
 
     @Test
-    fun completeModeRefusedWithoutCompleteTranscript() {
-        val state = ShareSheetState()
-        assertNull(state.requestShare(note(approved = null, status = NoteStatus.TRANSCRIBING), ShareMode.AUDIO_AND_TRANSCRIPT, isUnreviewed = true))
-        assertNull(state.requestShare(note(approved = null), ShareMode.ZIP_FALLBACK, isUnreviewed = true))
+    fun cancelResetsConfirmationToNull() {
+        assertNull(ShareSheetState.resolvePending(null, hasStableAudio = true, hasTranscript = true))
     }
 
     @Test
-    fun audioOnlyRefusedWhenAudioStillRecording() {
-        val state = ShareSheetState()
-        assertNull(state.requestShare(note(audioPath = "/x.wav", status = NoteStatus.RECORDING), ShareMode.AUDIO_ONLY, isUnreviewed = true))
-        assertNull(state.requestShare(note(audioPath = null), ShareMode.AUDIO_ONLY, isUnreviewed = true))
-    }
-
-    @Test
-    fun statelessRequestMatchesInstanceFlow() {
-        assertTrue(ShareSheetState.request(ShareMode.ZIP_FALLBACK, true, true, true) is ShareSheetState.Result.ConfirmUnreviewed)
-        assertEquals(
-            ShareMode.AUDIO_AND_TRANSCRIPT,
-            (ShareSheetState.request(ShareMode.AUDIO_AND_TRANSCRIPT, false, true, true) as ShareSheetState.Result.Launch).mode,
+    fun zipPendingDroppedWhenTranscriptDisappears() {
+        assertNull(
+            "a pending ZIP confirmation must not survive losing the transcript",
+            ShareSheetState.resolvePending(ShareMode.ZIP_FALLBACK, hasStableAudio = true, hasTranscript = false),
         )
-        assertNull(ShareSheetState.request(ShareMode.AUDIO_AND_TRANSCRIPT, false, hasTranscript = false, hasStableAudio = true))
-        assertNull(ShareSheetState.request(ShareMode.AUDIO_ONLY, false, hasTranscript = false, hasStableAudio = false))
-        // Audio-only on a note with stable audio but no transcript is allowed and does not confirm.
+    }
+
+    @Test
+    fun zipPendingDroppedWhenStatusMovesToFailedAudioUnavailable() {
+        assertNull(ShareSheetState.resolvePending(ShareMode.ZIP_FALLBACK, hasStableAudio = false, hasTranscript = true))
+    }
+
+    @Test
+    fun audioOnlyPendingDroppedWhenAudioBecomesUnavailable() {
+        assertNull(ShareSheetState.resolvePending(ShareMode.AUDIO_ONLY, hasStableAudio = false, hasTranscript = false))
+    }
+
+    @Test
+    fun noteChangeToPendingTranscriptReopensSheetAsAudioOnly() {
+        // Review/status revision: the same note is now TRANSCRIBING (hasStableAudio true, complete false).
+        assertNull("combined confirmation must not survive", ShareSheetState.resolvePending(ShareMode.AUDIO_AND_TRANSCRIPT, true, false))
+        // The sheet now offers audio-only, which launches without confirmation.
         assertTrue(ShareSheetState.request(ShareMode.AUDIO_ONLY, true, hasTranscript = false, hasStableAudio = true) is ShareSheetState.Result.Launch)
+        // And the combined row is unavailable.
+        assertNull(ShareSheetState.request(ShareMode.AUDIO_AND_TRANSCRIPT, true, hasTranscript = false, hasStableAudio = true))
+    }
+
+    @Test
+    fun completeModesRefusedWithoutCompleteTranscript() {
+        assertNull(ShareSheetState.request(ShareMode.AUDIO_AND_TRANSCRIPT, false, hasTranscript = false, hasStableAudio = true))
+        assertNull(ShareSheetState.request(ShareMode.ZIP_FALLBACK, false, hasTranscript = false, hasStableAudio = true))
+    }
+
+    @Test
+    fun audioOnlyRefusedWithoutStableAudio() {
+        assertNull(ShareSheetState.request(ShareMode.AUDIO_ONLY, false, hasTranscript = false, hasStableAudio = false))
+    }
+
+    @Test
+    fun modeAvailabilityMatrix() {
+        assertTrue(ShareSheetState.isModeAvailable(ShareMode.AUDIO_ONLY, hasStableAudio = true, hasTranscript = false))
+        assertFalse(ShareSheetState.isModeAvailable(ShareMode.AUDIO_ONLY, hasStableAudio = false, hasTranscript = true))
+        assertTrue(ShareSheetState.isModeAvailable(ShareMode.ZIP_FALLBACK, hasStableAudio = true, hasTranscript = true))
+        assertFalse(ShareSheetState.isModeAvailable(ShareMode.ZIP_FALLBACK, hasStableAudio = true, hasTranscript = false))
     }
 }

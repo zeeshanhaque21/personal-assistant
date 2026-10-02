@@ -1,116 +1,69 @@
 package app.notebuddy.ui.note
 
-import app.notebuddy.core.store.NoteShareExport
 import app.notebuddy.core.store.ShareMode
-import app.notebuddy.domain.Note
 
 /**
- * Pure state machine for [ShareNoteSheet], kept free of Compose so the confirmation flow is unit-testable.
+ * Pure decision logic shared by [ShareNoteSheet]. This is the exact seam the shipped UI calls, so the
+ * unit tests cover production behaviour rather than a parallel state machine.
  *
- * Fixes the critic's BLOCKER-3: the sheet must remember *which* action the user requested, keep the ZIP
- * choice through the unreviewed confirmation, and never let a stale confirmation skip the warning or
- * launch the wrong mode.
+ * The sheet holds two pieces of Compose state and derives everything else per recomposition:
+ * - `pendingMode`: the share mode awaiting an unreviewed confirmation (null when none).
+ * - `includeAppendix`.
  *
- * Flow:
- * - [requestShare] validates the requested mode against the note, then either returns the mode to launch
- *   immediately or records it as [pendingMode] and asks for confirmation.
- * - [confirm] returns the exact [pendingMode] to launch (ZIP stays ZIP), then clears it.
- * - [cancel] clears the pending request.
- * - [syncState] re-derives availability from the current note; if the note stops having a complete
- *   transcript, any pending complete-share confirmation is discarded (no pretending it is complete).
+ * The Confirmed == unreviewed decision ([request]) and the stale-confirmation reset ([resolvePending])
+ * are plain functions so they can be tested without a Compose runtime.
  */
-class ShareSheetState {
+object ShareSheetState {
 
-    /** The mode awaiting unreviewed confirmation, or null when no confirmation is pending. */
-    var pendingMode: ShareMode? = null
-        private set
-
-    var includeAppendix: Boolean = false
-
-    /** True when the sheet should render the confirmation controls. */
-    val awaitingConfirmation: Boolean get() = pendingMode != null
-
-    fun toggleAppendix() {
-        includeAppendix = !includeAppendix
-    }
-
-    /**
-     * Re-derive from the current note. A pending confirmation for a mode the note can no longer produce
-     * is dropped, so a review/status change cannot leave a stale confirmation behind.
-     */
-    fun syncState(note: Note) {
-        val pending = pendingMode ?: return
-        if (pending == ShareMode.AUDIO_ONLY) {
-            if (!NoteShareExport.hasStableAudio(note)) pendingMode = null
-            return
-        }
-        if (!NoteShareExport.hasCompleteTranscript(note)) pendingMode = null
-    }
-
-    /**
-     * The outcome of the user tapping a share row.
-     * [Launch] means open the chooser now; [ConfirmUnreviewed] means show the confirmation for [mode].
-     */
+    /** The outcome of a share-row tap. [Launch] opens the chooser now; [ConfirmUnreviewed] asks first. */
     sealed interface Result {
         data class Launch(val mode: ShareMode) : Result
         data class ConfirmUnreviewed(val mode: ShareMode) : Result
     }
 
+    /** True when [mode] can be produced for the current note facts. */
+    fun isModeAvailable(
+        mode: ShareMode,
+        hasStableAudio: Boolean,
+        hasTranscript: Boolean,
+    ): Boolean = when (mode) {
+        ShareMode.AUDIO_ONLY -> hasStableAudio
+        ShareMode.AUDIO_AND_TRANSCRIPT, ShareMode.ZIP_FALLBACK -> hasStableAudio && hasTranscript
+    }
+
     /**
-     * A user tapped a share row with [requested] mode.
+     * Decide what a tap on a share row does. Returns null when the mode is unavailable for the note (the
+     * caller shows a message) - it never silently downgrades to another mode.
      *
-     * Availability is enforced here as a second gate: a complete mode on a note without a complete
-     * transcript, or audio-only with no stable audio, is refused rather than silently downgraded.
+     * Audio-only is never gated behind the unreviewed confirmation: there is no transcript to warn about.
      */
-    fun requestShare(note: Note, requested: ShareMode, isUnreviewed: Boolean): Result? {
-        if (!isModeAvailable(note, requested)) return null
+    fun request(
+        requested: ShareMode,
+        isUnreviewed: Boolean,
+        hasTranscript: Boolean,
+        hasStableAudio: Boolean,
+    ): Result? {
+        if (!isModeAvailable(requested, hasStableAudio, hasTranscript)) return null
         return if (isUnreviewed && requested != ShareMode.AUDIO_ONLY) {
-            pendingMode = requested
             Result.ConfirmUnreviewed(requested)
         } else {
             Result.Launch(requested)
         }
     }
 
-    /** The user confirmed sharing an unreviewed transcript. Returns the exact mode they requested. */
-    fun confirm(): ShareMode? {
-        val mode = pendingMode ?: return null
-        pendingMode = null
-        return mode
-    }
-
-    /** User dismissed/cancelled the confirmation. */
-    fun cancel() {
-        pendingMode = null
-    }
-
-    companion object {
-        fun isModeAvailable(note: Note, mode: ShareMode): Boolean = when (mode) {
-            ShareMode.AUDIO_ONLY -> NoteShareExport.hasStableAudio(note)
-            ShareMode.AUDIO_AND_TRANSCRIPT, ShareMode.ZIP_FALLBACK ->
-                NoteShareExport.hasStableAudio(note) && NoteShareExport.hasCompleteTranscript(note)
-        }
-
-        /**
-         * Stateless decision used directly by the Composable: given the current note facts, decide whether to
-         * launch [requested] immediately, ask for unreviewed confirmation, or refuse (null).
-         */
-        fun request(
-            requested: ShareMode,
-            isUnreviewed: Boolean,
-            hasTranscript: Boolean,
-            hasStableAudio: Boolean,
-        ): Result? {
-            val available = when (requested) {
-                ShareMode.AUDIO_ONLY -> hasStableAudio
-                ShareMode.AUDIO_AND_TRANSCRIPT, ShareMode.ZIP_FALLBACK -> hasStableAudio && hasTranscript
-            }
-            if (!available) return null
-            return if (isUnreviewed && requested != ShareMode.AUDIO_ONLY) {
-                Result.ConfirmUnreviewed(requested)
-            } else {
-                Result.Launch(requested)
-            }
-        }
+    /**
+     * Decide whether a pending confirmation may still proceed with the current note facts.
+     *
+     * A confirmation is only valid while its mode is still available: a note that loses its transcript (or
+     * whose audio becomes unavailable) must drop the pending confirmation instead of confirming against a
+     * state that no longer exists. Returns the mode to keep, or null to clear the pending confirmation.
+     */
+    fun resolvePending(
+        pendingMode: ShareMode?,
+        hasStableAudio: Boolean,
+        hasTranscript: Boolean,
+    ): ShareMode? {
+        if (pendingMode == null) return null
+        return if (isModeAvailable(pendingMode, hasStableAudio, hasTranscript)) pendingMode else null
     }
 }
