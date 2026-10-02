@@ -6,8 +6,10 @@ import app.notebuddy.core.align.Aligner
 import app.notebuddy.core.diar.Diarizer
 import app.notebuddy.core.audio.WindowedWavReader
 import app.notebuddy.core.llm.ActionSuggester
+import app.notebuddy.core.model.ModelCatalog
 import app.notebuddy.core.model.ModelRepositoryImpl
 import app.notebuddy.core.notes.NotesRepositoryImpl
+import app.notebuddy.core.speaker.SpeakerVoices
 import app.notebuddy.core.store.MarkdownExport
 import app.notebuddy.core.stt.SttStreamState
 import app.notebuddy.core.stt.SttTranscriber
@@ -249,20 +251,27 @@ internal class ProcessingQueueImpl(
                 ).suggest(note, forceRemote)
             }
             val enrichedTranscript = result.enrichment?.transcript ?: note.transcript
+            // Speaker identity is independent of the LLM: it runs even when enrichment failed, so a usable
+            // transcript still gets voices and a pending-identification prompt.
             val identifiedTranscript = withContext(Dispatchers.IO) {
+                val base = requireNotNull(enrichedTranscript)
                 try {
-                    val voices = app.notebuddy.core.speaker.SpeakerVoices.extract(
-                        File(requireNotNull(note.audioPath)), models.path("speaker-campplus-en.onnx"), requireNotNull(enrichedTranscript),
+                    val voices = SpeakerVoices().extract(
+                        File(requireNotNull(note.audioPath)),
+                        models.path(ModelCatalog.SPEAKER_VOICE.files.single().name),
+                        base,
                     )
                     voices.copy(speakers = voices.speakers.map { speaker ->
+                        // A user-confirmed name is authoritative and is never replaced by a fresh suggestion.
                         val confirmed = note.transcript?.speakers?.firstOrNull {
                             it.id == speaker.id && it.identity == app.notebuddy.domain.SpeakerIdentity.CONFIRMED
                         }
-                        confirmed ?: speakerLibrary?.match(speaker) ?: speaker
+                        confirmed?.let { c -> speaker.copy(label = c.label, personId = c.personId, identity = c.identity) }
+                            ?: speakerLibrary?.match(speaker) ?: speaker
                     })
                 } catch (t: Exception) {
                     Log.w(TAG, "Voice identity unavailable for ${note.uid}", t)
-                    enrichedTranscript?.copy(speakers = enrichedTranscript.speakers.map {
+                    base.copy(speakers = base.speakers.map {
                         if (it.identity == app.notebuddy.domain.SpeakerIdentity.CONFIRMED) it else
                             it.copy(identity = app.notebuddy.domain.SpeakerIdentity.UNAVAILABLE)
                     })

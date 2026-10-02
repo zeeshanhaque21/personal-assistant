@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Article
+import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -85,6 +86,15 @@ fun SettingsScreen() {
             AssistantCard()
             SectionLabel("Speech models", Modifier.padding(start = Space.xxs, top = Space.m))
             ModelsCard()
+            SectionLabel("Voices", Modifier.padding(start = Space.xxs, top = Space.m))
+            GlassCard(Modifier.fillMaxWidth()) {
+                ActionRow(
+                    Icons.Rounded.RecordVoiceOver,
+                    "Remembered voices",
+                    onClick = { nav.push(Route.SpeakerLibrary) },
+                    subtitle = "People this phone can recognize; stored here only",
+                )
+            }
             SectionLabel("About", Modifier.padding(start = Space.xxs, top = Space.m))
             GlassCard(Modifier.fillMaxWidth()) {
                 ActionRow(Icons.AutoMirrored.Rounded.Article, "About and licenses", onClick = { nav.push(Route.About) }, subtitle = "Models, libraries and attributions")

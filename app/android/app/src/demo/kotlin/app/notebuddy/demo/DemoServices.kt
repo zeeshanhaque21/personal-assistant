@@ -61,6 +61,9 @@ class DemoServices(private val context: Context) : NoteBuddyServices, DebugContr
 
     /** Timed transcripts per uid, revealed when processing finishes. */
     private val pendingTranscripts = mutableMapOf<String, Timed>()
+    private var demoPeople = listOf(
+        app.notebuddy.domain.SpeakerPerson("person-alex", "Alex Rivera", 2, 2),
+    )
     private val startFractions = mutableMapOf<String, Float>()
     private val liveCounter = AtomicInteger(0)
     private val missingAudio = mutableListOf<Triple<String, File, Timed>>()
@@ -121,6 +124,46 @@ class DemoServices(private val context: Context) : NoteBuddyServices, DebugContr
         override suspend fun renameSpeaker(uid: String, speakerId: Int, label: String): Result<Unit> = edit(uid) { n ->
             val t = n.transcript ?: return@edit n
             n.copy(transcript = t.copy(speakers = t.speakers.map { if (it.id == speakerId) it.copy(label = label) else it }))
+        }
+
+        override suspend fun knownSpeakers(): List<app.notebuddy.domain.SpeakerPerson> = demoPeople.toList()
+
+        override suspend fun identifySpeaker(uid: String, speakerId: Int, personId: String?, name: String): Result<Unit> {
+            val clean = name.trim()
+            if (clean.isEmpty()) return Result.failure(IllegalArgumentException("Enter a name"))
+            val existing = personId?.let { id -> demoPeople.firstOrNull { it.id == id } }
+            val person = existing ?: app.notebuddy.domain.SpeakerPerson("person-${demoPeople.size + 1}", clean, 1, 1)
+            if (existing == null) demoPeople = demoPeople + person
+            return edit(uid) { n ->
+                val t = n.transcript ?: return@edit n
+                n.copy(transcript = t.copy(speakers = t.speakers.map {
+                    if (it.id == speakerId) it.copy(label = person.name, personId = person.id, identity = app.notebuddy.domain.SpeakerIdentity.CONFIRMED) else it
+                }))
+            }
+        }
+
+        override suspend fun forgetPerson(id: String): Result<Unit> {
+            demoPeople = demoPeople.filterNot { it.id == id }
+            notesFlow.value.forEach { n ->
+                n.transcript?.takeIf { t -> t.speakers.any { it.personId == id } }?.let { t ->
+                    edit(n.uid) { note ->
+                        note.copy(transcript = t.copy(speakers = t.speakers.map {
+                            if (it.personId == id) it.copy(personId = null, identity = app.notebuddy.domain.SpeakerIdentity.UNKNOWN) else it
+                        }))
+                    }
+                }
+            }
+            return Result.success(Unit)
+        }
+
+        override suspend fun forgetPersonVoices(id: String): Result<Unit> {
+            demoPeople = demoPeople.map { if (it.id == id) it.copy(exampleCount = 0, sourceCount = 0) else it }
+            return Result.success(Unit)
+        }
+
+        override suspend fun clearSpeakerLibrary(): Result<Unit> {
+            demoPeople = emptyList()
+            return Result.success(Unit)
         }
 
         override suspend fun reprocess(uid: String): Result<Unit> {

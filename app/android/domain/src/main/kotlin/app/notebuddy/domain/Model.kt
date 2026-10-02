@@ -68,10 +68,25 @@ data class Speaker(
     val identity: SpeakerIdentity = SpeakerIdentity.UNKNOWN,
     val voiceEmbedding: List<Float> = emptyList(),
     val embeddingModel: String? = null,
+    /** Isolated speech window used to build [voiceEmbedding]; lets the UI play a short excerpt. */
+    val excerptStartMs: Long? = null,
+    val excerptEndMs: Long? = null,
 )
 
 enum class SpeakerIdentity { UNKNOWN, MATCHED, CONFIRMED, UNAVAILABLE }
-data class SpeakerPerson(val id: String, val name: String)
+
+/** True when a speaker still needs a human decision and should surface in the identification prompt. */
+val Speaker.needsIdentification: Boolean
+    get() = identity == SpeakerIdentity.UNKNOWN || identity == SpeakerIdentity.MATCHED || identity == SpeakerIdentity.UNAVAILABLE
+
+/** A stable global person. [id] never changes with [name]; duplicate names get distinct ids. */
+data class SpeakerPerson(
+    val id: String,
+    val name: String,
+    /** Confirmed recordings backing recognition; two independent sources are needed before auto-matching. */
+    val exampleCount: Int = 0,
+    val sourceCount: Int = 0,
+)
 
 enum class LinkState { UNPAIRED, SEARCHING, BLE_CONNECTED, TRANSFERRING, IDLE, OFFLINE }
 

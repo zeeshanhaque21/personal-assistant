@@ -89,6 +89,33 @@ internal class NotesRepositoryImpl(
     override suspend fun knownSpeakers(): List<app.notebuddy.domain.SpeakerPerson> =
         withContext(Dispatchers.IO) { speakerLibrary?.people().orEmpty() }
 
+    override suspend fun forgetPerson(id: String): Result<Unit> = runCatching {
+        withContext(Dispatchers.IO) { speakerLibrary?.forgetPerson(id) }
+        // Unlink matching notes but keep their labels: forgetting a profile must not erase what was said.
+        for (other in current()) {
+            val t = other.transcript ?: continue
+            if (t.speakers.none { it.personId == id }) continue
+            upsert(other.copy(transcript = t.copy(speakers = t.speakers.map {
+                if (it.personId == id) it.copy(personId = null, identity = app.notebuddy.domain.SpeakerIdentity.UNKNOWN) else it
+            })))
+        }
+    }
+
+    override suspend fun forgetPersonVoices(id: String): Result<Unit> = runCatching {
+        withContext(Dispatchers.IO) { speakerLibrary?.forgetVoices(id) }
+    }
+
+    override suspend fun clearSpeakerLibrary(): Result<Unit> = runCatching {
+        withContext(Dispatchers.IO) { speakerLibrary?.clear() }
+        for (other in current()) {
+            val t = other.transcript ?: continue
+            if (t.speakers.none { it.personId != null }) continue
+            upsert(other.copy(transcript = t.copy(speakers = t.speakers.map {
+                if (it.personId != null) it.copy(personId = null, identity = app.notebuddy.domain.SpeakerIdentity.UNKNOWN) else it
+            })))
+        }
+    }
+
     override suspend fun renameSpeaker(uid: String, speakerId: Int, label: String): Result<Unit> {
         val existing = notes.value.firstOrNull { it.uid == uid }?.transcript?.speakers?.firstOrNull { it.id == speakerId }
         return identifySpeaker(uid, speakerId, existing?.personId, label)
@@ -99,7 +126,7 @@ internal class NotesRepositoryImpl(
         val transcript = note.transcript ?: error("No transcript yet")
         val speaker = transcript.speakers.firstOrNull { it.id == speakerId } ?: error("Speaker not found")
         val identified = withContext(Dispatchers.IO) {
-            speakerLibrary?.confirm(speaker, "${app.notebuddy.core.store.NoteCodec.originKey(note.origin)}:${note.uid}", personId, name)
+            speakerLibrary?.confirm(speaker, sourceKey(note), personId, name)
                 ?: speaker.copy(label = name.trim(), identity = app.notebuddy.domain.SpeakerIdentity.CONFIRMED)
         }
         upsert(note.copy(transcript = transcript.copy(speakers = transcript.speakers.map {
@@ -129,7 +156,11 @@ internal class NotesRepositoryImpl(
     override suspend fun delete(uid: String, alsoOnDevice: Boolean): Result<Unit> = runCatching {
         val n = requireNote(uid)
         if (alsoOnDevice) onDeleteOnDevice(n)
-        withContext(Dispatchers.IO) { store.delete(n) }
+        withContext(Dispatchers.IO) {
+            store.delete(n)
+            // Deleting a note removes its voice examples but keeps the person's name and other recordings.
+            speakerLibrary?.removeSource(sourceKey(n))
+        }
         _notes.value = _notes.value.filter { it.uid != uid }
     }
 
@@ -158,6 +189,10 @@ internal class NotesRepositoryImpl(
 
     private suspend fun requireNote(uid: String): Note =
         find(uid) ?: throw IllegalArgumentException("note $uid not found")
+
+    /** Stable per-recording key for a note's voice examples; two notes never share one. */
+    private fun sourceKey(note: Note): String =
+        "${app.notebuddy.core.store.NoteCodec.originKey(note.origin)}:${note.uid}"
 
     private suspend fun mutate(uid: String, block: (Note) -> Note): Result<Unit> = runCatching {
         val updated = block(requireNote(uid))

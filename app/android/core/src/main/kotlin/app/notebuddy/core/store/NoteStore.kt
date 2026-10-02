@@ -123,6 +123,8 @@ internal object NoteCodec {
                 put("identity", s.identity.name)
                 put("embeddingModel", s.embeddingModel ?: JSONObject.NULL)
                 put("voiceEmbedding", JSONArray(s.voiceEmbedding))
+                put("excerptStartMs", s.excerptStartMs ?: JSONObject.NULL)
+                put("excerptEndMs", s.excerptEndMs ?: JSONObject.NULL)
             })
         })
     }
@@ -195,6 +197,8 @@ internal object NoteCodec {
                         List(values.length()) { values.getDouble(it).toFloat() }
                             .takeIf { it.size <= 1024 && it.all(Float::isFinite) }
                     }.orEmpty(),
+                    excerptStartMs = if (s.isNull("excerptStartMs")) null else s.getLong("excerptStartMs"),
+                    excerptEndMs = if (s.isNull("excerptEndMs")) null else s.getLong("excerptEndMs"),
                 )
             }
         } ?: emptyList(),

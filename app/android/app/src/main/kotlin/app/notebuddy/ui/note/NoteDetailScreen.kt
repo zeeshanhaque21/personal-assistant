@@ -40,6 +40,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
@@ -51,6 +52,7 @@ import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PersonSearch
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Replay10
@@ -99,6 +101,7 @@ import app.notebuddy.domain.Note
 import app.notebuddy.domain.NoteStatus
 import app.notebuddy.domain.ProcessingProgress
 import app.notebuddy.domain.Speaker
+import app.notebuddy.domain.needsIdentification
 import app.notebuddy.ui.Format
 import app.notebuddy.ui.LocalServices
 import app.notebuddy.ui.device.rememberDeviceSync
@@ -145,6 +148,7 @@ private sealed interface DetailRow {
     data object Status : DetailRow { override val key = "status" }
     data object Summary : DetailRow { override val key = "summary" }
     data object EnrichmentWarning : DetailRow { override val key = "enrichment-warning" }
+    data object Identity : DetailRow { override val key = "identity" }
     data object TranscriptLabel : DetailRow { override val key = "t-label" }
     data class Turn(val index: Int) : DetailRow { override val key = "turn-$index" }
     data object Suggestions : DetailRow { override val key = "suggestions" }
@@ -217,12 +221,13 @@ private fun NoteContent(note: Note, progress: ProcessingProgress?) {
         null
     }
 
-    val rows = remember(note.status, turns.size, note.summary, note.suggestions, note.enrichmentError) {
+    val rows = remember(note.status, turns.size, note.summary, note.suggestions, note.enrichmentError, transcript?.speakers) {
         buildList {
             add(DetailRow.Header)
             if (note.status != NoteStatus.READY) add(DetailRow.Status)
             if (note.summary != null) add(DetailRow.Summary)
             if (note.enrichmentError != null) add(DetailRow.EnrichmentWarning)
+            if (transcript?.speakers?.any { it.needsIdentification } == true) add(DetailRow.Identity)
             if (turns.isNotEmpty()) {
                 add(DetailRow.TranscriptLabel)
                 turns.indices.forEach { add(DetailRow.Turn(it)) }
@@ -286,6 +291,7 @@ private fun NoteContent(note: Note, progress: ProcessingProgress?) {
                         color = c.textSecondary,
                         style = MaterialTheme.typography.bodyMedium,
                     )
+                    DetailRow.Identity -> IdentityCard(note, sheets)
                     DetailRow.Suggestions -> SuggestionSection(note, onChanged = {})
                     is DetailRow.Turn -> {
                         val turn = turns[row.index]
@@ -298,7 +304,7 @@ private fun NoteContent(note: Note, progress: ProcessingProgress?) {
                                 player.seekTo(ms)
                                 if (!player.playing && player.ready) player.toggle()
                             },
-                            onRename = { sheets.show { RenameSpeakerSheet(note, speaker ?: Speaker(turn.segment.speakerId, "Speaker ${turn.segment.speakerId + 1}"), sheets) } },
+                            onRename = { sheets.show { IdentifySpeakerSheet(note, speaker ?: Speaker(turn.segment.speakerId, "Speaker ${turn.segment.speakerId + 1}"), sheets) } },
                         )
                     }
                     DetailRow.Details -> DetailsFooter(note, onDelete = { sheets.show { DeleteSheet(note, sheets) } })
@@ -451,12 +457,21 @@ private fun NoteHeader(note: Note, sheets: SheetController) {
                 Pill(
                     text = s.label,
                     selected = false,
-                    onClick = { sheets.show { RenameSpeakerSheet(note, s, sheets) } },
+                    onClick = { sheets.show { IdentifySpeakerSheet(note, s, sheets) } },
                     leading = { SpeakerAvatar(s.id, s.label, size = 20) },
                     asToggle = false,
-                    a11yLabel = "${s.label}. Rename speaker",
+                    a11yLabel = speakerPillLabel(s),
                 )
             }
+        }
+        note.transcript?.speakers?.firstOrNull { it.needsIdentification }?.let { s ->
+            Spacer(Modifier.height(Space.xs))
+            Text(
+                identityNote(s) ?: "Tap a speaker to name their voice.",
+                style = MaterialTheme.typography.bodySmall,
+                color = c.textSecondary,
+                modifier = Modifier.padding(start = Space.xxs),
+            )
         }
         Spacer(Modifier.height(Space.xs))
         FlowRow(
@@ -730,45 +745,65 @@ private fun DeleteSheet(note: Note, sheets: SheetController) {
     }
 }
 
+private fun speakerPillLabel(s: Speaker): String {
+    val state = when (s.identity) {
+        app.notebuddy.domain.SpeakerIdentity.CONFIRMED -> "remembered voice"
+        app.notebuddy.domain.SpeakerIdentity.MATCHED -> "possible match, needs confirmation"
+        app.notebuddy.domain.SpeakerIdentity.UNAVAILABLE -> "no recognized voice"
+        app.notebuddy.domain.SpeakerIdentity.UNKNOWN -> "unidentified"
+    }
+    return "${s.label}. $state. Open to identify"
+}
+
+/** One card listing every speaker that still needs a decision; each opens the identification sheet. */
 @Composable
-private fun RenameSpeakerSheet(note: Note, speaker: Speaker, sheets: SheetController) {
-    val services = LocalServices.current
-    val messenger = LocalMessenger.current
-    val scope = rememberCoroutineScope()
+private fun IdentityCard(note: Note, sheets: SheetController) {
     val c = NoteBuddyTheme.colors
-    var name by remember(speaker) { mutableStateOf(speaker.label) }
-    val requester = remember { FocusRequester() }
-    LaunchedEffect(Unit) { requester.requestFocus() }
-    fun save() {
-        val v = name.trim()
-        if (v.isEmpty()) return
-        sheets.hide()
-        scope.launch { services.notes.renameSpeaker(note.uid, speaker.id, v).onFailure { messenger.show(it.message ?: "Could not rename") } }
-    }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        SpeakerAvatar(speaker.id, name.ifBlank { speaker.label }, size = 36)
-        Spacer(Modifier.width(Space.s))
-        Text("Rename speaker", style = MaterialTheme.typography.titleLarge, color = c.textPrimary)
-    }
-    Spacer(Modifier.height(Space.xs))
-    Text("Applies to every turn by this voice in this note.", style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
-    Spacer(Modifier.height(Space.l))
-    GlassTextField(
-        value = name,
-        onValueChange = { name = it },
-        label = "Name",
-        imeAction = ImeAction.Done,
-        onIme = ::save,
-        modifier = Modifier.focusRequester(requester),
-        isError = name.isBlank(),
-        supporting = if (name.isBlank()) "Enter a name" else null,
-    )
-    Spacer(Modifier.height(Space.xl))
-    Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-        SecondaryButton("Cancel", onClick = { sheets.hide() }, modifier = Modifier.weight(1f))
-        PrimaryButton("Save", onClick = ::save, enabled = name.isNotBlank(), modifier = Modifier.weight(1f))
+    val pending = remember(note.transcript) { note.transcript?.speakers?.filter { it.needsIdentification }.orEmpty() }
+    if (pending.isEmpty()) return
+    GlassCard(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.PersonSearch, null, tint = c.info, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(Space.s))
+            Text(
+                if (pending.size == 1) "1 voice to identify" else "${pending.size} voices to identify",
+                style = MaterialTheme.typography.titleMedium,
+                color = c.textPrimary,
+            )
+        }
+        Spacer(Modifier.height(Space.xs))
+        Text(
+            "Recording and transcript are unaffected. Names may be remembered on this phone for future notes.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = c.textSecondary,
+        )
+        Spacer(Modifier.height(Space.s))
+        pending.forEach { s ->
+            Spacer(Modifier.height(Space.xxs))
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(Radius.s))
+                    .clickable(role = Role.Button, onClickLabel = "Identify ${s.label}") {
+                        sheets.show { IdentifySpeakerSheet(note, s, sheets) }
+                    }
+                    .heightIn(min = 48.dp)
+                    .padding(vertical = Space.xxs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SpeakerAvatar(s.id, s.label, size = 28)
+                Spacer(Modifier.width(Space.s))
+                Column(Modifier.weight(1f)) {
+                    Text(s.label, style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
+                    Text(identityNote(s) ?: "Name this voice", style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
+                }
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.textSecondary)
+            }
+        }
     }
 }
+
+/* Bottom of the note screen: identity management lives in Settings > Remembered voices. */
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

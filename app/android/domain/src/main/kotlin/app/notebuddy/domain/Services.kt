@@ -38,7 +38,12 @@ interface NotesRepository {
     suspend fun learnedCorrections(): List<LearnedCorrection> = emptyList()
     suspend fun forgetCorrection(id: String): Result<Unit> = Result.failure(UnsupportedOperationException())
     suspend fun editLearnedCorrection(id: String, replacement: String): Result<Unit> = Result.failure(UnsupportedOperationException())
+    /** Forget a person entirely: their name, every stored voice example and the link on matching notes. */
     suspend fun forgetPerson(id: String): Result<Unit> = Result.failure(UnsupportedOperationException())
+    /** Keep the person and their name, but drop every stored voice example so they stop auto-matching. */
+    suspend fun forgetPersonVoices(id: String): Result<Unit> = Result.failure(UnsupportedOperationException())
+    /** Remove every person and voice example from the local library. Does not touch note transcripts. */
+    suspend fun clearSpeakerLibrary(): Result<Unit> = Result.failure(UnsupportedOperationException())
     suspend fun reprocess(uid: String): Result<Unit>
     /** Re-run only the SUGGEST stage, optionally forcing the remote backend. */
     suspend fun resuggest(uid: String, remote: Boolean): Result<Unit>
