@@ -29,17 +29,23 @@ internal object ReviewNotifier {
     /** The channel plus everything posted so far; created once per process, written only when [note] is new. */
     private var announced: MutableSet<String>? = null
 
-    fun notify(context: Context, note: Note) {
-        if (!needsReview(note)) return
+    /**
+     * Posts the review notification the first time a note has reviewable corrections. Returns true when it
+     * posted (or would have posted) so the caller can suppress the suggestions notification; false when there
+     * is nothing to review, meaning the suggestions notification is the right completion message.
+     */
+    fun notify(context: Context, note: Note): Boolean {
+        if (!needsReview(note)) return false
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            return
+            // Still consume the announcement: the note is review-worthy, so suggestions must not replace it.
+            return true
         }
         val ledgerFile = File(context.filesDir, "review-notified.txt")
         val sent = announced ?: load(ledgerFile).toMutableSet().also { announced = it }
-        if (!sent.add(note.uid)) return
+        if (!sent.add(note.uid)) return true
         persist(ledgerFile, sent)
 
-        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return true
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL, "Review", NotificationManager.IMPORTANCE_DEFAULT),
         )
@@ -54,6 +60,7 @@ internal object ReviewNotifier {
             .setContentIntent(openNote(context, note.uid))
         runCatching { NotificationManagerCompat.from(context).notify(note.uid.hashCode(), builder.build()) }
             .onFailure { android.util.Log.w(TAG, "could not post review notification", it) }
+        return true
     }
 
     private fun needsReview(note: Note): Boolean {

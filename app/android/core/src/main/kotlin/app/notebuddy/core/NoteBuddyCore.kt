@@ -157,9 +157,11 @@ object NoteBuddyCore {
             speakerLibrary = speakerLibrary,
             correctionMemory = correctionMemory,
             onSuggestions = { note ->
-                SuggestionNotifier.notify(app, note, "Suggestions ready: " + (note.title ?: note.summary?.take(40) ?: "note"))
-                // The same completion also announces reviewable corrections, once per note (plan Q30).
-                ReviewNotifier.notify(app, note)
+                // One completion notification per note (plan step 11). When the transcript has reviewable
+                // corrections that is the message; otherwise it points at the suggested actions.
+                if (!ReviewNotifier.notify(app, note)) {
+                    SuggestionNotifier.notify(app, note, "Suggestions ready: " + (note.title ?: note.summary?.take(40) ?: "note"))
+                }
             },
         )
 
