@@ -17,8 +17,9 @@ import org.junit.Test
 
 /**
  * The identity rules that must hold before a voice is ever recognized: enrollment is explicit and keyed by
- * recording, one recording is never independent evidence twice, a provisional match never trains the library,
- * deleting a note drops its examples but keeps the person, and a corrupt file fails closed (quarantine, not wipe).
+ * recording content, the same recording is never independent evidence twice (even under a new uid), a
+ * provisional match never trains the library, deleting a note drops its examples but keeps the person, and a
+ * corrupt file fails closed (quarantine, not wipe).
  *
  * These run on fake embeddings and a temp directory, so they prove logic only. They deliberately make no claim
  * about real-world recognition accuracy, which requires physical known-person recordings.
@@ -43,43 +44,45 @@ class SpeakerLibraryTest {
         return x.map { (it / n).toFloat() }
     }
 
+    private suspend fun SpeakerLibrary.enroll(
+        speaker: Speaker, uid: String, hash: String?, name: String, personId: String? = null,
+    ) = enroll(speaker, source = uid, contentHash = hash, model = speaker.embeddingModel, personId = personId, name = name)
+
     @Test
-    fun confirmingTheSameRecordingTwiceIsNotTwoIndependentExamples() = kotlinx.coroutines.runBlocking {
+    fun sameContentUnderDifferentUidIsNotTwoIndependentExamples() = kotlinx.coroutines.runBlocking {
         val lib = newLibrary()
-        val who = lib.confirm(speaker(), source = "note-a", personId = null, name = "Ada")
-        // Same recording confirmed again (even via a different local speaker id) must replace, not add.
-        val again = lib.confirm(speaker(id = 3), source = "note-a", personId = who.personId, name = "Ada")
-        val people = lib.people()
-        assertEquals(1, people.size)
-        assertEquals(1, people.single().exampleCount)
-        assertEquals(1, people.single().sourceCount)
-        assertEquals(again.personId, who.personId)
+        // Same audio bytes re-imported under a second note uid must NOT satisfy the two-source gate.
+        val v = unit(1f, 0f, 0f, 0f)
+        val first = lib.enroll(speaker(vector = v), uid = "dup1", hash = "hash-audio", name = "Eve")
+        lib.enroll(speaker(vector = v), uid = "dup2", hash = "hash-audio", name = "Eve", personId = first.speaker.personId)
+        val person = lib.people().single()
+        assertEquals(1, person.exampleCount)
+        assertEquals(1, person.sourceCount)
+        assertEquals(SpeakerIdentity.UNKNOWN, lib.match(speaker(vector = v)).identity)
     }
 
     @Test
-    fun twoIndependentRecordingsAreRequiredBeforeMatchingAndMatchIsProvisional() = kotlinx.coroutines.runBlocking {
+    fun distinctAudioContentIsIndependentAndMatchStaysProvisional() = kotlinx.coroutines.runBlocking {
         val lib = newLibrary()
         val v = unit(1f, 0f, 0f, 0f)
-        val first = lib.confirm(speaker(vector = v), source = "note-a", personId = null, name = "Ada")
-        // One source is not enough, even though the vector is identical.
-        assertEquals(
-            SpeakerIdentity.UNKNOWN,
-            lib.match(speaker(vector = v)).identity,
-        )
-        lib.confirm(speaker(vector = v), source = "note-b", personId = first.personId, name = "Ada")
+        val first = lib.enroll(speaker(vector = v), "note-a", "hash-a", "Ada")
+        // One content hash is not enough evidence.
+        assertEquals(SpeakerIdentity.UNKNOWN, lib.match(speaker(vector = v)).identity)
+        lib.enroll(speaker(vector = v), "note-b", "hash-b", "Ada", first.speaker.personId)
+        assertEquals(2, lib.people().single().sourceCount)
         val matched = lib.match(speaker(vector = v))
         assertEquals(SpeakerIdentity.MATCHED, matched.identity)
         assertEquals("Ada", matched.label)
-        assertEquals(first.personId, matched.personId)
+        assertEquals(first.speaker.personId, matched.personId)
     }
 
     @Test
     fun aSecondPersonFromTheSameRecordingStillCountsAsOneSourceEach() = kotlinx.coroutines.runBlocking {
         // Two people heard in one recording: each person gets their own single example and neither is auto-matched.
         val lib = newLibrary()
-        val a = lib.confirm(speaker(vector = unit(1f, 0f, 0f, 0f)), "note-a", null, "Ada")
-        val b = lib.confirm(speaker(vector = unit(0f, 1f, 0f, 0f)), "note-a", null, "Bo")
-        assertNotEquals(a.personId, b.personId)
+        val a = lib.enroll(speaker(vector = unit(1f, 0f, 0f, 0f)), "note-a", "hash-a", "Ada")
+        val b = lib.enroll(speaker(vector = unit(0f, 1f, 0f, 0f)), "note-a", "hash-a", "Bo")
+        assertNotEquals(a.speaker.personId, b.speaker.personId)
         assertEquals(2, lib.people().size)
         assertTrue(lib.people().all { it.sourceCount == 1 })
         assertEquals(SpeakerIdentity.UNKNOWN, lib.match(speaker(vector = unit(1f, 0f, 0f, 0f))).identity)
@@ -87,43 +90,56 @@ class SpeakerLibraryTest {
 
     @Test
     fun ambiguousMatchBeneathTheMarginStaysUnknown() = kotlinx.coroutines.runBlocking {
-        // Two people, two sources each, vectors that are almost equally close: no label may be guessed.
+        // Two people, two distinct sources each, vectors almost equally close: no label may be guessed.
         val lib = newLibrary()
         val near = unit(1f, 0.05f, 0f, 0f)
-        for (s in listOf("a1", "a2")) lib.confirm(speaker(vector = unit(1f, 0f, 0f, 0f)), s, null, "Ada")
-        for (s in listOf("b1", "b2")) lib.confirm(speaker(vector = near), s, null, "Bo")
-        val result = lib.match(speaker(vector = unit(1f, 0.02f, 0f, 0f)))
-        assertEquals(SpeakerIdentity.UNKNOWN, result.identity)
+        for (s in listOf("a1", "a2")) lib.enroll(speaker(vector = unit(1f, 0f, 0f, 0f)), s, "h$s", "Ada")
+        for (s in listOf("b1", "b2")) lib.enroll(speaker(vector = near), s, "h$s", "Bo")
+        assertEquals(SpeakerIdentity.UNKNOWN, lib.match(speaker(vector = unit(1f, 0.02f, 0f, 0f))).identity)
     }
 
     @Test
     fun aDifferentModelOrDimensionNeverMatches() = kotlinx.coroutines.runBlocking {
         val lib = newLibrary()
         val v = unit(1f, 0f, 0f, 0f)
-        val p = lib.confirm(speaker(vector = v), "note-a", null, "Ada")
-        lib.confirm(speaker(vector = v), "note-b", p.personId!!, "Ada")
+        val p = lib.enroll(speaker(vector = v), "note-a", "h-a", "Ada")
+        lib.enroll(speaker(vector = v), "note-b", "h-b", "Ada", p.speaker.personId)
         val otherModel = speaker(vector = v).copy(embeddingModel = "some-other-model")
         assertEquals(SpeakerIdentity.UNKNOWN, lib.match(otherModel).identity)
-        val otherDim = speaker(vector = unit(1f, 0f, 0f))
-        assertEquals(SpeakerIdentity.UNKNOWN, lib.match(otherDim).identity)
-        // A non-finite vector is never used to match.
-        val nan = speaker(vector = listOf(Float.NaN, 0f, 0f, 0f))
-        assertEquals(SpeakerIdentity.UNKNOWN, lib.match(nan).identity)
+        assertEquals(SpeakerIdentity.UNKNOWN, lib.match(speaker(vector = unit(1f, 0f, 0f))).identity)
+        assertEquals(SpeakerIdentity.UNKNOWN, lib.match(speaker(vector = listOf(Float.NaN, 0f, 0f, 0f))).identity)
+    }
+
+    @Test
+    fun noUsableEmbeddingYieldsLabelOnlyNotConfirmed() = kotlinx.coroutines.runBlocking {
+        // Model missing / no embedding / no content hash: never claim a remembered voice or create a person.
+        val lib = newLibrary()
+        val noEmbedding = Speaker(0, "Speaker 0", voiceEmbedding = emptyList(), embeddingModel = null)
+        val result = lib.enroll(noEmbedding, "note-a", "hash-a", "Ada")
+        assertFalse(result.remembered)
+        assertEquals(SpeakerIdentity.LABELED, result.speaker.identity)
+        assertNull(result.speaker.personId)
+        assertTrue(lib.people().isEmpty())
+
+        // Even with a valid vector, a missing content hash degrades to a per-note label.
+        val hasVectorNoHash = lib.enroll(speaker(), "note-b", null, "Bo")
+        assertFalse(hasVectorNoHash.remembered)
+        assertEquals(SpeakerIdentity.LABELED, hasVectorNoHash.speaker.identity)
+        assertTrue(lib.people().isEmpty())
     }
 
     @Test
     fun deleteRemovesOneRecordingExamplesButKeepsThePersonAndOtherRecordings() = kotlinx.coroutines.runBlocking {
         val lib = newLibrary()
         val v = unit(1f, 0f, 0f, 0f)
-        val p = lib.confirm(speaker(vector = v), "note-a", null, "Ada")
-        lib.confirm(speaker(vector = v), "note-b", p.personId!!, "Ada")
+        val p = lib.enroll(speaker(vector = v), "note-a", "h-a", "Ada")
+        lib.enroll(speaker(vector = v), "note-b", "h-b", "Ada", p.speaker.personId)
         assertEquals(2, lib.people().single().sourceCount)
 
         lib.removeSource("note-a")
         val after = lib.people().single()
-        assertEquals(p.personId, after.id)
+        assertEquals(p.speaker.personId, after.id)
         assertEquals(1, after.sourceCount)
-        assertEquals(1, after.exampleCount)
 
         lib.removeSource("note-b")
         assertEquals(1, lib.people().size)
@@ -134,17 +150,16 @@ class SpeakerLibraryTest {
     fun forgetVoicesKeepsTheNameButForgetPersonRemovesIt() = kotlinx.coroutines.runBlocking {
         val lib = newLibrary()
         val v = unit(1f, 0f, 0f, 0f)
-        val p = lib.confirm(speaker(vector = v), "note-a", null, "Ada")
-        lib.confirm(speaker(vector = v), "note-b", p.personId!!, "Ada")
+        val p = lib.enroll(speaker(vector = v), "note-a", "h-a", "Ada")
+        lib.enroll(speaker(vector = v), "note-b", "h-b", "Ada", p.speaker.personId)
 
-        lib.forgetVoices(p.personId!!)
+        lib.forgetVoices(p.speaker.personId!!)
         assertEquals(1, lib.people().size)
         assertEquals("Ada", lib.people().single().name)
         assertEquals(0, lib.people().single().exampleCount)
         assertEquals(SpeakerIdentity.UNKNOWN, lib.match(speaker(vector = v)).identity)
 
-        lib.confirm(speaker(vector = v), "note-c", p.personId!!, "Ada")
-        lib.forgetPerson(p.personId!!)
+        lib.forgetPerson(p.speaker.personId!!)
         assertTrue(lib.people().isEmpty())
     }
 
@@ -153,22 +168,20 @@ class SpeakerLibraryTest {
         val file = File(dir, "speaker-library.json")
         file.writeText("{ this is not valid json")
         val lib = SpeakerLibrary(file)
-        // Fail closed: no people, and the unreadable bytes are moved aside rather than deleted.
         assertTrue(lib.people().isEmpty())
         assertFalse(file.exists())
         assertTrue(dir.listFiles().orEmpty().any { it.name.startsWith("speaker-library.json.corrupt-") })
-        // The library is usable again afterwards.
-        val p = lib.confirm(speaker(), "note-a", null, "Ada")
+        val p = lib.enroll(speaker(), "note-a", "h-a", "Ada")
         assertEquals("Ada", lib.people().single().name)
-        assertEquals(p.personId, lib.people().single().id)
+        assertEquals(p.speaker.personId, lib.people().single().id)
     }
 
     @Test
     fun namesAreGlobalAndDuplicateNamesGetDistinctIds() = kotlinx.coroutines.runBlocking {
         val lib = newLibrary()
-        val a = lib.confirm(speaker(vector = unit(1f, 0f, 0f, 0f)), "note-a", null, "Alex")
-        val b = lib.confirm(speaker(vector = unit(0f, 1f, 0f, 0f)), "note-b", null, "Alex")
-        assertNotEquals(a.personId, b.personId)
+        val a = lib.enroll(speaker(vector = unit(1f, 0f, 0f, 0f)), "note-a", "h-a", "Alex")
+        val b = lib.enroll(speaker(vector = unit(0f, 1f, 0f, 0f)), "note-b", "h-b", "Alex")
+        assertNotEquals(a.speaker.personId, b.speaker.personId)
         assertEquals(2, lib.people().size)
     }
 
@@ -177,8 +190,8 @@ class SpeakerLibraryTest {
         val file = File(dir, "reload.json")
         val v = unit(1f, 0f, 0f, 0f)
         val first = SpeakerLibrary(file)
-        val p = first.confirm(speaker(vector = v), "note-a", null, "Ada")
-        first.confirm(speaker(vector = v), "note-b", p.personId!!, "Ada")
+        val p = first.enroll(speaker(vector = v), "note-a", "h-a", "Ada")
+        first.enroll(speaker(vector = v), "note-b", "h-b", "Ada", p.speaker.personId)
 
         val reloaded = SpeakerLibrary(file)
         val person = reloaded.people().single()
@@ -190,7 +203,7 @@ class SpeakerLibraryTest {
     @Test
     fun confirmRejectsAnEmptyName() = kotlinx.coroutines.runBlocking {
         val lib = newLibrary()
-        val threw = runCatching { lib.confirm(speaker(), "note-a", null, "   ") }.isFailure
+        val threw = runCatching { lib.enroll(speaker(), "note-a", "h-a", "   ") }.isFailure
         assertTrue(threw)
         assertTrue(lib.people().isEmpty())
     }

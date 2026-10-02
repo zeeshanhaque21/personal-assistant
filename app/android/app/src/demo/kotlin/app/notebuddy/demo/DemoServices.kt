@@ -131,6 +131,19 @@ class DemoServices(private val context: Context) : NoteBuddyServices, DebugContr
         override suspend fun identifySpeaker(uid: String, speakerId: Int, personId: String?, name: String): Result<Unit> {
             val clean = name.trim()
             if (clean.isEmpty()) return Result.failure(IllegalArgumentException("Enter a name"))
+            // Label-only: links to an existing person without enrolling a voice example.
+            return edit(uid) { n ->
+                val t = n.transcript ?: return@edit n
+                n.copy(transcript = t.copy(speakers = t.speakers.map {
+                    if (it.id == speakerId) it.copy(label = clean, personId = personId ?: it.personId,
+                        identity = app.notebuddy.domain.SpeakerIdentity.LABELED) else it
+                }))
+            }
+        }
+
+        override suspend fun rememberSpeakerVoice(uid: String, speakerId: Int, personId: String?, name: String): Result<Unit> {
+            val clean = name.trim()
+            if (clean.isEmpty()) return Result.failure(IllegalArgumentException("Enter a name"))
             val existing = personId?.let { id -> demoPeople.firstOrNull { it.id == id } }
             val person = existing ?: app.notebuddy.domain.SpeakerPerson("person-${demoPeople.size + 1}", clean, 1, 1)
             if (existing == null) demoPeople = demoPeople + person
@@ -158,6 +171,16 @@ class DemoServices(private val context: Context) : NoteBuddyServices, DebugContr
 
         override suspend fun forgetPersonVoices(id: String): Result<Unit> {
             demoPeople = demoPeople.map { if (it.id == id) it.copy(exampleCount = 0, sourceCount = 0) else it }
+            // Revoke the remembered-voice claim on notes while keeping the name as a per-note label.
+            notesFlow.value.forEach { n ->
+                n.transcript?.takeIf { t -> t.speakers.any { it.personId == id && it.identity == app.notebuddy.domain.SpeakerIdentity.CONFIRMED } }?.let { t ->
+                    edit(n.uid) { note ->
+                        note.copy(transcript = t.copy(speakers = t.speakers.map {
+                            if (it.personId == id) it.copy(identity = app.notebuddy.domain.SpeakerIdentity.LABELED) else it
+                        }))
+                    }
+                }
+            }
             return Result.success(Unit)
         }
 

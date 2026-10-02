@@ -749,6 +749,7 @@ private fun speakerPillLabel(s: Speaker): String {
     val state = when (s.identity) {
         app.notebuddy.domain.SpeakerIdentity.CONFIRMED -> "remembered voice"
         app.notebuddy.domain.SpeakerIdentity.MATCHED -> "possible match, needs confirmation"
+        app.notebuddy.domain.SpeakerIdentity.LABELED -> "named on this note only"
         app.notebuddy.domain.SpeakerIdentity.UNAVAILABLE -> "no recognized voice"
         app.notebuddy.domain.SpeakerIdentity.UNKNOWN -> "unidentified"
     }

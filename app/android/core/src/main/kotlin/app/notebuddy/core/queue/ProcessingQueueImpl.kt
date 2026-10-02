@@ -262,17 +262,20 @@ internal class ProcessingQueueImpl(
                         base,
                     )
                     voices.copy(speakers = voices.speakers.map { speaker ->
-                        // A user-confirmed name is authoritative and is never replaced by a fresh suggestion.
-                        val confirmed = note.transcript?.speakers?.firstOrNull {
-                            it.id == speaker.id && it.identity == app.notebuddy.domain.SpeakerIdentity.CONFIRMED
+                        // A user-confirmed remembered voice or an explicit per-note label is authoritative and
+                        // is never replaced by a fresh suggestion.
+                        val settled = note.transcript?.speakers?.firstOrNull {
+                            it.id == speaker.id && (it.identity == app.notebuddy.domain.SpeakerIdentity.CONFIRMED ||
+                                it.identity == app.notebuddy.domain.SpeakerIdentity.LABELED)
                         }
-                        confirmed?.let { c -> speaker.copy(label = c.label, personId = c.personId, identity = c.identity) }
+                        settled?.let { c -> speaker.copy(label = c.label, personId = c.personId, identity = c.identity) }
                             ?: speakerLibrary?.match(speaker) ?: speaker
                     })
                 } catch (t: Exception) {
                     Log.w(TAG, "Voice identity unavailable for ${note.uid}", t)
                     base.copy(speakers = base.speakers.map {
-                        if (it.identity == app.notebuddy.domain.SpeakerIdentity.CONFIRMED) it else
+                        if (it.identity == app.notebuddy.domain.SpeakerIdentity.CONFIRMED ||
+                            it.identity == app.notebuddy.domain.SpeakerIdentity.LABELED) it else
                             it.copy(identity = app.notebuddy.domain.SpeakerIdentity.UNAVAILABLE)
                     })
                 }

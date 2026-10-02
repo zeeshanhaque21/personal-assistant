@@ -26,25 +26,30 @@ import kotlin.math.sqrt
  * deleted: a transient read failure must never silently wipe a user's enrolled voices.
  */
 internal class SpeakerLibrary(private val file: File) {
-    private data class Example(val source: String, val model: String, val vector: List<Float>)
+    private data class Example(
+        /** Recording identity the example came from; used for provenance/cleanup, not for independence. */
+        val source: String,
+        /** Hash of the validated audio bytes. Two examples are independent only if their hashes differ. */
+        val contentHash: String,
+        val model: String,
+        val vector: List<Float>,
+    )
     private data class Person(val id: String, val name: String, val examples: List<Example>)
     private val mutex = Mutex()
 
+    private fun toPerson(p: Person) = SpeakerPerson(
+        id = p.id,
+        name = p.name,
+        exampleCount = p.examples.size,
+        sourceCount = p.examples.map { it.contentHash }.distinct().size,
+    )
+
     suspend fun people(): List<SpeakerPerson> = mutex.withLock {
-        load().map {
-            SpeakerPerson(
-                id = it.id,
-                name = it.name,
-                exampleCount = it.examples.size,
-                sourceCount = it.examples.map { e -> e.source }.distinct().size,
-            )
-        }.sortedBy { it.name.lowercase() }
+        load().map(::toPerson).sortedBy { it.name.lowercase() }
     }
 
     suspend fun person(id: String): SpeakerPerson? = mutex.withLock {
-        load().firstOrNull { it.id == id }?.let {
-            SpeakerPerson(it.id, it.name, it.examples.size, it.examples.map { e -> e.source }.distinct().size)
-        }
+        load().firstOrNull { it.id == id }?.let(::toPerson)
     }
 
     /**
@@ -52,8 +57,8 @@ internal class SpeakerLibrary(private val file: File) {
      * ([SpeakerIdentity.MATCHED]) and never an automatic confirmed label.
      *
      * Requires [MATCH_THRESHOLD] plus [MATCH_MARGIN] separation from the next plausible person, and at least two
-     * independent, user-confirmed recordings for the person. Comparisons are only made against examples with the
-     * same model id and vector dimension.
+     * examples from distinct recording content ([Example.contentHash]) for the person. Comparisons are only made
+     * against examples with the same model id and vector dimension.
      */
     suspend fun match(speaker: Speaker): Speaker = mutex.withLock {
         val vector = speaker.voiceEmbedding
@@ -65,8 +70,9 @@ internal class SpeakerLibrary(private val file: File) {
                 .map { e -> cosine(vector, e.vector) }
                 .filter { it.isFinite() }
                 .sortedDescending()
-            // Two independent recordings are needed before a name can be auto-suggested at all.
-            if (scores.size < 2) null else person to scores[1]
+            // Distinct recording content is required before a name can be auto-suggested at all.
+            val distinctContent = person.examples.map { it.contentHash }.distinct().size
+            if (distinctContent < 2 || scores.size < 2) null else person to scores[1]
         }.sortedByDescending { it.second }
         val best = candidates.firstOrNull() ?: return@withLock speaker
         val runnerUp = candidates.getOrNull(1)?.second ?: -1f
@@ -75,11 +81,23 @@ internal class SpeakerLibrary(private val file: File) {
     }
 
     /**
-     * The only path that enrolls a voice. [personId] null creates a new person; an existing id renames/extends
-     * that person. [source] identifies the recording, so confirming the same recording again replaces its one
-     * example instead of counting as independent evidence.
+     * The only path that enrolls a voice. [personId] null creates a new person; an existing id extends/renames
+     * that person. [contentHash] is a hash of the validated audio: the same recording (same hash) replaces its
+     * single example instead of counting as independent evidence, even under a different note uid.
+     *
+     * When [speaker] has no usable embedding on a compatible model, **no example is written and no
+     * [SpeakerIdentity.CONFIRMED] is returned**: the name is applied as a per-note [SpeakerIdentity.LABELED]
+     * so the UI never claims a remembered voice that does not exist. [remembered] reports whether an example
+     * was actually stored.
      */
-    suspend fun confirm(speaker: Speaker, source: String, personId: String?, name: String): Speaker = mutex.withLock {
+    suspend fun enroll(
+        speaker: Speaker,
+        source: String,
+        contentHash: String?,
+        model: String?,
+        personId: String?,
+        name: String,
+    ): EnrollResult = mutex.withLock {
         val clean = name.trim()
         require(clean.isNotEmpty() && clean.length <= 100) { "Enter a name of at most 100 characters" }
         val people = load().toMutableList()
@@ -87,17 +105,30 @@ internal class SpeakerLibrary(private val file: File) {
             people.firstOrNull { it.id == id } ?: throw IllegalArgumentException("Selected person no longer exists")
         }
         val person = existing ?: Person(UUID.randomUUID().toString(), clean, emptyList())
-        val example = speaker.embeddingModel?.takeIf { valid(speaker.voiceEmbedding) }
-            ?.let { Example(source, it, speaker.voiceEmbedding) }
-        // One recording contributes at most one example per person, even when diarization split their voice.
-        val examples = if (example == null) person.examples else
-            (person.examples.filterNot { it.source == source } + example).takeLast(MAX_EXAMPLES)
+        val usableModel = model?.takeIf { it.isNotBlank() && valid(speaker.voiceEmbedding) }
+        val usableHash = contentHash?.takeIf { it.isNotBlank() }
+        if (usableModel == null || usableHash == null) {
+            // No voiceprint to store: keep the name/identity association as a per-note label only.
+            return@withLock EnrollResult(
+                speaker = speaker.copy(label = clean, personId = existing?.id, identity = SpeakerIdentity.LABELED),
+                remembered = false,
+            )
+        }
+        val example = Example(source, usableHash, usableModel, speaker.voiceEmbedding)
+        // One recording contributes at most one example per person, even when diarization split their voice,
+        // and even when the same audio reappears under a different note uid.
+        val examples = (person.examples.filterNot { it.contentHash == usableHash } + example).takeLast(MAX_EXAMPLES)
         val updated = person.copy(name = clean, examples = examples)
         people.removeAll { it.id == updated.id }
         people += updated
         save(people)
-        speaker.copy(label = updated.name, personId = updated.id, identity = SpeakerIdentity.CONFIRMED)
+        EnrollResult(
+            speaker = speaker.copy(label = updated.name, personId = updated.id, identity = SpeakerIdentity.CONFIRMED),
+            remembered = true,
+        )
     }
+
+    data class EnrollResult(val speaker: Speaker, val remembered: Boolean)
 
     /** Drops the examples extracted from one recording across every person; used when a note is deleted. */
     suspend fun removeSource(source: String): Unit = mutex.withLock {
@@ -150,7 +181,11 @@ internal class SpeakerLibrary(private val file: File) {
                 val v = e.getJSONArray("vector")
                 val vector = List(v.length()) { v.getDouble(it).toFloat() }
                 require(valid(vector)) { "Invalid stored voice embedding" }
-                Example(e.getString("source"), e.getString("model"), vector)
+                // Pre-content-hash records fall back to their source string as the content key, preserving
+                // whatever independence they already claimed; new enrollments always carry a real hash.
+                val source = e.getString("source")
+                val contentHash = e.optString("contentHash", "").ifBlank { source }
+                Example(source, contentHash, e.getString("model"), vector)
             })
         }
     }
@@ -165,8 +200,8 @@ internal class SpeakerLibrary(private val file: File) {
         val rows = JSONArray()
         for (p in people) rows.put(JSONObject().put("id", p.id).put("name", p.name)
             .put("examples", JSONArray().apply {
-                for (e in p.examples) put(JSONObject().put("source", e.source).put("model", e.model)
-                    .put("vector", JSONArray(e.vector)))
+                for (e in p.examples) put(JSONObject().put("source", e.source).put("contentHash", e.contentHash)
+                    .put("model", e.model).put("vector", JSONArray(e.vector)))
             }))
         writeTextAtomic(file, JSONObject().put("version", VERSION).put("people", rows).toString())
     }

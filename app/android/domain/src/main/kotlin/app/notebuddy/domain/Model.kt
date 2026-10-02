@@ -73,11 +73,18 @@ data class Speaker(
     val excerptEndMs: Long? = null,
 )
 
-enum class SpeakerIdentity { UNKNOWN, MATCHED, CONFIRMED, UNAVAILABLE }
+enum class SpeakerIdentity { UNKNOWN, MATCHED, CONFIRMED, LABELED, UNAVAILABLE }
 
-/** True when a speaker still needs a human decision and should surface in the identification prompt. */
+/**
+ * True when a speaker still needs a human decision and should surface in the identification prompt.
+ * A per-note [SpeakerIdentity.LABELED] name is a decision already made, so it is not pending.
+ */
 val Speaker.needsIdentification: Boolean
     get() = identity == SpeakerIdentity.UNKNOWN || identity == SpeakerIdentity.MATCHED || identity == SpeakerIdentity.UNAVAILABLE
+
+/** True only when this speaker is backed by a stored, cross-recording voice example that can be reused. */
+val Speaker.hasRememberedVoice: Boolean
+    get() = identity == SpeakerIdentity.CONFIRMED
 
 /** A stable global person. [id] never changes with [name]; duplicate names get distinct ids. */
 data class SpeakerPerson(

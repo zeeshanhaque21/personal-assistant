@@ -122,7 +122,9 @@ internal object NoteCodec {
                 put("personId", s.personId ?: JSONObject.NULL)
                 put("identity", s.identity.name)
                 put("embeddingModel", s.embeddingModel ?: JSONObject.NULL)
-                put("voiceEmbedding", JSONArray(s.voiceEmbedding))
+                // The voice embedding is deliberately NOT serialized into the note record: it is derived
+                // biometric data and lives only in the excluded speaker-library file. Older encoders wrote it,
+                // so decode still reads it for backward compatibility.
                 put("excerptStartMs", s.excerptStartMs ?: JSONObject.NULL)
                 put("excerptEndMs", s.excerptEndMs ?: JSONObject.NULL)
             })

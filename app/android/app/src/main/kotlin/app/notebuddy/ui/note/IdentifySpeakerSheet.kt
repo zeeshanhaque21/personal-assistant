@@ -56,6 +56,8 @@ import androidx.compose.ui.text.style.TextOverflow
 internal fun identityNote(speaker: Speaker): String? = when (speaker.identity) {
     SpeakerIdentity.CONFIRMED -> "Remembered voice"
     SpeakerIdentity.MATCHED -> "Possible match - confirm or correct"
+    // Named for this note only; no cross-recording voice was stored or should be claimed.
+    SpeakerIdentity.LABELED -> "Named on this note only - voice not remembered"
     // No voice model or unusable audio: per-note label only, no cross-recording recognition.
     SpeakerIdentity.UNAVAILABLE -> "No recognized voice - name only for this note"
     SpeakerIdentity.UNKNOWN -> null
@@ -78,7 +80,9 @@ internal fun IdentifySpeakerSheet(note: Note, speaker: Speaker, sheets: SheetCon
     LaunchedEffect(note.uid, speaker.id) { people = runCatching { services.notes.knownSpeakers() }.getOrDefault(emptyList()) }
 
     var name by remember(speaker.id) { mutableStateOf(speaker.label) }
-    var rememberVoice by remember(speaker.id) { mutableStateOf(speaker.identity != SpeakerIdentity.MATCHED) }
+    // Enrollment is opt-in only: the toggle never starts ON from an existing identity, so a save never
+    // trains the library (or re-writes an existing example) unless the user explicitly turns this on.
+    var rememberVoice by remember(speaker.id) { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
 
     // A dedicated short player so the excerpt is playable without leaving the sheet.
@@ -99,7 +103,14 @@ internal fun IdentifySpeakerSheet(note: Note, speaker: Speaker, sheets: SheetCon
         if (target.isEmpty()) return
         busy = true
         scope.launch {
-            services.notes.identifySpeaker(note.uid, speaker.id, person?.id, target).fold(
+            // Enrollment is only ever reached through the explicit "Remember this voice" toggle. A plain
+            // rename/assign (toggle OFF) updates the label and person link but never writes a voice example.
+            val call = if (rememberVoice) {
+                services.notes.rememberSpeakerVoice(note.uid, speaker.id, person?.id, target)
+            } else {
+                services.notes.identifySpeaker(note.uid, speaker.id, person?.id, target)
+            }
+            call.fold(
                 onSuccess = { sheets.hide() },
                 onFailure = { busy = false; messenger.show(it.message ?: "Could not save this name") },
             )

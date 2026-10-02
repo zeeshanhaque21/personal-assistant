@@ -114,8 +114,10 @@ internal class SpeakerVoices(
 
     private fun Transcript.withUnavailable(newModel: String?): Transcript =
         copy(speakers = speakers.map {
-            // A user-confirmed identity is authoritative and survives an unavailable voice model.
-            if (it.identity == SpeakerIdentity.CONFIRMED) it else it.copy(identity = SpeakerIdentity.UNAVAILABLE)
+            // A user-settled identity (confirmed remembered voice or explicit per-note label) is authoritative
+            // and survives an unavailable voice model.
+            if (it.identity == SpeakerIdentity.CONFIRMED || it.identity == SpeakerIdentity.LABELED) it
+            else it.copy(identity = SpeakerIdentity.UNAVAILABLE)
         })
 
     private class SherpaExtractor(model: File) : Extractor {

@@ -3,11 +3,14 @@ package app.notebuddy.core.notes
 import app.notebuddy.core.record.RecorderHub
 import app.notebuddy.core.record.WavWriter
 import app.notebuddy.core.store.MarkdownExport
+import app.notebuddy.core.store.NoteCodec
 import app.notebuddy.core.store.NoteStore
+import app.notebuddy.core.util.sha256Hex
 import app.notebuddy.domain.Note
 import app.notebuddy.domain.NoteOrigin
 import app.notebuddy.domain.NoteStatus
 import app.notebuddy.domain.NotesRepository
+import app.notebuddy.domain.SpeakerIdentity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -96,13 +99,22 @@ internal class NotesRepositoryImpl(
             val t = other.transcript ?: continue
             if (t.speakers.none { it.personId == id }) continue
             upsert(other.copy(transcript = t.copy(speakers = t.speakers.map {
-                if (it.personId == id) it.copy(personId = null, identity = app.notebuddy.domain.SpeakerIdentity.UNKNOWN) else it
+                if (it.personId == id) it.copy(personId = null, identity = SpeakerIdentity.UNKNOWN) else it
             })))
         }
     }
 
     override suspend fun forgetPersonVoices(id: String): Result<Unit> = runCatching {
         withContext(Dispatchers.IO) { speakerLibrary?.forgetVoices(id) }
+        // Revoke the remembered-voice claim while keeping the person's name as a per-note label: after this the
+        // speaker is no longer backed by any stored example, so it must not report a remembered voice.
+        for (other in current()) {
+            val t = other.transcript ?: continue
+            if (t.speakers.none { it.personId == id && it.identity == SpeakerIdentity.CONFIRMED }) continue
+            upsert(other.copy(transcript = t.copy(speakers = t.speakers.map {
+                if (it.personId == id) it.copy(identity = SpeakerIdentity.LABELED) else it
+            })))
+        }
     }
 
     override suspend fun clearSpeakerLibrary(): Result<Unit> = runCatching {
@@ -111,7 +123,7 @@ internal class NotesRepositoryImpl(
             val t = other.transcript ?: continue
             if (t.speakers.none { it.personId != null }) continue
             upsert(other.copy(transcript = t.copy(speakers = t.speakers.map {
-                if (it.personId != null) it.copy(personId = null, identity = app.notebuddy.domain.SpeakerIdentity.UNKNOWN) else it
+                if (it.personId != null) it.copy(personId = null, identity = SpeakerIdentity.UNKNOWN) else it
             })))
         }
     }
@@ -121,18 +133,59 @@ internal class NotesRepositoryImpl(
         return identifySpeaker(uid, speakerId, existing?.personId, label)
     }
 
+    /**
+     * Names a speaker for this note only. It never writes a voice example, so a plain rename (or a declined
+     * match) can never train the library or promote a provisional match.
+     */
     override suspend fun identifySpeaker(uid: String, speakerId: Int, personId: String?, name: String): Result<Unit> = runCatching {
+        val clean = name.trim()
+        require(clean.isNotEmpty()) { "Enter a name" }
         val note = requireNote(uid)
         val transcript = note.transcript ?: error("No transcript yet")
         val speaker = transcript.speakers.firstOrNull { it.id == speakerId } ?: error("Speaker not found")
-        val identified = withContext(Dispatchers.IO) {
-            speakerLibrary?.confirm(speaker, sourceKey(note), personId, name)
-                ?: speaker.copy(label = name.trim(), identity = app.notebuddy.domain.SpeakerIdentity.CONFIRMED)
+        // Keep an existing CONFIRMED remembered-voice identity only if the same person is retained; a rename to
+        // a new per-note label downgrades to LABELED so it does not claim a remembered voice it never stored.
+        val linked: String? = personId ?: speaker.personId
+        val wasRemembered = speaker.identity == SpeakerIdentity.CONFIRMED && linked == speaker.personId
+        val relabeled = speaker.copy(
+            label = clean,
+            personId = linked,
+            identity = if (wasRemembered) SpeakerIdentity.CONFIRMED else SpeakerIdentity.LABELED,
+        )
+        upsert(note.copy(transcript = transcript.copy(speakers = transcript.speakers.map {
+            if (it.id == speakerId) relabeled else it
+        })))
+        if (linked != null) for (other in current()) {
+            val t = other.transcript ?: continue
+            if (t.speakers.any { it.personId == linked && it.label != clean }) {
+                upsert(other.copy(transcript = t.copy(speakers = t.speakers.map {
+                    if (it.personId == linked) it.copy(label = clean) else it
+                })))
+            }
         }
+    }
+
+    /**
+     * The only enrollment path. Requires an explicit user request to remember this voice. Writes one example
+     * keyed by a hash of the validated audio content, so the same recording re-imported under a different uid
+     * does not count as independent evidence. With no usable embedding the name is applied as a per-note label
+     * only and no person/recognized-voice claim is made.
+     */
+    override suspend fun rememberSpeakerVoice(uid: String, speakerId: Int, personId: String?, name: String): Result<Unit> = runCatching {
+        val note = requireNote(uid)
+        val transcript = note.transcript ?: error("No transcript yet")
+        val speaker = transcript.speakers.firstOrNull { it.id == speakerId } ?: error("Speaker not found")
+        // Hashing reads and validates the audio off the main thread; a missing/empty file yields no hash and the
+        // enrollment degrades to a label-only decision rather than guessing independence.
+        val contentHash = withContext(Dispatchers.IO) { noteContentHash(note) }
+        val model = speaker.embeddingModel
+        val result = requireNotNull(speakerLibrary) {
+            "Voice library is not available on this build"
+        }.enroll(speaker, sourceKey(note), contentHash, model, personId, name)
+        val identified = result.speaker
         upsert(note.copy(transcript = transcript.copy(speakers = transcript.speakers.map {
             if (it.id == speakerId) identified else it
         })))
-        // A stable person's name follows their references, never unrelated per-note speaker numbers.
         if (identified.personId != null) for (other in current()) {
             val t = other.transcript ?: continue
             if (t.speakers.any { it.personId == identified.personId && it.label != identified.label }) {
@@ -192,7 +245,17 @@ internal class NotesRepositoryImpl(
 
     /** Stable per-recording key for a note's voice examples; two notes never share one. */
     private fun sourceKey(note: Note): String =
-        "${app.notebuddy.core.store.NoteCodec.originKey(note.origin)}:${note.uid}"
+        "${NoteCodec.originKey(note.origin)}:${note.uid}"
+
+    /**
+     * Content hash of the note's audio bytes, used to decide example independence. Returns null when there is no
+     * readable, non-empty audio file, so callers degrade to label-only rather than counting a uid as evidence.
+     * Hashes in a bounded stream so a long note never loads the whole WAV into memory; caller runs it on IO.
+     */
+    private fun noteContentHash(note: Note): String? {
+        val audio = note.audioPath?.let(::File)?.takeIf { it.isFile && it.length() > 0 } ?: return null
+        return runCatching { sha256Hex(audio) }.getOrNull()?.takeIf { it.isNotBlank() }
+    }
 
     private suspend fun mutate(uid: String, block: (Note) -> Note): Result<Unit> = runCatching {
         val updated = block(requireNote(uid))

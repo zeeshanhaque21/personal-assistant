@@ -28,9 +28,18 @@ interface NotesRepository {
     suspend fun setTags(uid: String, tags: List<String>): Result<Unit>
     suspend fun renameSpeaker(uid: String, speakerId: Int, label: String): Result<Unit>
     suspend fun knownSpeakers(): List<SpeakerPerson> = emptyList()
-    /** Explicit enrollment or assignment; a label alone must not guess which person it names. */
+    /**
+     * Names a speaker for this note only. [personId] links to a known person's stable id without enrolling any
+     * voice example, so the label follows the person while recognition is never trained from this action.
+     */
     suspend fun identifySpeaker(uid: String, speakerId: Int, personId: String?, name: String): Result<Unit> =
         renameSpeaker(uid, speakerId, name)
+    /**
+     * The only enrollment path: an explicit user request to remember this voice writes a cross-recording
+     * example for [personId] (or a new person when null). It must never be called by a plain rename.
+     */
+    suspend fun rememberSpeakerVoice(uid: String, speakerId: Int, personId: String?, name: String): Result<Unit> =
+        Result.failure(UnsupportedOperationException())
     suspend fun reviewCorrection(uid: String, correctionId: String, accept: Boolean): Result<Unit> = Result.failure(UnsupportedOperationException())
     suspend fun acceptAllCorrections(uid: String): Result<Unit> = Result.failure(UnsupportedOperationException())
     suspend fun editTranscriptTurn(uid: String, segment: Int, text: String): Result<Unit> = Result.failure(UnsupportedOperationException())
