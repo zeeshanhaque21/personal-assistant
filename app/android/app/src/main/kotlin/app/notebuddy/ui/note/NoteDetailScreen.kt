@@ -44,6 +44,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Forward10
@@ -316,7 +317,7 @@ private fun NoteContent(note: Note, progress: ProcessingProgress?) {
                 }
             },
             actions = {
-                if (transcript != null) GlassIconButton(Icons.Rounded.IosShare, "Share as Markdown", onClick = { shareMarkdown(note, services, context, scope, messenger) })
+                if (transcript != null) GlassIconButton(Icons.Rounded.IosShare, "Share note", onClick = { sheets.show { ShareNoteSheet(note, sheets) } })
                 GlassIconButton(Icons.Rounded.MoreHoriz, "More actions", onClick = { sheets.show { MoreSheet(note, sheets) } })
             },
         )
@@ -652,10 +653,13 @@ private fun MoreSheet(note: Note, sheets: SheetController) {
     val c = NoteBuddyTheme.colors
     SheetTitle(note.displayTitle())
     if (note.transcript != null) {
-        app.notebuddy.ui.components.ActionRow(Icons.Rounded.IosShare, "Share as Markdown", onClick = {
+        app.notebuddy.ui.components.ActionRow(Icons.Rounded.IosShare, "Share note", onClick = {
+            sheets.show { ShareNoteSheet(note, sheets) }
+        }, subtitle = "Playable audio and the complete transcript", showChevron = false)
+        app.notebuddy.ui.components.ActionRow(Icons.Rounded.Description, "Share as Markdown", onClick = {
             sheets.hide()
             shareMarkdown(note, services, context, scope, messenger)
-        }, subtitle = "Transcript with speakers and tags", showChevron = false)
+        }, subtitle = "Text only: speakers, tags and front matter", showChevron = false)
     }
     app.notebuddy.ui.components.ActionRow(Icons.Rounded.Refresh, "Reprocess", onClick = {
         sheets.hide()

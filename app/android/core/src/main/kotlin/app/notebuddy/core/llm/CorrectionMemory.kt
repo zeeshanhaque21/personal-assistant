@@ -24,9 +24,11 @@ internal class CorrectionMemory(private val file: File) {
 
     suspend fun learn(note: Note, source: String) = mutex.withLock {
         val transcript = note.transcript ?: return@withLock
-        if (transcript.review?.approved != true) return@withLock
+        // Local val: `review` is declared in :domain, so Kotlin cannot smart-cast it across modules.
+        val review = transcript.review ?: return@withLock
+        if (!review.approved) return@withLock
         val rows = load().toMutableList()
-        for (change in transcript.review.corrections) {
+        for (change in review.corrections) {
             if (change.decision !in listOf(CorrectionDecision.ACCEPTED, CorrectionDecision.MANUAL)) continue
             val from = change.original.trim(); val to = change.replacement.trim()
             if (from.length !in 1..80 || to.length !in 1..80 || from == to || !to.any(Char::isLetter)) continue

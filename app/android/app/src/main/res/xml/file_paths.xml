@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Read-only FileProvider roots for the combined audio + transcript share.
+
+  Only the dedicated share-exports directory is exposed. The app's private note store
+  (filesDir/notes, where audio.wav and note.json live) is deliberately NOT a root: exporting
+  copies the needed files into share-exports first, so the provider never grants a path into
+  the note store and never exposes internal processing files, voiceprints or credentials.
+-->
+<paths>
+  <cache-path
+    name="share_exports"
+    path="share-exports/" />
+</paths>

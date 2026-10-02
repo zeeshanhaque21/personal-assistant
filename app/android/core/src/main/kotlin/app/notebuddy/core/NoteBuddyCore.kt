@@ -9,6 +9,7 @@ import app.notebuddy.core.notes.NotesRepositoryImpl
 import app.notebuddy.core.queue.ProcessingQueueImpl
 import app.notebuddy.core.record.PhoneRecorder
 import app.notebuddy.core.secret.SecretStore
+import app.notebuddy.core.speaker.SpeakerLibrary
 import app.notebuddy.core.store.DeviceStore
 import app.notebuddy.core.store.NoteStore
 import app.notebuddy.core.store.ReceivedLedger
@@ -116,7 +117,7 @@ object NoteBuddyCore {
         val devModels = app.getExternalFilesDir("models")
 
         val store = NoteStore(notesDir)
-        val speakerLibrary = app.notebuddy.core.speaker.SpeakerLibrary(File(files, "speaker-library.json"))
+        val speakerLibrary = SpeakerLibrary(File(files, "speaker-library.json"))
         val settingsStore = SettingsStore(File(files, "settings.json"))
         val secrets = SecretStore(File(files, "secrets"))
         // Builds before 2026-09-26 stored a GitHub token for note sync; the feature is gone, so drop it.
