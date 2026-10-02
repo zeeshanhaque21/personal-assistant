@@ -12,6 +12,10 @@ Gates: `docs/gauntlet/ACCEPTANCE_GATES.md` Track B (B1-B8).
 - `68cf47a` test: prove audio+transcript export bytes and Unicode round-trip
 - `ed3dfa9` docs: sharing handoff
 - `35e8ac8` fix: status-aware completeness, applied-only appendix, mode-safe confirmation (gauntlet fix loop)
+- `da2e1cc` docs: record gauntlet fix loop
+- `4ff4695` fix: fail-closed audio validation and shipped-seam state tests (gauntlet fix loop v2)
+
+Candidate after v2 fixes: **`4ff4695`**.
 
 ## Gauntlet fix loop (critic SHARING_CANDIDATE_REVIEW.md @ 3a83916)
 
@@ -24,19 +28,65 @@ Candidate fixed at `35e8ac8`. Reproduced blockers and fixes:
 - BLOCKER-2 (B6): appendix printed PENDING as applied. Now only ACCEPTED/MANUAL/BULK_ACCEPTED under
   "Corrections applied"; PENDING in a separate "Proposed corrections (not applied, unreviewed)";
   REJECTED hidden. Tests cover pending/rejected/bulk/accepted/manual and a pending-only appendix.
-- BLOCKER-3 (B4): confirmation hard-coded AUDIO_AND_TRANSCRIPT and was sticky. New pure
-  `ShareSheetState` remembers the exact requested mode (ZIP stays ZIP), refuses unavailable modes,
-  and drops stale confirmations via `syncState` when the note loses its transcript or fails.
-  `ShareNoteSheet` delegates to it. 9 unit tests.
+- BLOCKER-3 (B4): confirmation hard-coded AUDIO_AND_TRANSCRIPT and was sticky. The shipped UI now keeps
+  the exact requested mode via the stateless `ShareSheetState.request` (returns
+  `ConfirmUnreviewed(mode)` with the mode intact; ZIP stays ZIP) and resets a stale confirmation through
+  `ShareSheetState.resolvePending`, called inline on recomposition. Superseded wording below.
 - BLOCKER-4 (biggest gap): share entry was gated on `note.transcript != null`, so explicit audio-only
-  was unreachable. New `NoteShareExport.hasStableAudio` (path present and status != RECORDING) gates the
-  toolbar and MoreSheet row; Markdown-only export stays gated on transcript. `ShareCandidateSmokeTest`
-  drives every status through the real planner and asserts the audio-only path.
+  was unreachable. `NoteShareExport.hasStableAudio` gates the toolbar and MoreSheet row; Markdown-only
+  export stays gated on transcript. `ShareCandidateSmokeTest` drives every status through the real planner
+  and asserts the audio-only path.
 - BLOCKER-5 (B1-DEP): `ShareContext` documented as an unwired dependency seam; both callers pass null
   on purpose; renderer emits `Recorded: unknown` and omits coordinates rather than inventing them.
 
 Critic-confirmed passes preserved: exact audio bytes, Unicode round-trip, ZIP two-entry readback,
 FileProvider scope/grants, no embeddings/personId leak, Markdown regression.
+
+## Gauntlet fix loop v2 (critic SHARING_CANDIDATE_REVIEW_V2.md @ 6632462)
+
+Software PASS on all v1 blockers. Fixed the three remaining v2 findings at `4ff4695`:
+
+- Finding 1 (LOW, latent): `hasStableAudio` was status+path only, accepting ON_DEVICE/TRANSFERRING and
+  `.part` paths. Now split into a cheap UI gate `isAudioStatusFinalized` (finalized status set:
+  QUEUED/TRANSCRIBING/DIARIZING/SUGGESTING/READY/FAILED; rejects RECORDING/ON_DEVICE/TRANSFERRING) plus
+  an I/O `validateAudioFile` that rejects missing/non-regular/empty/truncated files and temp artifacts
+  (`.part`/`.tmp`/`.partial`/`.crdownload`). `launchShare` validates the real file off the UI thread before
+  planning; `ShareFileStager.copyAudio` re-validates before copying, so a check-to-copy race fails closed
+  instead of silently omitting audio. Tested per status and per missing/empty/temp file.
+- Finding 2 (LOW, reachable): the AUDIO_ONLY planner could return `blockedReason=null` with empty
+  attachments if the file vanished mid-sheet. It now requires a real attachment and fails closed with a
+  specific reason. Tested with audioExists=false between sheet and planner/stager.
+- Finding 3 (MEDIUM, claim accuracy / dead code): the `ShareSheetState` instance class
+  (`requestShare`/`confirm`/`cancel`/`syncState`) was test-only; production used the stateless companion
+  plus an inline guard, so the v1 claim "`ShareNoteSheet` delegates to it" overstated the wiring. The
+  unused instance was removed; `ShareSheetState` is now an `object` exposing the exact shipped seam
+  (`request`, `isModeAvailable`, `resolvePending`) and `ShareNoteSheet`'s inline guard calls
+  `resolvePending`. Tests cover the real flow: ZIP survives confirmation, cancel resets, note/review
+  change drops the pending confirmation, and unavailable modes are refused.
+
+Preserved and re-verified: exact audio bytes, Unicode round-trip, two-entry ZIP, FileProvider scope/grants,
+no embeddings/personId leak, Markdown regression.
+
+## Verification (post-v2, `4ff4695`)
+
+```
+cd app/android
+JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home \
+ANDROID_HOME=/Users/zeeshanhaque/Library/Android/sdk \
+./gradlew :core:testDebugUnitTest :app:testLiveDebugUnitTest :app:assembleLiveDebug \
+  --console=plain --max-workers=1
+# BUILD SUCCESSFUL; APK at app/build/outputs/apk/live/debug/app-live-debug.apk
+```
+
+Full unit suite: **207 tests, 0 failures, 0 errors, 2 pre-existing skips**.
+Share-specific: `NoteShareExportTest` 24, `NoteSharePlanTest` 15, `ShareExportSmokeTest` 6,
+`ShareSheetStateTest` 12, `ShareCandidateSmokeTest` 3 - all pass.
+
+## Physical / dependency gates still PENDING (lead)
+
+B1 WhatsApp physical receipt + on-device playback, B3 live runtime grant inspection, B8 A/B UI screenshots,
+and B1-DEP recording-context wiring. No fabricated coordinates; callers pass `null` until the context track
+supplies values.
 
 ## What landed
 
