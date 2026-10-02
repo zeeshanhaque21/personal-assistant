@@ -33,6 +33,7 @@ internal class NotesRepositoryImpl(
     private val onNoteChanged: suspend (Note) -> Unit,
     /** Re-runs only the SUGGEST stage; wired to the queue by NoteBuddyCore. */
     private val onResuggest: suspend (String, Boolean) -> Unit = { _, _ -> },
+    private val speakerLibrary: app.notebuddy.core.speaker.SpeakerLibrary? = null,
 ) : NotesRepository {
 
     private val _notes = MutableStateFlow<List<Note>>(emptyList())
@@ -85,10 +86,34 @@ internal class NotesRepositoryImpl(
         it.copy(tags = tags.map { t -> t.trim() }.filter { t -> t.isNotEmpty() }.distinct())
     }
 
-    override suspend fun renameSpeaker(uid: String, speakerId: Int, label: String): Result<Unit> = mutate(uid) { n ->
-        val t = n.transcript ?: return@mutate n
-        val clean = label.trim().ifEmpty { "Speaker ${speakerId + 1}" }
-        n.copy(transcript = t.copy(speakers = t.speakers.map { s -> if (s.id == speakerId) s.copy(label = clean) else s }))
+    override suspend fun knownSpeakers(): List<app.notebuddy.domain.SpeakerPerson> =
+        withContext(Dispatchers.IO) { speakerLibrary?.people().orEmpty() }
+
+    override suspend fun renameSpeaker(uid: String, speakerId: Int, label: String): Result<Unit> {
+        val existing = notes.value.firstOrNull { it.uid == uid }?.transcript?.speakers?.firstOrNull { it.id == speakerId }
+        return identifySpeaker(uid, speakerId, existing?.personId, label)
+    }
+
+    override suspend fun identifySpeaker(uid: String, speakerId: Int, personId: String?, name: String): Result<Unit> = runCatching {
+        val note = requireNote(uid)
+        val transcript = note.transcript ?: error("No transcript yet")
+        val speaker = transcript.speakers.firstOrNull { it.id == speakerId } ?: error("Speaker not found")
+        val identified = withContext(Dispatchers.IO) {
+            speakerLibrary?.confirm(speaker, "${app.notebuddy.core.store.NoteCodec.originKey(note.origin)}:${note.uid}", personId, name)
+                ?: speaker.copy(label = name.trim(), identity = app.notebuddy.domain.SpeakerIdentity.CONFIRMED)
+        }
+        upsert(note.copy(transcript = transcript.copy(speakers = transcript.speakers.map {
+            if (it.id == speakerId) identified else it
+        })))
+        // A stable person's name follows their references, never unrelated per-note speaker numbers.
+        if (identified.personId != null) for (other in current()) {
+            val t = other.transcript ?: continue
+            if (t.speakers.any { it.personId == identified.personId && it.label != identified.label }) {
+                upsert(other.copy(transcript = t.copy(speakers = t.speakers.map {
+                    if (it.personId == identified.personId) it.copy(label = identified.label) else it
+                })))
+            }
+        }
     }
 
     override suspend fun reprocess(uid: String): Result<Unit> = runCatching {

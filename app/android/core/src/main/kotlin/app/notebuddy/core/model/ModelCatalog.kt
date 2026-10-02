@@ -90,7 +90,16 @@ object ModelCatalog {
         ),
     )
 
-    val groups: List<Group> = listOf(PARAKEET, NEMOTRON, VAD, ZIPFORMER)
+    /** Upstream release has no digest; pinned SHA256 was computed from the downloaded 29,596,978-byte asset. */
+    val SPEAKER_VOICE = Group(
+        id = "campplus-en-voxceleb-16k", displayName = "Global speaker voices",
+        purpose = "Recognize user-confirmed speakers across recordings", optional = true,
+        files = listOf(FileSpec("speaker-campplus-en.onnx",
+            "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx",
+            "357a834f702b80161e5b981182c038e18553c1f2ca752ed6cec2052365d4129b", 29596978)),
+    )
+
+    val groups: List<Group> = listOf(PARAKEET, NEMOTRON, VAD, ZIPFORMER, SPEAKER_VOICE)
 
     val files: List<FileSpec> = groups.flatMap { it.files }
 

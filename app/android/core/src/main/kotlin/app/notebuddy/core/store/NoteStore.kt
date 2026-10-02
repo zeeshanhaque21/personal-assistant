@@ -119,6 +119,10 @@ internal object NoteCodec {
             for (s in t.speakers) put(JSONObject().apply {
                 put("id", s.id)
                 put("label", s.label)
+                put("personId", s.personId ?: JSONObject.NULL)
+                put("identity", s.identity.name)
+                put("embeddingModel", s.embeddingModel ?: JSONObject.NULL)
+                put("voiceEmbedding", JSONArray(s.voiceEmbedding))
             })
         })
     }
@@ -181,7 +185,17 @@ internal object NoteCodec {
         speakers = j.optJSONArray("speakers")?.let { arr ->
             List(arr.length()) { i ->
                 val s = arr.getJSONObject(i)
-                Speaker(id = s.getInt("id"), label = s.getString("label"))
+                Speaker(
+                    id = s.getInt("id"), label = s.getString("label"),
+                    personId = s.optStringOrNull("personId"),
+                    identity = runCatching { app.notebuddy.domain.SpeakerIdentity.valueOf(s.optString("identity")) }
+                        .getOrDefault(app.notebuddy.domain.SpeakerIdentity.UNKNOWN),
+                    embeddingModel = s.optStringOrNull("embeddingModel"),
+                    voiceEmbedding = s.optJSONArray("voiceEmbedding")?.let { values ->
+                        List(values.length()) { values.getDouble(it).toFloat() }
+                            .takeIf { it.size <= 1024 && it.all(Float::isFinite) }
+                    }.orEmpty(),
+                )
             }
         } ?: emptyList(),
     )

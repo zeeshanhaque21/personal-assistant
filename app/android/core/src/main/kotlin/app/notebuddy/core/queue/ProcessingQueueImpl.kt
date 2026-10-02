@@ -51,6 +51,7 @@ internal class ProcessingQueueImpl(
     private val secrets: app.notebuddy.core.secret.SecretStore? = null,
     /** Called after suggestions land, to post the notification (plan Q25). */
     private val onSuggestions: (Note) -> Unit = {},
+    private val speakerLibrary: app.notebuddy.core.speaker.SpeakerLibrary? = null,
 ) : ProcessingQueue {
 
     private val _active = MutableStateFlow<ProcessingProgress?>(null)
@@ -247,11 +248,31 @@ internal class ProcessingQueueImpl(
                     },
                 ).suggest(note, forceRemote)
             }
+            val enrichedTranscript = result.enrichment?.transcript ?: note.transcript
+            val identifiedTranscript = withContext(Dispatchers.IO) {
+                try {
+                    val voices = app.notebuddy.core.speaker.SpeakerVoices.extract(
+                        File(requireNotNull(note.audioPath)), models.path("speaker-campplus-en.onnx"), requireNotNull(enrichedTranscript),
+                    )
+                    voices.copy(speakers = voices.speakers.map { speaker ->
+                        val confirmed = note.transcript?.speakers?.firstOrNull {
+                            it.id == speaker.id && it.identity == app.notebuddy.domain.SpeakerIdentity.CONFIRMED
+                        }
+                        confirmed ?: speakerLibrary?.match(speaker) ?: speaker
+                    })
+                } catch (t: Exception) {
+                    Log.w(TAG, "Voice identity unavailable for ${note.uid}", t)
+                    enrichedTranscript?.copy(speakers = enrichedTranscript.speakers.map {
+                        if (it.identity == app.notebuddy.domain.SpeakerIdentity.CONFIRMED) it else
+                            it.copy(identity = app.notebuddy.domain.SpeakerIdentity.UNAVAILABLE)
+                    })
+                }
+            }
             val updated = note.copy(
                 status = NoteStatus.READY,
                 title = if (note.titleIsUserEdited) note.title else result.enrichment?.title ?: note.title,
                 tags = (note.tags + result.enrichment?.tags.orEmpty()).distinctBy { it.lowercase() },
-                transcript = result.enrichment?.transcript ?: note.transcript,
+                transcript = identifiedTranscript,
                 enrichmentError = result.enrichment?.warnings?.takeIf { it.isNotEmpty() }?.joinToString("; "),
                 summary = result.summary ?: note.summary,
                 suggestions = result.suggestions,

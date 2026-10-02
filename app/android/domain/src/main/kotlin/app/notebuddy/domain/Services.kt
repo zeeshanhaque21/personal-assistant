@@ -27,6 +27,18 @@ interface NotesRepository {
     suspend fun setTitle(uid: String, title: String?): Result<Unit>
     suspend fun setTags(uid: String, tags: List<String>): Result<Unit>
     suspend fun renameSpeaker(uid: String, speakerId: Int, label: String): Result<Unit>
+    suspend fun knownSpeakers(): List<SpeakerPerson> = emptyList()
+    /** Explicit enrollment or assignment; a label alone must not guess which person it names. */
+    suspend fun identifySpeaker(uid: String, speakerId: Int, personId: String?, name: String): Result<Unit> =
+        renameSpeaker(uid, speakerId, name)
+    suspend fun reviewCorrection(uid: String, correctionId: String, accept: Boolean): Result<Unit> = Result.failure(UnsupportedOperationException())
+    suspend fun acceptAllCorrections(uid: String): Result<Unit> = Result.failure(UnsupportedOperationException())
+    suspend fun editTranscriptTurn(uid: String, segment: Int, text: String): Result<Unit> = Result.failure(UnsupportedOperationException())
+    suspend fun finishTranscriptReview(uid: String): Result<Unit> = Result.failure(UnsupportedOperationException())
+    suspend fun learnedCorrections(): List<LearnedCorrection> = emptyList()
+    suspend fun forgetCorrection(id: String): Result<Unit> = Result.failure(UnsupportedOperationException())
+    suspend fun editLearnedCorrection(id: String, replacement: String): Result<Unit> = Result.failure(UnsupportedOperationException())
+    suspend fun forgetPerson(id: String): Result<Unit> = Result.failure(UnsupportedOperationException())
     suspend fun reprocess(uid: String): Result<Unit>
     /** Re-run only the SUGGEST stage, optionally forcing the remote backend. */
     suspend fun resuggest(uid: String, remote: Boolean): Result<Unit>

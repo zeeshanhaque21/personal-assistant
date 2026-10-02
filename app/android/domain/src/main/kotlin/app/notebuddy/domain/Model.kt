@@ -45,14 +45,33 @@ data class Transcript(
     val processingMs: Long,
     /** Original ASR, retained when the readable transcript is corrected. */
     val rawText: String? = null,
+    val review: TranscriptReview? = null,
 )
+
+enum class CorrectionDecision { PENDING, ACCEPTED, REJECTED, BULK_ACCEPTED, MANUAL }
+data class TranscriptCorrection(
+    val id: String, val segment: Int, val start: Int, val end: Int,
+    val original: String, val replacement: String,
+    val decision: CorrectionDecision = CorrectionDecision.PENDING,
+)
+data class TranscriptReview(val approved: Boolean = false, val corrections: List<TranscriptCorrection> = emptyList())
+data class LearnedCorrection(val id: String, val original: String, val replacement: String, val personId: String?)
 
 data class Word(val text: String, val startMs: Long, val endMs: Long, val speakerId: Int?)
 
 data class SpeakerSegment(val speakerId: Int, val startMs: Long, val endMs: Long, val text: String, val rawText: String? = null)
 
 /** [label] defaults to "Speaker N" and is user-renamable per note. */
-data class Speaker(val id: Int, val label: String)
+data class Speaker(
+    val id: Int, val label: String,
+    val personId: String? = null,
+    val identity: SpeakerIdentity = SpeakerIdentity.UNKNOWN,
+    val voiceEmbedding: List<Float> = emptyList(),
+    val embeddingModel: String? = null,
+)
+
+enum class SpeakerIdentity { UNKNOWN, MATCHED, CONFIRMED, UNAVAILABLE }
+data class SpeakerPerson(val id: String, val name: String)
 
 enum class LinkState { UNPAIRED, SEARCHING, BLE_CONNECTED, TRANSFERRING, IDLE, OFFLINE }
 

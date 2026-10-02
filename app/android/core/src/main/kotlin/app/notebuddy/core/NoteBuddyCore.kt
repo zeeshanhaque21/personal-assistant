@@ -116,6 +116,7 @@ object NoteBuddyCore {
         val devModels = app.getExternalFilesDir("models")
 
         val store = NoteStore(notesDir)
+        val speakerLibrary = app.notebuddy.core.speaker.SpeakerLibrary(File(files, "speaker-library.json"))
         val settingsStore = SettingsStore(File(files, "settings.json"))
         val secrets = SecretStore(File(files, "secrets"))
         // Builds before 2026-09-26 stored a GitHub token for note sync; the feature is gone, so drop it.
@@ -136,6 +137,7 @@ object NoteBuddyCore {
             onNoteChanged = { },
             // "Re-suggest" on the note screen (plan Q2) goes through the same stage the pipeline runs.
             onResuggest = { uid, remote -> queue.resuggest(uid, remote) },
+            speakerLibrary = speakerLibrary,
         )
 
         val models = ModelRepositoryImpl(modelsDir, devModels, scope)
@@ -147,6 +149,7 @@ object NoteBuddyCore {
             scope = scope,
             settings = { settings.processing.value },
             secrets = secrets,
+            speakerLibrary = speakerLibrary,
             onSuggestions = { note ->
                 SuggestionNotifier.notify(app, note, "Suggestions ready: " + (note.title ?: note.summary?.take(40) ?: "note"))
             },
