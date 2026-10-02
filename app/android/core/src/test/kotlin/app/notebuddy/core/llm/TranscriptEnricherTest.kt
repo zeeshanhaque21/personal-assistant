@@ -122,6 +122,22 @@ class TranscriptEnricherTest {
         assertEquals(app.notebuddy.domain.CorrectionDecision.PENDING, change.decision)
     }
 
+    @Test fun approvedHintsReachTheCorrectionPromptAsGuidance() {
+        val llm = Fake(::reply)
+        val hints = """[{"heard":"teh","approved":"the"}]"""
+        TranscriptEnricher.enrich(llm, transcript(), hints)
+        val correctionPrompt = llm.requests.first { it.prompt.startsWith("[") }
+        assertTrue("hints must be attached to the correction pass", correctionPrompt.system.contains("teh"))
+        assertTrue("hints must be labelled as guidance, not rules", correctionPrompt.system.contains("hints only", ignoreCase = true))
+    }
+
+    @Test fun noHintsLeavesTheBaseCorrectionPromptUnchanged() {
+        val llm = Fake(::reply)
+        TranscriptEnricher.enrich(llm, transcript())
+        val correctionPrompt = llm.requests.first { it.prompt.startsWith("[") }
+        assertFalse(correctionPrompt.system.contains("Approved wordings"))
+    }
+
     @Test fun emptyTranscriptNeverCallsModel() {
         val llm = Fake { fail("No request expected"); "" }
         TranscriptEnricher.enrich(llm, transcript(""))

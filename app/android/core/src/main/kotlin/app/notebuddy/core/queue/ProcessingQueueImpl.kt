@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -239,6 +240,16 @@ internal class ProcessingQueueImpl(
                     context = context,
                     settings = settings,
                     secrets = secrets,
+                    correctionHints = {
+                        // Plan: feed approved wording from earlier reviews back into correction, scoped to the
+                        // people confirmed on this note (unconfirmed turns learn nothing and inherit nothing).
+                        val people = note.transcript?.speakers
+                            ?.filter { it.identity == app.notebuddy.domain.SpeakerIdentity.CONFIRMED }
+                            ?.mapNotNull { it.personId }
+                            ?.toSet().orEmpty()
+                        val text = note.transcript?.let { t -> t.segments.joinToString("\n") { it.rawText ?: it.text } }.orEmpty()
+                        if (text.isBlank()) null else runBlocking { correctionMemory?.hints(text, people) }
+                    },
                     onProgress = { doneMs, totalMs ->
                         _active.value = ProcessingProgress(
                             note.uid,

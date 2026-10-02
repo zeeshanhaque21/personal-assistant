@@ -19,7 +19,7 @@ internal object TranscriptEnricher {
     private const val BATCH_CHARS = 3600
     private val numbers = Regex("[0-9]+(?:[.,:/-][0-9]+)*")
 
-    fun enrich(llm: LlmBackend, transcript: Transcript): Result {
+    fun enrich(llm: LlmBackend, transcript: Transcript, hints: String? = null): Result {
         val originals = transcript.segments.map { it.rawText ?: it.text }
             .ifEmpty { listOf(transcript.rawText ?: transcript.text) }
         if (originals.all { it.isBlank() }) return Result(transcript, null, emptyList(), null, emptyList())
@@ -40,7 +40,7 @@ internal object TranscriptEnricher {
                 ids.forEach { id -> put(JSONObject().put("id", id).put("text", parts[id].text)) }
             }
             try {
-                val reply = json(llm, CORRECT_SYSTEM, input.toString(), 1800)
+                val reply = json(llm, correctionSystem(hints), input.toString(), 1800)
                 val output = reply.getJSONArray("corrections")
                 require(output.length() == ids.size) { "Missing corrected turns" }
                 val seen = mutableSetOf<Int>()
@@ -130,6 +130,21 @@ internal object TranscriptEnricher {
             } catch (e: Exception) { failure = e }
         }
         throw failure ?: IllegalStateException("Empty model output")
+    }
+
+    /**
+     * The correction prompt, optionally extended with hints learned from previously approved reviews. Hints are
+     * contextual guidance only - the base prompt's instruction to keep the original wording when unsure still
+     * stands - so they never become unconditional substitutions (plan: "never apply blanket homophone rules").
+     */
+    private fun correctionSystem(hints: String?): String {
+        if (hints.isNullOrBlank()) return CORRECT_SYSTEM
+        return CORRECT_SYSTEM + """
+
+Approved wordings from earlier reviews may appear below as JSON [{"heard":...,"approved":...}].
+Treat them as hints only: a hint applies when the same "heard" wording appears in this recording and the meaning fits.
+Never replace wording that only resembles a hint, and never change names or numeric values to match a hint.
+Hints: $hints"""
     }
 
     private const val CORRECT_SYSTEM = """Correct transcription spelling and punctuation conservatively.
