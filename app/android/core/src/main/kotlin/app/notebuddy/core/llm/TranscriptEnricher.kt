@@ -74,7 +74,7 @@ internal object TranscriptEnricher {
             text = texts.joinToString("\n"),
             segments = segments,
             rawText = transcript.rawText ?: transcript.text,
-        )
+        ).let { TranscriptReviewEditor.propose(it) }
         var description: JSONObject? = null
         // Rolling reduction visits every part, including long recordings beyond one context window.
         for (summary in summaries.flatMap { split(it) }) {

@@ -110,6 +110,18 @@ class TranscriptEnricherTest {
         assertTrue(result.warnings.isNotEmpty())
     }
 
+    @Test fun enrichmentProposesReviewInsteadOfSilentlyApplyingCorrections() {
+        val result = TranscriptEnricher.enrich(Fake(::reply), transcript())
+        val review = result.transcript.review
+        assertNotNull("enrichment must surface a review", review)
+        assertFalse("enrichment must not self-approve", review!!.approved)
+        val change = review.corrections.single()
+        assertEquals("teh", change.original)
+        assertEquals("the", change.replacement)
+        assertEquals(0, change.segment)
+        assertEquals(app.notebuddy.domain.CorrectionDecision.PENDING, change.decision)
+    }
+
     @Test fun emptyTranscriptNeverCallsModel() {
         val llm = Fake { fail("No request expected"); "" }
         TranscriptEnricher.enrich(llm, transcript(""))

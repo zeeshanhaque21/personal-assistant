@@ -2,6 +2,7 @@ package app.notebuddy.core
 
 import android.content.Context
 import app.notebuddy.core.actions.ActionRunnerImpl
+import app.notebuddy.core.actions.ReviewNotifier
 import app.notebuddy.core.actions.SuggestionNotifier
 import app.notebuddy.core.device.DeviceRepositoryImpl
 import app.notebuddy.core.model.ModelRepositoryImpl
@@ -157,6 +158,8 @@ object NoteBuddyCore {
             correctionMemory = correctionMemory,
             onSuggestions = { note ->
                 SuggestionNotifier.notify(app, note, "Suggestions ready: " + (note.title ?: note.summary?.take(40) ?: "note"))
+                // The same completion also announces reviewable corrections, once per note (plan Q30).
+                ReviewNotifier.notify(app, note)
             },
         )
 
