@@ -152,9 +152,8 @@ object NoteSharePlanner {
                 NoteSharePlan(
                     mode = mode,
                     note = note,
-                    attachments = listOf(
-                        ShareAttachment("", zipName, NoteShareExport.ZIP_MIME, zipBytes),
-                    ),
+                    // Audio is carried as a staging source only; the app exposes the single ZIP attachment.
+                    attachments = listOf(audioAttachment, ShareAttachment("", zipName, NoteShareExport.ZIP_MIME, zipBytes)),
                     transcript = transcriptDoc,
                     subject = title,
                     message = shareMessage(title, note, unreviewed),

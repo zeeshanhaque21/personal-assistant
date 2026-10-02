@@ -107,9 +107,11 @@ class NoteSharePlanTest {
             audioExists = true, audioSizeBytes = 1_000, availableBytes = hugeSpace,
         )
         assertEquals(ShareMode.ZIP_FALLBACK, plan.mode)
-        assertEquals(1, plan.attachments.size)
-        assertEquals(NoteShareExport.ZIP_MIME, plan.attachments[0].mimeType)
-        assertTrue(plan.attachments[0].fileName.endsWith(".zip"))
+        // Audio is carried as a staging source; exactly one ZIP attachment is what the app exposes.
+        val zips = plan.attachments.filter { it.mimeType == NoteShareExport.ZIP_MIME }
+        assertEquals(1, zips.size)
+        assertTrue(zips.single().fileName.endsWith(".zip"))
+        assertTrue(plan.attachments.any { it.mimeType == NoteShareExport.AUDIO_MIME })
         assertNotNull(plan.transcript)
     }
 
