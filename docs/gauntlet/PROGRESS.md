@@ -16,12 +16,13 @@ Every spawn carries explicit context-mode, codebase-memory-mcp, rtk, caveman ult
 | Track | Branch | State | Owned outcome |
 | --- | --- | --- | --- |
 | Review and learning | `feat/note-review-learning` | Builder complete; independent critique running | Required review, inline correction decisions, raw preservation, local correction memory and its UI |
-| Combined sharing | `feat/note-share-audio-transcript` | Fix loop active after independent critique | Audio plus complete transcript/metadata, safe URI grants, unreviewed warning and explicit ZIP fallback |
+| Combined sharing | `feat/note-share-audio-transcript` | Corrected candidate under fresh critique | Audio plus complete transcript/metadata, safe URI grants, unreviewed warning and explicit ZIP fallback |
 | Recording context | `feat/note-recording-context` | Builder launched | Firmware/phone recording-start time/location snapshots, transfer metadata and native reverse geocoding |
-| Global speakers | `feat/note-speaker-library-ui` | Builder complete; independent critique running | Local enrollment, provisional identity matching, unknown-speaker prompts, forget/deletion lifecycle |
+| Global speakers | `feat/note-speaker-library-ui` | Consent/privacy/independence fix loop active | Local enrollment, provisional identity matching, unknown-speaker prompts, forget/deletion lifecycle |
 | Independent gates | `docs/notebuddy-gauntlet-gates` | Initial critique complete | Concrete pass/fail acceptance matrix and immutable-scaffold critique |
 | Sharing candidate critique | `docs/share-candidate-gauntlet` | Initial candidate rejected; findings routed | Independently inspect actual exports, grants, lifecycle and review warnings against track B |
-| Speaker candidate critique | `docs/speaker-candidate-gauntlet` | Critic launched | Independently verify enrollment, identity lifecycle, privacy and unknown fallback against track D |
+| Speaker candidate critique | `docs/speaker-candidate-gauntlet` | Candidate rejected; findings routed | Independently verify enrollment, identity lifecycle, privacy and unknown fallback against track D |
+| Sharing corrected-candidate critique | `docs/share-candidate-gauntlet-v2` | Fresh critic launched | Retest corrected candidate and real share wiring without relying on builder reports |
 | Review/learning candidate critique | `docs/review-learning-candidate-gauntlet` | Critic launched | Independently verify approval gates, persistence, learning eligibility, metadata refresh and concurrent-edit safety |
 
 ## Review and learning candidate
@@ -41,6 +42,8 @@ The independent critic's [actual-artifact review](SHARING_CANDIDATE_REVIEW.md) c
 Partial/transcribing notes could be exported as complete, pending corrections appeared as applied, and unreviewed confirmation could discard the selected ZIP mode.
 The critic also found that notes without a Transcript object could not reach the explicit audio-only share option.
 These failures were sent back to the original sharing builder for regression tests and a corrected candidate.
+Corrected sharing candidate `da2e1cc`, code `35e8ac8`, now has status-aware completeness, truthful correction sections, mode-preserving confirmation and an audio-only entry for pending transcripts.
+The builder reports 197 passing tests; a new fresh-context critic is independently retesting the fixes and artifact integrity.
 Recording-location export still depends on integrating the context worker's schema into the ShareContext seam.
 Actual WhatsApp receiving behavior, device artifacts and screenshots remain pending.
 
@@ -49,7 +52,10 @@ Actual WhatsApp receiving behavior, device artifacts and screenshots remain pend
 Draft worker PR #18 contains candidate `38025ce` with feature commit `3e18a06`.
 The builder reports a passing live build and 156 core tests, zero failures, two optional skips.
 The candidate includes enrollment/naming UI, library controls, deletion/forget lifecycle, bounded voice extraction and cloud-backup exclusions.
-A fresh-context critic is independently testing those claims against the approved gates.
+The [independent speaker review](SPEAKER_CANDIDATE_REVIEW.md) reproduced enrollment despite Remember-OFF, duplicate audio counted as independent recordings and biometric exposure through device-transfer backup.
+It also found remembered-voice claims without valid embeddings and stale note references after forgetting voices.
+The original speaker builder is fixing these issues with repository-level consent, content-identity and privacy regression tests.
+No speaker candidate has passed the software gates yet.
 Similarity thresholds remain uncalibrated, and no real speaker-identification accuracy or physical UI acceptance is claimed.
 
 ## Initial critic result
