@@ -16,13 +16,13 @@ Every spawn carries explicit context-mode, codebase-memory-mcp, rtk, caveman ult
 | Track | Branch | State | Owned outcome |
 | --- | --- | --- | --- |
 | Review and learning | `feat/note-review-learning` | Builder complete; independent critique running | Required review, inline correction decisions, raw preservation, local correction memory and its UI |
-| Combined sharing | `feat/note-share-audio-transcript` | Corrected candidate under fresh critique | Audio plus complete transcript/metadata, safe URI grants, unreviewed warning and explicit ZIP fallback |
+| Combined sharing | `feat/note-share-audio-transcript` | Software gates passed; edge-case hardening active | Audio plus complete transcript/metadata, safe URI grants, unreviewed warning and explicit ZIP fallback |
 | Recording context | `feat/note-recording-context` | Builder complete; independent critique running | Firmware/phone recording-start time/location snapshots, transfer metadata and native reverse geocoding |
 | Global speakers | `feat/note-speaker-library-ui` | Consent/privacy/independence fix loop active | Local enrollment, provisional identity matching, unknown-speaker prompts, forget/deletion lifecycle |
 | Independent gates | `docs/notebuddy-gauntlet-gates` | Initial critique complete | Concrete pass/fail acceptance matrix and immutable-scaffold critique |
 | Sharing candidate critique | `docs/share-candidate-gauntlet` | Initial candidate rejected; findings routed | Independently inspect actual exports, grants, lifecycle and review warnings against track B |
 | Speaker candidate critique | `docs/speaker-candidate-gauntlet` | Candidate rejected; findings routed | Independently verify enrollment, identity lifecycle, privacy and unknown fallback against track D |
-| Sharing corrected-candidate critique | `docs/share-candidate-gauntlet-v2` | Fresh critic launched | Retest corrected candidate and real share wiring without relying on builder reports |
+| Sharing corrected-candidate critique | `docs/share-candidate-gauntlet-v2` | Software PASS; remaining findings routed | Retest corrected candidate and real share wiring without relying on builder reports |
 | Recording-context candidate critique | `docs/context-candidate-gauntlet` | Fresh critic launched | Independently test snapshot timing, protocol agreement, freshness and durable transfer metadata |
 | Review/learning candidate critique | `docs/review-learning-candidate-gauntlet` | Critic launched | Independently verify approval gates, persistence, learning eligibility, metadata refresh and concurrent-edit safety |
 
@@ -44,7 +44,11 @@ Partial/transcribing notes could be exported as complete, pending corrections ap
 The critic also found that notes without a Transcript object could not reach the explicit audio-only share option.
 These failures were sent back to the original sharing builder for regression tests and a corrected candidate.
 Corrected sharing candidate `da2e1cc`, code `35e8ac8`, now has status-aware completeness, truthful correction sections, mode-preserving confirmation and an audio-only entry for pending transcripts.
-The builder reports 197 passing tests; a new fresh-context critic is independently retesting the fixes and artifact integrity.
+The [fresh critic v2](SHARING_CANDIDATE_REVIEW_V2.md) independently passed the software gates, reproduced all four fixes and confirmed exact audio bytes, Unicode, ZIP, privacy and Markdown compatibility.
+Its independent harness reported 53 passing probes and one deliberately over-strict probe, analyzed in the review rather than hidden.
+The critic also ran 178 core tests and 19 app tests with zero failures, two optional core skips and a successful live build.
+Remaining findings concern path-only audio eligibility, empty audio-only plans after a disappearing file and tests exercising an unused stateful helper rather than the actual Compose flow.
+The builder is fixing these narrowly and correcting the handoff claims before integration.
 Recording-location export still depends on integrating the context worker's schema into the ShareContext seam.
 Actual WhatsApp receiving behavior, device artifacts and screenshots remain pending.
 
