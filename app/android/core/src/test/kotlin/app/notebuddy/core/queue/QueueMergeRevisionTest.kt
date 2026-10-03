@@ -26,6 +26,7 @@ import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.async
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -49,6 +50,60 @@ import org.junit.Test
  * `upsertStatus`; this test would hang (caught by `withTimeout`) if the deadlock returned.
  */
 class QueueMergeRevisionTest {
+
+    @Test fun resuggestPropagatesCancellationAfterPreservingTheNoteAndCleaningState() = runBlocking {
+        kotlinx.coroutines.withTimeout(5_000L) {
+            val root = File("build/queue-cancellation-fixtures/${java.util.UUID.randomUUID()}").apply { mkdirs() }
+            val store = NoteStore(root)
+            val notes = repo(store)
+            notes.load()
+            val original = seeded(store, "cancel", machineTranscript())
+            notes.upsert(original)
+            val audio = File(original.audioPath!!).readBytes()
+            var calls = 0
+            val q = queue(store, notes, onSuggest = {
+                calls++
+                throw kotlinx.coroutines.CancellationException("provider cancelled")
+            })
+            try {
+                q.resuggest("cancel", false)
+                org.junit.Assert.fail("queue must propagate cancellation")
+            } catch (_: kotlinx.coroutines.CancellationException) { }
+            val current = notes.find("cancel")!!
+            assertEquals(NoteStatus.READY, current.status)
+            assertEquals(original.transcript, current.transcript)
+            org.junit.Assert.assertArrayEquals(audio, File(current.audioPath!!).readBytes())
+            assertNull(q.active.value)
+            assertFalse(notes.isEnriching("cancel"))
+            assertEquals("cancellation must not initiate a refresh", 1, calls)
+        }
+    }
+
+    @Test fun cancelledParentStillClearsEnrichmentRegistrationAndActiveProgress() = runBlocking {
+        kotlinx.coroutines.withTimeout(5_000L) {
+            val root = File("build/queue-cancellation-fixtures/${java.util.UUID.randomUUID()}").apply { mkdirs() }
+            val store = NoteStore(root)
+            val notes = repo(store)
+            notes.load()
+            val original = seeded(store, "cancel-job", machineTranscript())
+            notes.upsert(original)
+            lateinit var request: kotlinx.coroutines.Deferred<Unit>
+            val q = queue(store, notes, onSuggest = {
+                request.cancel()
+                throw kotlinx.coroutines.CancellationException("parent cancelled")
+            })
+            request = async(start = kotlinx.coroutines.CoroutineStart.LAZY) {
+                q.resuggest("cancel-job", false)
+            }
+            request.start()
+            try { request.await(); org.junit.Assert.fail("cancelled parent must propagate") }
+            catch (_: kotlinx.coroutines.CancellationException) { }
+            assertFalse(notes.isEnriching("cancel-job"))
+            assertNull(q.active.value)
+            assertEquals(NoteStatus.READY, notes.find("cancel-job")!!.status)
+            assertEquals(original.transcript, notes.find("cancel-job")!!.transcript)
+        }
+    }
 
     private fun wavBytes(seed: Int): ByteArray {
         val frames = 4_000

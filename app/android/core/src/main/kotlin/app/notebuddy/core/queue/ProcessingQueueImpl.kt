@@ -411,7 +411,8 @@ internal class ProcessingQueueImpl(
             onSuggestions(updated)
             Log.i(TAG, "suggested for ${note.uid}: ${result.suggestions.size} actions via ${result.backend}")
         } catch (t: Throwable) {
-            Log.w(TAG, "SUGGEST failed for ${note.uid}", t)
+            val cancelled = t is kotlinx.coroutines.CancellationException
+            Log.w(TAG, if (cancelled) "SUGGEST cancelled for ${note.uid}" else "SUGGEST failed for ${note.uid}")
             // NonCancellable: the usual reason to land here is cancellation (the caller went away mid-run), and
             // a suspend call in a cancelled scope throws before it persists anything. Without this the note stays
             // SUGGESTING for good - the note list shows it as still transcribing, with no Re-suggest button to
@@ -420,11 +421,14 @@ internal class ProcessingQueueImpl(
             // message, never the raw throwable text, so no transcript key or arbitrary upstream string persists.
             withContext(NonCancellable) {
                 notes.upsertStatus(note.uid) { it.copy(status = NoteStatus.READY, error = null,
-                    enrichmentError = "Transcript enrichment failed: ${failureMessage(t)}") }
+                    enrichmentError = if (cancelled) "Transcript enrichment cancelled"
+                        else "Transcript enrichment failed: ${failureMessage(t)}") }
             }
+            if (cancelled) throw t
         } finally {
-            notes.endEnrichment(note.uid)
-            _active.value = null
+            withContext(NonCancellable) {
+                try { notes.endEnrichment(note.uid) } finally { _active.value = null }
+            }
         }
         // A transcript change landed while enrichment ran: refresh once, now that the edit is settled.
         val settled = notes.find(note.uid)

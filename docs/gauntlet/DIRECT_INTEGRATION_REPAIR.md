@@ -58,3 +58,15 @@ Actionability 3/5: a combined APK and firmware exist, but the Pixel must reconne
 Conciseness 4/5: evidence is centralized here rather than spawning another repair-report series.
 Overall 3.4/5; prioritize independent verdict, then one real note through Ready, then remaining physical gates.
 The user would reasonably reject any claim that this is merge-ready today.
+
+## Queue cancellation follow-up
+
+Independent combined review reproduced cancellation being swallowed by the outer queue catch after the remote request was stopped.
+A tracked `resuggest` regression reproduced the failure before the lead repaired it.
+The queue now retains READY-state recovery and rethrows cancellation before the settled-review refresh path.
+Enrichment registration and active progress are cleared under NonCancellable even when the real parent Job is cancelled.
+Two tracked tests verify exception propagation, transcript/audio preservation, READY-state recovery, no refresh retry and terminal-state cleanup.
+The reviewer's unchanged real HTTP and queue runner now exits zero for both checks.
+Fresh forced full validation passes 510 core tests with two skips, 33 app tests, demo compilation and live APK assembly, with zero failures/errors.
+Firmware source is unchanged from the successful production build.
+Independent confirmation of this narrow follow-up remains pending; physical acceptance remains blocked on phone connectivity.
