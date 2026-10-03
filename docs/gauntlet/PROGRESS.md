@@ -18,13 +18,13 @@ Every spawn carries explicit context-mode, codebase-memory-mcp, rtk, caveman ult
 | Review and learning | `feat/note-review-learning` | Corrected memory candidate under fresh critique | Required review, inline correction decisions, raw preservation, local correction memory and its UI |
 | Combined sharing | `feat/note-share-audio-transcript` | Hardening complete; focused independent retest running | Audio plus complete transcript/metadata, safe URI grants, unreviewed warning and explicit ZIP fallback |
 | Recording context | `feat/note-recording-context` | Delivery, freshness and clock-trust fix loop active | Firmware/phone recording-start time/location snapshots, transfer metadata and native reverse geocoding |
-| Global speakers | `feat/note-speaker-library-ui` | Corrected candidate under fresh critique | Local enrollment, provisional identity matching, unknown-speaker prompts, forget/deletion lifecycle |
+| Global speakers | `feat/note-speaker-library-ui` | Persisted-lifecycle spike and repair active | Local enrollment, provisional identity matching, unknown-speaker prompts, forget/deletion lifecycle |
 | Independent gates | `docs/notebuddy-gauntlet-gates` | Initial critique complete | Concrete pass/fail acceptance matrix and immutable-scaffold critique |
 | Sharing candidate critique | `docs/share-candidate-gauntlet` | Initial candidate rejected; findings routed | Independently inspect actual exports, grants, lifecycle and review warnings against track B |
 | Speaker candidate critique | `docs/speaker-candidate-gauntlet` | Candidate rejected; findings routed | Independently verify enrollment, identity lifecycle, privacy and unknown fallback against track D |
 | Sharing corrected-candidate critique | `docs/share-candidate-gauntlet-v2` | Software PASS; remaining findings routed | Retest corrected candidate and real share wiring without relying on builder reports |
 | Recording-context candidate critique | `docs/context-candidate-gauntlet` | Candidate rejected; findings routed | Independently test snapshot timing, protocol agreement, freshness and durable transfer metadata |
-| Speaker corrected-candidate critique | `docs/speaker-candidate-gauntlet-v2` | Fresh critic launched | Retest consent, privacy, content identity and enrollment after note reload |
+| Speaker corrected-candidate critique | `docs/speaker-candidate-gauntlet-v2` | Candidate rejected; reload/deletion regressions routed | Retest consent, privacy, content identity and enrollment after note reload |
 | Sharing hardening critique | `docs/share-candidate-gauntlet-v3` | Fresh focused critic launched | Verify file-validation races, nonempty plans and actual shipped confirmation seam |
 | Review/learning corrected-candidate critique | `docs/review-learning-gauntlet-v2` | Fresh focused critic launched | Verify malformed-anchor isolation, persisted evidence and damaged-row tolerance |
 | Review/learning candidate critique | `docs/review-learning-candidate-gauntlet` | Candidate rejected; findings routed | Independently verify approval gates, persistence, learning eligibility, metadata refresh and concurrent-edit safety |
@@ -75,6 +75,10 @@ Corrected candidate `c14ce80`, fix `1769200`, separates labeling from explicit o
 It also adds device-transfer note exclusions and truthful label-only state when voice enrollment is unavailable or forgotten.
 The builder reports 170 core tests passing, zero failures, two optional skips and a successful live build.
 A fresh critic is checking actual repository persistence and reload, including whether explicit enrollment still works after removing saved embeddings and whether deletion correctly tracks hashed evidence.
+The [speaker retest](SPEAKER_CANDIDATE_REVIEW_V2.md) confirmed consent and privacy fixes but reproduced silent enrollment failure after note reload and deletion of evidence still owned by a retained confirmed duplicate.
+The builder must first reproduce a small persisted-lifecycle spike comparing same-session and reloaded consent, and first-versus-last duplicate deletion.
+The repair must recompute voiceprints locally only at explicit consent and track consenting note provenance separately from content-based independence.
+Unconfirmed duplicates must not retain deleted biometric evidence, and unavailable enrollment must not return a false remembered-voice claim.
 No speaker candidate has passed the software gates yet.
 Similarity thresholds remain uncalibrated, and no real speaker-identification accuracy or physical UI acceptance is claimed.
 
