@@ -20,8 +20,8 @@ not epoch 0, and an old fix stays identifiable as an old fix.
 
 Firmware host test (from `firmware/note-buddy`):
 ```
-c++ -std=c++11 -Wall -Wextra -Werror tools/recording_context_test.cpp -o /tmp/ctx-test && /tmp/ctx-test
-c++ -std=c++11 -Wall -Wextra -Werror tools/recording_context_e2e_smoke.cpp -o /tmp/ctx-e2e && /tmp/ctx-e2e
+c++ -std=c++11 -Wall -Wextra -Werror tools/recording_context_test.cpp -o build/ctx-test && ./build/ctx-test
+c++ -std=c++11 -Wall -Wextra -Werror tools/recording_context_e2e_smoke.cpp -o build/ctx-e2e && ./build/ctx-e2e
 ```
 Firmware compile:
 ```
