@@ -590,11 +590,17 @@ private fun ContextCard(note: Note) {
         if (ctx.hasLocation) {
             val lat = ctx.latitude ?: 0.0
             val lon = ctx.longitude ?: 0.0
-            val coords = "%.5f, %.5f".format(lat, lon)
+            // A quantized/approximate fix is not shown to a precision it does not have.
+            val coords = if (approximate) "%.4f, %.4f".format(lat, lon) else "%.5f, %.5f".format(lat, lon)
             Spacer(Modifier.height(Space.xxs))
             Text(coords, style = MaterialTheme.typography.bodySmall.merge(NumericStyle), color = c.textSecondary)
             ctx.accuracyMeters?.let {
-                Text("Accuracy about ${it.roundToInt()} m", style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
+                Text(
+                    (if (approximate) "Approximate location, within about " else "Accuracy about ") +
+                        "${it.roundToInt()} m",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.textSecondary,
+                )
             }
             val fixMs = ctx.locationFixUtcMs
             if (fixMs != null) {

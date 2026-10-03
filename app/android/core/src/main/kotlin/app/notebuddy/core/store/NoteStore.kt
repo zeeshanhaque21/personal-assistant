@@ -92,6 +92,11 @@ internal object NoteCodec {
      * validates, with coordinates trimmed to 4 dp (~11 m, matching the geocode cache grid) and the timezone
      * offset kept but the id dropped. Nothing is fabricated: an omitted field is simply absent for the device.
      *
+     * Because trimming moves the point, the wire never advertises a finer accuracy than the 4 dp rounding: the
+     * sent accuracy is raised to at least the rounding error (so a "3 m" fix cannot arrive as "3 m" at an ~11 m
+     * grid), and the context is flagged approximate. This is what prevents the device from claiming the phone's
+     * submeter accuracy at coordinates the rounding already moved.
+     *
      * Returns null when the context has no usable clock or location, so the caller sends nothing rather than an
      * empty update. The wire byte length is asserted <= [BLE_CONTEXT_MAX_BYTES] by RecordingContextWireTest.
      */
@@ -101,16 +106,28 @@ internal object NoteCodec {
             ctx.contextSyncedAtUtcMs?.let { put("contextSyncedAtUtcMs", it) }
             ctx.timezoneOffsetMinutes?.let { put("timezoneOffsetMinutes", it) }
             if (ctx.hasLocation) {
-                put("latitude", round4(ctx.latitude!!))
-                put("longitude", round4(ctx.longitude!!))
-                put("approximate", ctx.approximate)
+                val lat = round4(ctx.latitude!!)
+                val lon = round4(ctx.longitude!!)
+                // Great-circle displacement introduced by trimming, so accuracy reflects the wire, not the phone.
+                val quantized = quantizeErrorMeters(ctx.latitude!!, ctx.longitude!!, lat, lon)
+                val effectiveAccuracy = maxOf(ctx.accuracyMeters?.toDouble() ?: 0.0, quantized)
+                put("latitude", lat)
+                put("longitude", lon)
+                put("approximate", ctx.approximate || quantized > 0.0)
                 ctx.locationFixUtcMs?.let { put("locationFixUtcMs", it) }
-                ctx.accuracyMeters?.let { put("accuracyMeters", it.toInt()) }
+                put("accuracyMeters", effectiveAccuracy)
             }
         }.takeIf { it.length() > 0 }
     }
 
     private fun round4(v: Double): Double = Math.round(v * 10_000.0) / 10_000.0
+
+    /** Metres between a coordinate and its 4 dp rounding; ~0 on the grid, up to ~11 m off it. */
+    private fun quantizeErrorMeters(lat: Double, lon: Double, rlat: Double, rlon: Double): Double {
+        val dLat = (lat - rlat) * 111_320.0
+        val dLon = (lon - rlon) * 111_320.0 * Math.cos(Math.toRadians(rlat))
+        return Math.sqrt(dLat * dLat + dLon * dLon)
+    }
 
     /** Maps a bare context object (the device wire shape) to the domain type, reading only present fields. */
     internal fun recordingContextObject(o: JSONObject): RecordingContext =

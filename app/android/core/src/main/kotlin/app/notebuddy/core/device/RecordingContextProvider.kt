@@ -27,10 +27,24 @@ import kotlin.coroutines.resume
  * permission is missing, no fix was cached, or the provider times out, the context still carries the clock and
  * timezone. Nothing here blocks audio receipt or transcription.
  */
+/**
+ * The narrow seam the recorder and the device link use for the phone-supplied context. [build] returns the
+ * context for the cached fix ONLY and must never suspend on a location timeout; [requestFreshFix] is the
+ * separate, bounded refresh that a later [build] may benefit from. Keeping the two apart is what lets
+ * orchestration be tested on the JVM: capture start calls [build] and never awaits [requestFreshFix].
+ */
+internal interface RecordingContextSource {
+    suspend fun build(nowUtcMs: Long = System.currentTimeMillis()): JSONObject
+
+    /** Requests one bounded fresh fix, updating the internal cache. Returns true when a fix was obtained. */
+    suspend fun requestFreshFix(timeoutMs: Long = 8_000L): Boolean
+    suspend fun withNearbyAddress(ctx: JSONObject): JSONObject
+}
+
 internal class RecordingContextProvider(
     private val context: Context,
     private val geocoder: ReverseGeocoder,
-) {
+) : RecordingContextSource {
     /** In-memory only, so no background location ever persists. */
     @Volatile
     private var cached: CachedFix? = null
@@ -47,7 +61,7 @@ internal class RecordingContextProvider(
      * Builds the bounded context object for the wire. Always carries the clock/timezone; adds a location fix only
      * when permitted and available. Never throws: a failed lookup still returns a usable time-only context.
      */
-    suspend fun build(nowUtcMs: Long = System.currentTimeMillis()): JSONObject {
+    override suspend fun build(nowUtcMs: Long): JSONObject {
         val zone = TimeZone.getDefault()
         val offsetMin = zone.getOffset(nowUtcMs) / 60_000
         val out = JSONObject().apply {
@@ -115,18 +129,19 @@ internal class RecordingContextProvider(
     }
 
     /**
-     * Requests one fresh fix, foreground-only, bounded by [timeoutMs]. Returns null on denial/unavailable/timeout;
-     * the caller then falls back to the cached or time-only context. Never registers a background request.
+     * Requests one fresh fix, foreground-only, bounded by [timeoutMs]. Returns true when a fix was obtained and
+     * cached; false on denial/unavailable/timeout. The caller falls back to the cached or time-only context and
+     * never registers a background request.
      */
     @SuppressLint("MissingPermission")
-    suspend fun requestFreshFix(timeoutMs: Long = LOCATION_TIMEOUT_MS): CachedFix? {
-        if (!hasLocationPermission()) return null
-        val lm = context.getSystemService(LocationManager::class.java) ?: return null
+    override suspend fun requestFreshFix(timeoutMs: Long): Boolean {
+        if (!hasLocationPermission()) return false
+        val lm = context.getSystemService(LocationManager::class.java) ?: return false
         val provider = when {
             lm.isProviderEnabled(LocationManager.FUSED_PROVIDER) -> LocationManager.FUSED_PROVIDER
             lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
             lm.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
-            else -> return null
+            else -> return false
         }
         return try {
             withContext(Dispatchers.Main.immediate) {
@@ -137,7 +152,7 @@ internal class RecordingContextProvider(
                                 val fix = toFix(location)
                                 if (cont.isActive && fix != null) {
                                     cached = fix
-                                    cont.resume(fix)
+                                    cont.resume(true)
                                 }
                             }
                             @Deprecated("Required override; unused.")
@@ -149,8 +164,8 @@ internal class RecordingContextProvider(
                             lm.requestLocationUpdates(provider, 0L, 0f, listener, android.os.Looper.getMainLooper())
                         }.onFailure {
                             Log.w(TAG, "location request refused", it)
-                            // Answer with the cache rather than hanging until the timeout.
-                            if (cont.isActive) cont.resume(cached)
+                            // Answer from the cache rather than hanging until the timeout.
+                            if (cont.isActive) cont.resume(cached != null)
                         }.onSuccess {
                             cont.invokeOnCancellation { runCatching { lm.removeUpdates(listener) } }
                         }
@@ -159,10 +174,10 @@ internal class RecordingContextProvider(
             }
         } catch (t: TimeoutCancellationException) {
             Log.d(TAG, "location request timed out; using cached or time-only context")
-            cached
+            false
         } catch (t: Throwable) {
             Log.w(TAG, "location request failed", t)
-            cached
+            false
         }
     }
 
@@ -170,14 +185,13 @@ internal class RecordingContextProvider(
      * Reverse-geocodes [ctx]'s fix into a nearby, approximate address, caching and retrying within bounds.
      * Never blocks the caller on a network lookup beyond its own timeout; a failure leaves the address null.
      */
-    suspend fun withNearbyAddress(ctx: JSONObject): JSONObject = reverseGeocodeInto(geocoder, ctx)
+    override suspend fun withNearbyAddress(ctx: JSONObject): JSONObject = reverseGeocodeInto(geocoder, ctx)
 
     private fun granted(p: String): Boolean =
         ContextCompat.checkSelfPermission(context, p) == PackageManager.PERMISSION_GRANTED
 
     companion object {
         private const val TAG = "NoteBuddyCtx"
-        private const val LOCATION_TIMEOUT_MS = 8_000L
 
         /** Foreground-only location permissions; a background ("always") request is deliberately never made. */
         val FOREGROUND_LOCATION_PERMISSIONS: List<String> = buildList {

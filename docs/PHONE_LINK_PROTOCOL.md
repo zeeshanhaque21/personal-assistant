@@ -42,7 +42,9 @@ Out-of-range and non-finite values are rejected individually; a bad coordinate d
 
 Three payload budgets apply, and they must agree: **240 bytes** for the BLE command (one ATT write at MTU 247, 244 minus the client's safety cap), **512 bytes** for the firmware command-queue body, and **480 bytes** for the HTTP `POST /api/v1/context` body.
 
-The full object above exceeds 240 bytes as soon as a location is present (about 265-277 bytes with a long IANA id), so the BLE path sends a **compact** form of the same field names: `contextSyncedAtUtcMs`, `timezoneOffsetMinutes`, `latitude`/`longitude` trimmed to 4 decimal places (~11 m), `approximate`, `locationFixUtcMs`, and integer `accuracyMeters`. `timezoneId` and the precise start are omitted on BLE (they travel over Wi-Fi). A compact object measures about 180 bytes typical and 186 bytes worst case. The phone never silently drops a context that does not fit: it asserts the compact form is within budget, and logs if a future field pushes it over.
+The full object above exceeds 240 bytes as soon as a location is present (about 265-277 bytes with a long IANA id), so the BLE path sends a **compact** form of the same field names: `contextSyncedAtUtcMs`, `timezoneOffsetMinutes`, `latitude`/`longitude` trimmed to 4 decimal places (~11 m), `approximate`, `locationFixUtcMs`, and `accuracyMeters`. `timezoneId` and the precise start are omitted on BLE (they travel over Wi-Fi). A compact object measures about 180 bytes typical and 186 bytes worst case. The phone never silently drops a context that does not fit: it asserts the compact form is within budget, and logs if a future field pushes it over.
+
+Because trimming to 4 decimal places moves the point, the compact form never advertises a finer accuracy than the rounding: `accuracyMeters` is raised to at least the displacement the rounding introduced, and the context is flagged `approximate`. A device note therefore cannot claim the phone's submeter accuracy at rounded coordinates.
 
 ### Snapshot semantics
 
@@ -72,7 +74,9 @@ rctx_clock_ok=<0|1, the DEVICE clock was anchored at snapshot time>
 rctx_seg_ms=<this segment's real device start (UTC ms), only when the clock was trusted>
 ```
 
-`rctx_clock_ok` is the device's own clock trust, distinct from the phone's `rctx_time_ok`. On a flat-RTC cold boot without a valid anchor it is `0` and `rctx_seg_ms` is absent, so a precise recording-start UTC is never manufactured; the wire then omits `startedAtUtcMs`. The cached location is still written (age known from `rctx_fix_ms`). The phone's `rctx_time_ms` is the context-gather instant and is dropped from the snapshot when the device clock is untrusted.
+`rctx_clock_ok` is the device's own clock trust, distinct from the phone's `rctx_time_ok`. On a flat-RTC cold boot without a valid anchor it is `0` and `rctx_seg_ms` is absent, so a precise recording-start UTC is never manufactured; the wire then omits `startedAtUtcMs`. The cached location is still written (age known from `rctx_fix_ms`). The phone's `rctx_time_ms` is the context-gather instant and is dropped from the snapshot when the device clock is untrusted. `rctx_time_ok` is the phone's own clock claim and never substitutes for `rctx_clock_ok`.
+
+`rctx_seg_ms` takes precedence over the legacy `rctx_seg_unix` (epoch seconds) whenever both are present, regardless of line order, and a re-snapshot replaces prior `rctx_` lines rather than appending duplicates.
 
 Numbers are parsed as whole tokens: `inf`, `nan`, letters, empty values, exponent form (`1e9`), and trailing garbage are all treated as **absent**, never coerced to `0` or truncated. A coordinate only counts when both `rctx_lat` and `rctx_lon` are present and in range, so a legacy note never looks geolocated.
 

@@ -64,7 +64,7 @@ internal class DeviceRepositoryImpl(
     private val onNoteTransferred: suspend (note: Note, ackTitle: String?) -> Unit,
     private val deleteAfterTransfer: () -> Boolean,
     private val onBacklogChanged: () -> Unit,
-    private val contextProvider: RecordingContextProvider,
+    private val contextProvider: RecordingContextSource,
 ) : DeviceRepository {
 
     private val _state = MutableStateFlow(
@@ -598,8 +598,10 @@ internal class DeviceRepositoryImpl(
 
     /**
      * Sets the device clock (UTC plus a fixed-offset POSIX zone) so new notes get real timestamps and uids,
-     * then sends the phone-supplied recording context (time, timezone, and the latest permitted fix) as a
-     * separate authenticated command. Both are best-effort: a failure here never blocks the link or a transfer.
+     * then sends the phone-supplied recording context (time, timezone, and the latest CACHED fix) as a separate
+     * authenticated command. Both are best-effort and never await a location fix: this runs on the pairing and
+     * reconnect handshake, so an 8 s fix timeout must not hold the link or delay the token fetch. A fresh fix is
+     * requested independently, after the handshake, for the NEXT context update.
      */
     private suspend fun setTime(client: GattClient) {
         val now = System.currentTimeMillis()
@@ -614,17 +616,15 @@ internal class DeviceRepositoryImpl(
     }
 
     /**
-     * Sends the bounded context update over BLE on the handshake path. One permitted fresh fix is requested
-     * first (bounded by its own timeout, and only when foreground location is granted), falling back to the
-     * cached or time-only context when the request times out or is refused. The payload is the compact wire
-     * object the firmware validates, sized for a single ATT write; a full-precision object does not fit and
-     * would be dropped, so it is never sent. A version-mismatched or older device answers "unknown_op", which
-     * is swallowed.
+     * Sends the bounded context update over BLE on the handshake path, from the CACHED fix only. It never awaits
+     * a fresh fix: this runs inside pairing (before the token fetch) and on every reconnect, so a location timeout
+     * here would hold the link. After the command is sent, one permitted fresh fix is requested independently so a
+     * LATER update can carry it; that request is bounded and never blocks the handshake. The payload is the compact
+     * wire object the firmware validates, sized for a single ATT write; a full-precision object does not fit and
+     * would be dropped, so it is never sent. A version-mismatched or older device answers "unknown_op", which is
+     * swallowed.
      */
     private suspend fun sendContextOverBle(client: GattClient, nowMs: Long) {
-        // Best-effort fresh fix, never blocking beyond its own short timeout. The device has no GPS, so this
-        // is the phone's position, labelled approximate by the provider.
-        runCatching { contextProvider.requestFreshFix() }.onFailure { Log.d(TAG, "fresh fix failed", it) }
         val ctxJson = runCatching { contextProvider.build(nowMs) }.getOrNull() ?: return
         val domain = runCatching {
             app.notebuddy.core.store.NoteCodec.recordingContextObject(ctxJson)
@@ -641,6 +641,14 @@ internal class DeviceRepositoryImpl(
                 if (!resp.optBoolean("ok", true)) Log.d(TAG, "device did not accept context: ${resp.optString("err")}")
             }
             .onFailure { Log.d(TAG, "context over BLE failed", it) }
+        // Refresh a fresh fix off the handshake path, for the next update; never awaited here.
+        scope.launch {
+            runCatching { contextProvider.requestFreshFix() }
+                .onFailure { t ->
+                    if (t is kotlinx.coroutines.CancellationException) throw t
+                    Log.d(TAG, "background fresh fix failed", t)
+                }
+        }
     }
 
     private suspend fun refreshState() {

@@ -314,12 +314,27 @@ static bool isOwnedMetaKey(const String& line) {
   return false;
 }
 
+// Recording-context keys are owned by the context writer, not the meta-all
+// writer; a fresh snapshot replaces them rather than accumulating duplicates
+// whose parse order would decide the result.
+static bool isContextMetaKey(const String& line) { return line.startsWith("rctx_"); }
+
 void appendNoteMetaBlock(int num, const char* block) {
   if (!block || !block[0]) return;
-  // Rewrite the file with existing content preserved plus the block, so a
-  // partial existing file is never left in an inconsistent state.
-  String existing = readNoteMetaRaw(num);
-  if (existing.length() && !existing.endsWith("\n")) existing += "\n";
+  // Rewrite the file with existing content preserved (except prior context keys,
+  // which the new block replaces) plus the block, so a partial existing file is
+  // never left inconsistent and old rctx lines cannot shadow the new ones.
+  String raw = readNoteMetaRaw(num);
+  String existing;
+  int start = 0;
+  while (start < (int)raw.length()) {
+    int nl = raw.indexOf('\n', start);
+    String line = (nl < 0) ? raw.substring(start) : raw.substring(start, nl);
+    String trimmed = line; trimmed.trim();
+    if (trimmed.length() && !isContextMetaKey(trimmed)) { existing += line; existing += "\n"; }
+    if (nl < 0) break;
+    start = nl + 1;
+  }
   File f = SD_MMC.open(noteMetaPath(num).c_str(), FILE_WRITE);
   if (!f) return;
   f.print(existing);

@@ -152,14 +152,16 @@ object NoteBuddyCore {
         /**
          * Reverse-geocodes a note's own frozen fix into a nearby address and persists it, in the background.
          * Runs AFTER the note is durably stored and off the receipt/ACK path: a slow or offline geocoder never
-         * delays a transfer, a recording, or transcription. Best-effort; a failure leaves the note unchanged.
+         * delays a transfer, a recording, or transcription. The lookup runs outside the repository lock; the merge
+         * re-reads the current note and refuses if it was deleted or its context changed, so a concurrent title,
+         * tag, speaker or review edit is never overwritten and a deleted note is never resurrected. Best-effort.
          */
         fun enrichAddressInBackground(note: app.notebuddy.domain.Note) {
-            if (note.recordingContext?.nearbyAddress != null) return
-            if (note.recordingContext?.hasLocation != true) return
+            val frozen = note.recordingContext ?: return
+            if (frozen.nearbyAddress != null || !frozen.hasLocation) return
             scope.launch {
-                val updated = runCatching { enrichAddress(contextProvider, note) }.getOrNull() ?: return@launch
-                notes.upsert(updated)
+                val enriched = runCatching { geocodeContext(contextProvider, frozen) }.getOrNull() ?: return@launch
+                notes.applyNearbyAddress(note.uid, frozen, enriched)
             }
         }
 
@@ -205,6 +207,7 @@ object NoteBuddyCore {
                 queue.enqueue(note.uid)
             },
             contextProvider = contextProvider,
+            scope = scope,
         )
 
         return NoteBuddyEngine(
@@ -222,18 +225,16 @@ object NoteBuddyCore {
 }
 
 /**
- * Reverse-geocodes a note's own frozen fix and returns an updated note carrying the nearby address. Uses the
- * note's stored coordinates, never a live fix, so a later position can never be attached to an older recording.
- * Returns null when there is no fix, an address already exists, or the lookup produced nothing.
+ * Reverse-geocodes a note's own frozen context into a context carrying a nearby, approximate address. Uses only
+ * the coordinates already in [ctx], never a live fix, so a later position can never be attached to an older
+ * recording. Returns null when the lookup produced nothing; the caller then leaves the note unchanged.
  */
-private suspend fun enrichAddress(
-    provider: RecordingContextProvider,
-    note: app.notebuddy.domain.Note,
-): app.notebuddy.domain.Note? {
-    val ctx = note.recordingContext ?: return null
-    if (ctx.nearbyAddress != null || !ctx.hasLocation) return null
+private suspend fun geocodeContext(
+    provider: app.notebuddy.core.device.RecordingContextSource,
+    ctx: app.notebuddy.domain.RecordingContext,
+): app.notebuddy.domain.RecordingContext? {
     val json = app.notebuddy.core.store.NoteCodec.recordingContextJson(ctx)
     val enriched = provider.withNearbyAddress(json)
     if (enriched.isNull("nearbyAddress")) return null
-    return note.copy(recordingContext = app.notebuddy.core.store.NoteCodec.recordingContextObject(enriched))
+    return app.notebuddy.core.store.NoteCodec.recordingContextObject(enriched)
 }

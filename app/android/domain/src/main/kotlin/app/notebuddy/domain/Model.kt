@@ -56,7 +56,11 @@ data class RecordingContext(
     val accuracyMeters: Float? = null,
     /** Android reported an approximate location; the nearby address must be labelled approximate. */
     val approximate: Boolean = false,
-    /** The phone believed its clock was set when this context was gathered. */
+    /**
+     * The phone believed its clock was set when this context was gathered (the device's `rctx_time_ok`).
+     * This is the PHONE's own claim, distinct from the device's clock trust (`rctx_clock_ok`): a phone flag
+     * never makes a device clock believable, and a precise start time is only shown when the device trusted it.
+     */
     val timeSynchronized: Boolean = false,
     /** A nearby address reverse-geocoded from the fix, or null. Always approximate, never block on it. */
     val nearbyAddress: String? = null,

@@ -13,16 +13,18 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.util.Log
 import androidx.core.content.ContextCompat
-import app.notebuddy.core.device.RecordingContextProvider
+import app.notebuddy.core.device.RecordingContextSource
 import app.notebuddy.core.notes.NotesRepositoryImpl
 import app.notebuddy.domain.Note
 import app.notebuddy.domain.NoteOrigin
 import app.notebuddy.domain.NoteStatus
 import app.notebuddy.domain.Recorder
 import app.notebuddy.domain.RecordingState
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import java.io.File
 
 /** One live recording, shared between the UI-facing recorder and the foreground service. */
@@ -76,7 +78,12 @@ internal class PhoneRecorder(
     private val notes: NotesRepositoryImpl,
     private val modelDirs: List<File>,
     private val onRecorded: suspend (Note) -> Unit,
-    private val contextProvider: RecordingContextProvider,
+    private val contextProvider: RecordingContextSource,
+    /**
+     * Runs the independent fresh-fix request. It must never be the caller's scope: a fix refreshed here benefits
+     * a LATER snapshot, so it must outlive the start call and must not delay capture start.
+     */
+    private val scope: CoroutineScope,
 ) : Recorder {
 
     override val state: StateFlow<RecordingState> = RecorderHub.state
@@ -92,6 +99,8 @@ internal class PhoneRecorder(
         val file = notes.audioFile(NoteOrigin.Phone, uid)
         file.parentFile?.mkdirs()
         // Snapshot time/location at start, not at stop: a fix taken later would misdescribe when this began.
+        // This reads ONLY the cached fix; it never awaits a fresh one. Capture must open immediately, and a
+        // fix that arrives after this point belongs to a LATER recording, never to this note.
         val recordingContext = buildRecordingContext()
         val note = Note(
             uid = uid,
@@ -117,6 +126,12 @@ internal class PhoneRecorder(
             notes.upsert(note.copy(status = NoteStatus.FAILED, error = t.message ?: "Could not start recording"))
             throw t
         }
+        // Capture is open. Refresh the fix on an independent scope so the NEXT recording's snapshot can use it;
+        // this never touches the note just started and never holds this call. Foreground-only, bounded, best-effort.
+        scope.launch {
+            runCatching { contextProvider.requestFreshFix() }
+                .onFailure { t -> if (t is kotlinx.coroutines.CancellationException) throw t else Log.d(TAG, "background fresh fix failed", t) }
+        }
         uid
     }
 
@@ -136,17 +151,14 @@ internal class PhoneRecorder(
     }
 
     /**
-     * Best-effort context snapshot for a phone recording. One permitted fresh fix is requested first, bounded by
-     * its own timeout, then the cached or time-only context is used. A missing permission or unavailable provider
-     * yields a time-only context, never a fabricated location. Never blocks the start of a recording on a network
-     * lookup: the fix request has its own short timeout and the geocode runs later, off this path.
+     * Best-effort context snapshot for a phone recording, taken from the CACHE ONLY. It never requests or awaits
+     * a fresh fix: capture start must not be delayed by a location timeout, and a fix that arrives later belongs
+     * to a later recording. A missing permission or an empty cache yields a time-only context, never a fabricated
+     * location. The provider's [RecordingContextSource.requestFreshFix] is refreshed independently (see [start])
+     * so a subsequent recording can snapshot a fresher fix.
      */
     private suspend fun buildRecordingContext(): app.notebuddy.domain.RecordingContext? =
-        runCatching {
-            contextProvider.requestFreshFix()
-            val json = contextProvider.build()
-            app.notebuddy.core.store.NoteCodec.recordingContextObject(json)
-        }.getOrNull()
+        snapshotStartContext(contextProvider)
 
 
     private fun send(action: String) {
@@ -163,3 +175,15 @@ internal class PhoneRecorder(
         const val TAG = "NoteBuddyRecorder"
     }
 }
+
+/**
+ * The recording-start context snapshot: reads the CACHED context only and NEVER calls
+ * [RecordingContextSource.requestFreshFix]. This is the JVM-testable seam that keeps capture start off the
+ * location path: a stalled fix can never delay this call, so the capture command goes out immediately.
+ */
+internal suspend fun snapshotStartContext(
+    source: RecordingContextSource,
+): app.notebuddy.domain.RecordingContext? =
+    runCatching {
+        app.notebuddy.core.store.NoteCodec.recordingContextObject(source.build())
+    }.getOrNull()

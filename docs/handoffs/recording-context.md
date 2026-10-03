@@ -125,11 +125,12 @@ rtk proxy ./gradlew :core:testDebugUnitTest :app:assembleLiveDebug --console=pla
 
 - Firmware host test: PASS (validation, absence/stale/zero, `.meta` serialize + parse round trip, JSON
   safety including hostile `.meta` values; strict whole-token parse for `inf`/`nan`/garbage/exponent/trailing
-  garbage; device clock trust + segment start round trip; compact wire <= 240 bytes).
-- Firmware compile: clean (sketch 1,826,498 bytes / 10%; globals 99,992 bytes / 30%).
-- Android unit tests: 162 tests, 0 failures, 0 errors (adds `RecordingContextEnrichmentTest` 10: compact-wire
-  bounds typical/worst/time-only/empty, full-shape over-budget proof, frozen-fix geocode, failure leaves
-  context usable, absent-start decode).
+  garbage; device clock trust + segment start round trip; order-independent `rctx_seg_ms`/`rctx_seg_unix`
+  precedence; no duplicate segment key on re-serialize; compact wire <= 240 bytes).
+- Firmware compile: clean (sketch 1,826,718 bytes / 10%; globals 99,992 bytes / 30%).
+- Android unit tests: 169 tests, 0 failures, 0 errors (adds `RecordingContextOrchestrationTest` 7 and keeps
+  `RecordingContextEnrichmentTest` 10). The orchestration test uses a barrier (`CompletableDeferred`), not a
+  sleep: it proves the start snapshot returns within a 1 s `withTimeout` while a gated fresh fix is blocked.
 - `:app:assembleLiveDebug`: BUILD SUCCESSFUL.
 - Representative host smoke `firmware/note-buddy/tools/recording_context_e2e_smoke.cpp`: firmware header +
   `.meta` parse replayed end to end. Before the fix it reproduced all four blockers; now all pass.
@@ -157,6 +158,42 @@ Four blockers fixed at their responsible seams:
 Secondary: snapshot start is the device clock read at capture/segment open, independent of location gather;
 the `.meta` writer still preserves unrelated `rctx_` keys; the `rctx_seg_unix` reader is retained for the
 intermediate build only.
+
+## Gauntlet fix pass 2 (critic FAIL on ebdea97; review `40c605b:docs/gauntlet/CONTEXT_CANDIDATE_REVIEW_V2.md`)
+
+The round-1 fix moved the 8 s fresh-fix await onto the recording and handshake critical paths. Fixed by
+separating "snapshot from cache" from "refresh independently":
+
+1. **BLOCKER-1: capture start no longer awaits a fix.** `PhoneRecorder.start` snapshots the context from the
+   CACHE only via `snapshotStartContext(source)` (never calls `requestFreshFix`), then opens the hub and sends
+   `ACTION_START`. The fresh fix is requested after capture is open, on the engine `scope`, so it benefits the
+   NEXT recording and never delays this one. Cancellation propagates (a `CancellationException` is rethrown,
+   not swallowed).
+2. **HIGH-2: the BLE handshake no longer holds the link for a fix.** `DeviceRepositoryImpl.sendContextOverBle`
+   builds the compact context from the cached fix and sends it immediately; the fresh-fix refresh is launched
+   after the command, off the handshake. `setTime` (pairing, before token fetch, and every reconnect) therefore
+   returns without waiting on location.
+3. **HIGH-3: background geocode is a field-level merge, not a blind upsert.**
+   `NotesRepositoryImpl.applyNearbyAddress(uid, expected, enriched)` re-reads the CURRENT note under the
+   existing mutex, refuses when the note is gone or its frozen fix changed, and writes only the address fields
+   (`nearbyAddress`/`geocodingProvider`/`geocodedAtUtcMs`), preserving title/tags/speakers/review. A delete
+   during the geocode is not resurrected on disk or in the index. The network lookup runs OUTSIDE the lock.
+4. **MEDIUM-4: segment-key precedence is explicit and order-independent.** `parseMeta` prefers `rctx_seg_ms`
+   and ignores `rctx_seg_unix` whenever the ms form was seen, whatever the line order.
+   `appendNoteMetaBlock` now strips prior `rctx_` lines before appending, so repeated snapshots never leave
+   duplicate keys.
+5. **MEDIUM-5: quantization is not hidden.** `NoteCodec.compactWire` raises the sent `accuracyMeters` to at
+   least the 4 dp rounding error and flags `approximate`, so a device note cannot claim the phone's submeter
+   accuracy at rounded coordinates. The note screen formats coordinates to 4 dp and labels the distance
+   "Approximate location, within about N m" for an approximate fix.
+6. **LOW-6: provenance documented.** `rctx_time_ok` is the phone's own clock claim; `rctx_clock_ok` is device
+   trust. Commented at the serializer and on the domain field.
+
+New tests: `RecordingContextOrchestrationTest` (7) proves the start snapshot completes while a gated fresh fix
+is still blocked (`withTimeout(1_000)`), fast and stalled fixes yield the same snapshot, a title edit during a
+delayed geocode survives, a delete during the geocode is not resurrected, a geocode against a changed fix is
+refused, and a legacy note has no context object. Firmware host test adds order-independent segment-key
+precedence and no-duplicate-key on re-serialize.
 
 ## Incidental same-fixes (lead dedup - review builder owns)
 

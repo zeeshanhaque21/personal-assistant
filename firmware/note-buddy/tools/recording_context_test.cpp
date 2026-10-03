@@ -12,6 +12,14 @@ static bool contains(const char* hay, const char* needle) {
   return strstr(hay, needle) != nullptr;
 }
 
+static int countOccurrences(const char* hay, const char* needle) {
+  int n = 0;
+  size_t len = strlen(needle);
+  if (len == 0) return 0;
+  for (const char* p = hay; (p = strstr(p, needle)) != nullptr; p += len) ++n;
+  return n;
+}
+
 int main() {
   // Absence is not zero: an empty context emits nothing and is not usable.
   Context empty{};
@@ -296,6 +304,43 @@ int main() {
     assert(contains(cw, "\"latitude\":34.0522"));
     assert(contains(cw, "\"longitude\":-118.2437"));
     assert(contains(cw, "\"contextSyncedAtUtcMs\":1790400100000"));
+  }
+
+  // ── Legacy vs new segment key precedence is ORDER-INDEPENDENT ─────────────
+  {
+    // Both keys present, legacy first: the ms form must still win.
+    const char* legacyFirst =
+      "rctx_v=1\nrctx_sync_ms=1790400100000\nrctx_seg_unix=1790399000\nrctx_seg_ms=1790400111000\n";
+    Context c1{};
+    assert(parseMeta(legacyFirst, strlen(legacyFirst), c1));
+    assert(c1.hasSegmentStart);
+    assert(c1.segmentStartUtcMs == 1790400111000ULL);
+
+    // Both present, ms first: still the ms form.
+    const char* msFirst =
+      "rctx_v=1\nrctx_sync_ms=1790400100000\nrctx_seg_ms=1790400111000\nrctx_seg_unix=1790399000\n";
+    Context c2{};
+    assert(parseMeta(msFirst, strlen(msFirst), c2));
+    assert(c2.segmentStartUtcMs == 1790400111000ULL);
+
+    // Only the legacy key: it is still honoured for old notes.
+    const char* legacyOnly = "rctx_v=1\nrctx_sync_ms=1790400100000\nrctx_seg_unix=1790399000\n";
+    Context c3{};
+    assert(parseMeta(legacyOnly, strlen(legacyOnly), c3));
+    assert(c3.hasSegmentStart && c3.segmentStartUtcMs == 1790399000000ULL);
+  }
+
+  // ── Re-serializing a snapshot never duplicates the segment key ────────────
+  {
+    Context s{};
+    s.present = true; s.deviceClockTrusted = true; s.hasSegmentStart = true;
+    s.segmentStartUtcMs = 1790400111000ULL;
+    s.hasContextSync = true; s.contextSyncedAtUtcMs = 1790400100000ULL;
+    char a[512]; memset(a, 0, sizeof(a));
+    serializeMeta(s, a, sizeof(a));
+    int first = countOccurrences(a, "rctx_seg_ms=");
+    assert(first == 1);
+    assert(countOccurrences(a, "rctx_seg_unix=") == 0);
   }
 
   puts("PASS: recording context validation, absence/stale/zero, serialization, parse round-trip");

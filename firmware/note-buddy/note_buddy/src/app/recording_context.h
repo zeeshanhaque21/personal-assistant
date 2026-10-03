@@ -191,6 +191,9 @@ inline void serializeMeta(const Context& c, char* out, size_t cap) {
   }
   if (c.hasFixTime)    appendU64(out, cap, "rctx_fix_ms", c.locationFixUtcMs);
   if (c.hasAccuracy)   appendStr(out, cap, "rctx_acc_m", StringD((double)c.accuracyMeters).cstr());
+  // Phone's own opinion that its clock was set when it sent this context.  It
+  // is NOT the device's clock trust: see rctx_clock_ok below.  Keep them
+  // distinct so a phone claim never becomes a device-time guarantee.
   appendStr(out, cap, "rctx_time_ok", c.timeSynchronized ? "1" : "0");
   // Device clock trust and the segment's own start.  The reader uses this to
   // decide whether a precise start time is believable; the phone cannot assert
@@ -289,6 +292,7 @@ inline bool parseMeta(const char* text, size_t len, Context& c) {
   c = Context();
   bool sawVersion = false;
   bool sawLat = false, sawLon = false;
+  bool sawSegMs = false;
   forEachMetaLine(text, len, [&](const char* k, size_t klen, const char* v, size_t vlen) {
     if (eqKey(k, klen, "rctx_v")) {
       int32_t ver = 0;
@@ -330,11 +334,17 @@ inline bool parseMeta(const char* text, size_t len, Context& c) {
     else if (eqKey(k, klen, "rctx_clock_ok")) { c.deviceClockTrusted = (vlen > 0 && v[0] == '1'); }
     else if (eqKey(k, klen, "rctx_seg_ms")) {
       uint64_t t = 0;
-      if (parseU64(v, vlen, t) && tsInRange(t)) { c.hasSegmentStart = true; c.segmentStartUtcMs = t; }
+      if (parseU64(v, vlen, t) && tsInRange(t)) {
+        c.hasSegmentStart = true; c.segmentStartUtcMs = t; sawSegMs = true;
+      }
     }
+    // Legacy predecessor of rctx_seg_ms (seconds).  It never overrides a
+    // millisecond value, regardless of line order: the ms form is authoritative.
     else if (eqKey(k, klen, "rctx_seg_unix")) {
       uint64_t t = 0;
-      if (parseU64(v, vlen, t)) { c.hasSegmentStart = true; c.segmentStartUtcMs = t * 1000ULL; }
+      if (!sawSegMs && parseU64(v, vlen, t)) {
+        c.hasSegmentStart = true; c.segmentStartUtcMs = t * 1000ULL;
+      }
     }
   });
   // Coordinates are a pair: both tokens parsed in range.  A missing or bad

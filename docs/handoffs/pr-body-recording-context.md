@@ -34,8 +34,8 @@ JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home \
 ANDROID_HOME=/Users/zeeshanhaque/Library/Android/sdk \
 ./gradlew :core:testDebugUnitTest :app:assembleLiveDebug --console=plain --max-workers=1
 ```
-Result: firmware compiles clean (sketch 1,826,498 B / 10%, globals 99,992 B / 30%); android unit tests
-162 tests / 0 failures / 0 errors; app assembles.
+Result: firmware compiles clean (sketch 1,826,718 B / 10%, globals 99,992 B / 30%); android unit tests
+169 tests / 0 failures / 0 errors; app assembles.
 
 ## Gauntlet fix pass (harsh-critic FAIL on `a4eaabc`)
 
@@ -56,6 +56,28 @@ with end-to-end host tests, not helper-only tests:
 
 The single payload budget set is now documented consistently (240 BLE / 512 queue / 480 HTTP) in
 `docs/PHONE_LINK_PROTOCOL.md`.
+
+## Gauntlet fix pass 2 (harsh-critic FAIL on `ebdea97`)
+
+The round-1 fix moved the fresh-fix await onto the recording and handshake critical paths. Each finding is
+fixed and covered by a JVM/firmware test that fails without the fix:
+
+1. **Recording start blocked up to 8 s on a fix.** `PhoneRecorder.start` now snapshots the context from the
+   CACHE only (`snapshotStartContext`, no `requestFreshFix` call), opens capture, and only then refreshes the
+   fix on the engine scope for the NEXT recording. Cancellation propagates.
+2. **BLE handshake held the link for a fix.** `sendContextOverBle` sends the cached context immediately and
+   refreshes independently afterwards, so pairing (before the token fetch) and every reconnect do not wait on
+   location. The Wi-Fi path already used the cached fix.
+3. **Background geocode was a blind full-note overwrite / could resurrect a delete.**
+   `NotesRepositoryImpl.applyNearbyAddress` re-reads the CURRENT note under the existing mutex, refuses when
+   the note is gone or its frozen fix changed, and merges only the address fields. The network lookup runs
+   outside the lock.
+4. **Segment-key precedence was order-dependent.** `parseMeta` prefers `rctx_seg_ms` over legacy
+   `rctx_seg_unix` regardless of order; `appendNoteMetaBlock` strips prior `rctx_` lines so repeats never
+   duplicate keys.
+5. **4 dp quantization vs accuracy claim.** The compact wire raises `accuracyMeters` to at least the rounding
+   error and flags `approximate`; the note screen shows 4 dp and labels an approximate fix's distance.
+6. **`rctx_time_ok` vs `rctx_clock_ok`.** Documented: phone clock claim vs device clock trust.
 
 ## Not yet proven
 
