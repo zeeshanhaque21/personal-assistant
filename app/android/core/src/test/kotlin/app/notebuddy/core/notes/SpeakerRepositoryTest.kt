@@ -195,6 +195,25 @@ class SpeakerRepositoryTest {
     }
 
     @Test
+    fun f2b_consentWithNoModelHonestlyDoesNotPretendRemembered() = runBlocking {
+        // Post-reload consent when the on-device model is absent must NOT claim a remembered voice: the default
+        // production recompute seam runs the real extractor, which reports unavailable rather than guessing.
+        val store = NoteStore(root)
+        val lib = SpeakerLibrary(File(root, "speaker-library.json"))
+        val repo = repo(store, lib) // default ctor: real SpeakerVoices, no injected fixture, no model file
+        val (n, _) = seededNote(store, "f2b", wav(5))
+        // Simulate the reloaded state: the note has no embedding (persisted notes never carry one).
+        repo.upsert(n.copy(transcript = n.transcript!!.copy(speakers = listOf(speaker().copy(voiceEmbedding = emptyList())))))
+
+        repo.rememberSpeakerVoice("f2b", 0, null, "Ada").getOrThrow()
+
+        assertTrue("no person/enrollment may be invented when the extractor is unavailable", lib.people().isEmpty())
+        val stored = repo.current().single().transcript!!.speakers.single()
+        assertEquals(SpeakerIdentity.LABELED, stored.identity)
+        assertEquals("Ada", stored.label)
+    }
+
+    @Test
     fun f6_forgetVoicesRevokesTheRememberedClaimButKeepsTheName() = runBlocking {
         val store = NoteStore(root)
         val lib = SpeakerLibrary(File(root, "speaker-library.json"))

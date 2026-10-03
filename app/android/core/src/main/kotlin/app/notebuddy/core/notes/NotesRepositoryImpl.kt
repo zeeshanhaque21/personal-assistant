@@ -10,7 +10,9 @@ import app.notebuddy.domain.Note
 import app.notebuddy.domain.NoteOrigin
 import app.notebuddy.domain.NoteStatus
 import app.notebuddy.domain.NotesRepository
+import app.notebuddy.domain.Speaker
 import app.notebuddy.domain.SpeakerIdentity
+import app.notebuddy.domain.Transcript
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -37,6 +39,14 @@ internal class NotesRepositoryImpl(
     /** Re-runs only the SUGGEST stage; wired to the queue by NoteBuddyCore. */
     private val onResuggest: suspend (String, Boolean) -> Unit = { _, _ -> },
     private val speakerLibrary: app.notebuddy.core.speaker.SpeakerLibrary? = null,
+    /**
+     * Recomputes one speaker's voiceprint from finalized audio at explicit consent. Default uses the real
+     * on-device extractor + pinned model; a test seam injects a deterministic fixture. Returns null when no valid
+     * embedding can be produced, so callers degrade honestly rather than claiming a remembered voice.
+     */
+    private val voiceRecompute: (suspend (audio: File, model: File?, transcript: Transcript, speakerId: Int) -> Speaker?)? = null,
+    /** The pinned speaker model file, or null when it is not downloaded. */
+    private val voiceModelFile: () -> File? = { null },
 ) : NotesRepository {
 
     private val _notes = MutableStateFlow<List<Note>>(emptyList())
@@ -65,6 +75,27 @@ internal class NotesRepositoryImpl(
             fixed
         }.sortedByDescending { it.createdAt }
         _notes.value = recovered
+        // Identity must be backed by actual library evidence: a note that claims a remembered voice but whose
+        // person no longer has any stored example is re-derived honestly rather than rendering a stale claim.
+        reconcileIdentities()
+    }
+
+    /**
+     * Downgrades any speaker that claims [SpeakerIdentity.CONFIRMED] but whose person has no stored example
+     * (library cleared elsewhere, legacy note, or evidence removed) to a per-note [SpeakerIdentity.LABELED].
+     * Never invents a remembered voice and never re-enrolls.
+     */
+    private suspend fun reconcileIdentities() {
+        val lib = speakerLibrary ?: return
+        val backed = lib.people().filter { it.exampleCount > 0 }.map { it.id }.toSet()
+        for (n in current()) {
+            val t = n.transcript ?: continue
+            if (t.speakers.none { it.identity == SpeakerIdentity.CONFIRMED && (it.personId == null || it.personId !in backed) }) continue
+            upsert(n.copy(transcript = t.copy(speakers = t.speakers.map {
+                if (it.identity == SpeakerIdentity.CONFIRMED && (it.personId == null || it.personId !in backed))
+                    it.copy(identity = SpeakerIdentity.LABELED) else it
+            })))
+        }
     }
 
     override fun note(uid: String): Flow<Note?> = notes.map { list -> list.firstOrNull { it.uid == uid } }
@@ -175,13 +206,20 @@ internal class NotesRepositoryImpl(
         val note = requireNote(uid)
         val transcript = note.transcript ?: error("No transcript yet")
         val speaker = transcript.speakers.firstOrNull { it.id == speakerId } ?: error("Speaker not found")
-        // Hashing reads and validates the audio off the main thread; a missing/empty file yields no hash and the
-        // enrollment degrades to a label-only decision rather than guessing independence.
+        // Consent is the moment to obtain a real voiceprint. The persisted note no longer carries one (D8), so
+        // when the in-memory speaker has none, recompute it locally on-device from this note's finalized audio
+        // and this speaker's isolated turn. No cloud, no note re-serialization of the embedding.
+        val use = withContext(Dispatchers.IO) {
+            if (app.notebuddy.core.speaker.SpeakerLibrary.valid(speaker.voiceEmbedding) && !speaker.embeddingModel.isNullOrBlank()) {
+                speaker
+            } else {
+                recomputeVoice(note, transcript, speakerId) ?: speaker
+            }
+        }
         val contentHash = withContext(Dispatchers.IO) { noteContentHash(note) }
-        val model = speaker.embeddingModel
         val result = requireNotNull(speakerLibrary) {
             "Voice library is not available on this build"
-        }.enroll(speaker, sourceKey(note), contentHash, model, personId, name)
+        }.enroll(use, sourceKey(note), contentHash, use.embeddingModel, personId ?: speaker.personId, name)
         val identified = result.speaker
         upsert(note.copy(transcript = transcript.copy(speakers = transcript.speakers.map {
             if (it.id == speakerId) identified else it
@@ -194,6 +232,22 @@ internal class NotesRepositoryImpl(
                 })))
             }
         }
+    }
+
+    /**
+     * Recomputes one speaker's voiceprint from the note's audio using the on-device extractor. Returns null when
+     * the model is unavailable, the audio is missing, or the extractor cannot produce a valid embedding, so the
+     * caller degrades honestly to a label instead of claiming a remembered voice. Runs the extractor on the
+     * whole transcript and picks only the requested speaker, mirroring the pipeline (this is the real seam).
+     */
+    private suspend fun recomputeVoice(note: Note, transcript: Transcript, speakerId: Int): Speaker? {
+        val audio = note.audioPath?.let(::File)?.takeIf { it.isFile && it.length() > 0 } ?: return null
+        val model = voiceModelFile()
+        val recompute = voiceRecompute
+        return runCatching {
+            if (recompute != null) recompute(audio, model, transcript, speakerId)
+            else defaultVoiceRecompute(audio, model, transcript, speakerId)
+        }.getOrNull()
     }
 
     override suspend fun reprocess(uid: String): Result<Unit> = runCatching {
@@ -261,5 +315,29 @@ internal class NotesRepositoryImpl(
         val updated = block(requireNote(uid))
         upsert(updated)
         onNoteChanged(updated)
+    }
+
+    companion object {
+        /**
+         * Production recompute: runs the real on-device [app.notebuddy.core.speaker.SpeakerVoices] extractor,
+         * which validates silence/short/overlap, the pinned model size + SHA256, and embedding finiteness, and
+         * targets only [speakerId]. Returns null when no valid embedding is produced.
+         */
+        internal fun defaultVoiceRecompute(
+            audio: File,
+            model: File?,
+            transcript: Transcript,
+            speakerId: Int,
+        ): Speaker? {
+            val modelFile = model?.takeIf { it.isFile } ?: return null
+            return runCatching {
+                val extracted = app.notebuddy.core.speaker.SpeakerVoices().extract(audio, modelFile, transcript)
+                extracted.speakers.firstOrNull { it.id == speakerId }
+                    ?.takeIf {
+                        app.notebuddy.core.speaker.SpeakerLibrary.valid(it.voiceEmbedding) &&
+                            !it.embeddingModel.isNullOrBlank()
+                    }
+            }.getOrNull()
+        }
     }
 }

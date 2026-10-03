@@ -27,8 +27,8 @@ import kotlin.math.sqrt
  */
 internal class SpeakerLibrary(private val file: File) {
     private data class Example(
-        /** Recording identity the example came from; used for provenance/cleanup, not for independence. */
-        val source: String,
+        /** Provenance: every note source (origin:uid) that explicitly confirmed this content. */
+        val sources: MutableSet<String>,
         /** Hash of the validated audio bytes. Two examples are independent only if their hashes differ. */
         val contentHash: String,
         val model: String,
@@ -41,7 +41,7 @@ internal class SpeakerLibrary(private val file: File) {
         id = p.id,
         name = p.name,
         exampleCount = p.examples.size,
-        sourceCount = p.examples.map { it.contentHash }.distinct().size,
+        sourceCount = p.examples.map { it.contentHash to it.model }.distinct().size,
     )
 
     suspend fun people(): List<SpeakerPerson> = mutex.withLock {
@@ -70,8 +70,10 @@ internal class SpeakerLibrary(private val file: File) {
                 .map { e -> cosine(vector, e.vector) }
                 .filter { it.isFinite() }
                 .sortedDescending()
-            // Distinct recording content is required before a name can be auto-suggested at all.
-            val distinctContent = person.examples.map { it.contentHash }.distinct().size
+            // Distinct recording content is required before a name can be auto-suggested at all. Only same-model
+            // examples count, so a stale example under another model can neither enable nor block a suggestion.
+            val sameModel = person.examples.filter { e -> e.model == model && e.vector.size == vector.size }
+            val distinctContent = sameModel.map { it.contentHash }.distinct().size
             if (distinctContent < 2 || scores.size < 2) null else person to scores[1]
         }.sortedByDescending { it.second }
         val best = candidates.firstOrNull() ?: return@withLock speaker
@@ -114,10 +116,23 @@ internal class SpeakerLibrary(private val file: File) {
                 remembered = false,
             )
         }
-        val example = Example(source, usableHash, usableModel, speaker.voiceEmbedding)
-        // One recording contributes at most one example per person, even when diarization split their voice,
-        // and even when the same audio reappears under a different note uid.
-        val examples = (person.examples.filterNot { it.contentHash == usableHash } + example).takeLast(MAX_EXAMPLES)
+        val example = Example(mutableSetOf(source), usableHash, usableModel, speaker.voiceEmbedding)
+        // One recording contributes at most one example per (person, model): the same content under a DIFFERENT
+        // model is a different voice space and must not inflate the store or be silently merged. A second
+        // confirmation of the same content under the same model ADDS provenance (the retained note keeps the
+        // evidence) rather than replacing it, so deleting one duplicate cannot drop a still-owned example.
+        val existingExample = person.examples.firstOrNull { it.contentHash == usableHash && it.model == usableModel }
+        val examples = if (existingExample != null) {
+            person.examples.map {
+                if (it.contentHash == usableHash && it.model == usableModel) {
+                    it.copy(sources = (it.sources + source).toMutableSet())
+                } else {
+                    it
+                }
+            }
+        } else {
+            (person.examples + example).takeLast(MAX_EXAMPLES)
+        }
         val updated = person.copy(name = clean, examples = examples)
         people.removeAll { it.id == updated.id }
         people += updated
@@ -130,11 +145,20 @@ internal class SpeakerLibrary(private val file: File) {
 
     data class EnrollResult(val speaker: Speaker, val remembered: Boolean)
 
-    /** Drops the examples extracted from one recording across every person; used when a note is deleted. */
+    /**
+     * Removes one note source's explicit provenance. An example is dropped only when no note that explicitly
+     * confirmed that content remains, so deleting one duplicate keeps evidence a retained duplicate still backs.
+     */
     suspend fun removeSource(source: String): Unit = mutex.withLock {
         val people = load()
-        if (people.none { p -> p.examples.any { it.source == source } }) return@withLock
-        save(people.map { p -> p.copy(examples = p.examples.filterNot { it.source == source }) })
+        if (people.none { p -> p.examples.any { source in it.sources } }) return@withLock
+        val next = people.map { p ->
+            p.copy(examples = p.examples.mapNotNull { e ->
+                if (source !in e.sources) e
+                else (e.sources - source).takeIf { it.isNotEmpty() }?.let { e.copy(sources = it.toMutableSet()) }
+            })
+        }
+        save(next)
     }
 
     /** Forget a person entirely: name plus every stored example. */
@@ -181,11 +205,14 @@ internal class SpeakerLibrary(private val file: File) {
                 val v = e.getJSONArray("vector")
                 val vector = List(v.length()) { v.getDouble(it).toFloat() }
                 require(valid(vector)) { "Invalid stored voice embedding" }
-                // Pre-content-hash records fall back to their source string as the content key, preserving
-                // whatever independence they already claimed; new enrollments always carry a real hash.
-                val source = e.getString("source")
-                val contentHash = e.optString("contentHash", "").ifBlank { source }
-                Example(source, contentHash, e.getString("model"), vector)
+                // Legacy fallback: old records carried a single `source` and no content hash; migrate the source
+                // into the provenance set and use it as the content key so nothing falsely merges or double-counts.
+                val legacySource = e.optString("source", "").ifBlank { "legacy-$id-$j" }
+                val contentHash = e.optString("contentHash", "").ifBlank { legacySource }
+                val sources = e.optJSONArray("sources")?.let { arr ->
+                    List(arr.length()) { arr.getString(it) }.toMutableSet()
+                } ?: mutableSetOf(legacySource)
+                Example(sources, contentHash, e.getString("model"), vector)
             })
         }
     }
@@ -200,8 +227,9 @@ internal class SpeakerLibrary(private val file: File) {
         val rows = JSONArray()
         for (p in people) rows.put(JSONObject().put("id", p.id).put("name", p.name)
             .put("examples", JSONArray().apply {
-                for (e in p.examples) put(JSONObject().put("source", e.source).put("contentHash", e.contentHash)
-                    .put("model", e.model).put("vector", JSONArray(e.vector)))
+                for (e in p.examples) put(JSONObject().put("contentHash", e.contentHash)
+                    .put("model", e.model).put("vector", JSONArray(e.vector))
+                    .put("sources", JSONArray().apply { for (s in e.sources) put(s) }))
             }))
         writeTextAtomic(file, JSONObject().put("version", VERSION).put("people", rows).toString())
     }

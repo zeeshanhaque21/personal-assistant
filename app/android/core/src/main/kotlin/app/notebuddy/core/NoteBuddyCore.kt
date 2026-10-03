@@ -5,6 +5,7 @@ import app.notebuddy.core.actions.ActionRunnerImpl
 import app.notebuddy.core.actions.SuggestionNotifier
 import app.notebuddy.core.actions.SpeakerNotifier
 import app.notebuddy.core.device.DeviceRepositoryImpl
+import app.notebuddy.core.model.ModelCatalog
 import app.notebuddy.core.model.ModelRepositoryImpl
 import app.notebuddy.core.notes.NotesRepositoryImpl
 import app.notebuddy.core.queue.ProcessingQueueImpl
@@ -140,6 +141,8 @@ object NoteBuddyCore {
             // "Re-suggest" on the note screen (plan Q2) goes through the same stage the pipeline runs.
             onResuggest = { uid, remote -> queue.resuggest(uid, remote) },
             speakerLibrary = speakerLibrary,
+            // Consent-time recompute uses the real on-device extractor and the pinned model file.
+            voiceModelFile = { File(modelsDir, ModelCatalog.SPEAKER_VOICE.files.single().name) },
         )
 
         val models = ModelRepositoryImpl(modelsDir, devModels, scope)
