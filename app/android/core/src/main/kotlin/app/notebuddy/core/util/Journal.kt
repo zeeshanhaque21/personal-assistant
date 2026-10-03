@@ -35,11 +35,24 @@ internal class Journal(private val file: File) {
      */
     fun truncateLeading(bytes: Long) {
         if (!file.isFile || bytes <= 0) return
-        val text = file.readText(Charsets.UTF_8)
-        val cut = bytes.coerceAtMost(text.length.toLong()).toInt()
+        // [bytes] is a byte count measured on disk (see size(), which returns file.length()). Cutting by
+        // character count would misalign the remainder whenever a record contains any multi-byte UTF-8
+        // (accented names, emoji, CJK), leaving a corrupt leading line and re-reading records that were
+        // already reflected in the snapshot. Drop the first [bytes] bytes, then skip to the next record
+        // boundary so a cut that lands inside a multi-byte sequence can never surface as a partial line.
+        val raw = file.readBytes()
+        val cut = bytes.coerceAtMost(raw.size.toLong()).toInt()
+        var start = cut
+        // Defensive record-boundary alignment: only if the cut landed inside a record (the byte before it is
+        // not a newline) do we skip the damaged leading fragment to the next newline. A cut that already sits
+        // on a boundary keeps the byte-exact suffix, so no complete record is ever dropped.
+        if (start > 0 && start < raw.size && raw[start - 1] != '\n'.code.toByte()) {
+            while (start < raw.size && raw[start] != '\n'.code.toByte()) start++
+            if (start < raw.size) start++
+        }
         val tmp = File(file.parentFile, file.name + ".tmp")
         FileOutputStream(tmp).use { out ->
-            out.write(text.substring(cut).toByteArray(Charsets.UTF_8))
+            out.write(raw, start, raw.size - start)
             out.flush()
             out.fd.sync()
         }

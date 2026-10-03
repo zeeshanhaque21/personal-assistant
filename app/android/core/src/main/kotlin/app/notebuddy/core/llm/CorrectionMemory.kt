@@ -82,8 +82,14 @@ internal class CorrectionMemory(private val dir: File) {
             val row = rows.firstOrNull { it.strictString("id") == id }
                 ?: JSONObject().put("id", id).put("original", from).put("replacement", to)
                     .put("personId", person).put("evidence", JSONArray()).also { rows += it }
-            row.put("newEvidence", JSONObject().put("source", source).put("context", context))
-            append(JSONObject().put("op", "evidence").put("id", id).put("source", source).put("context", context))
+            // Build the durable record once and apply it to the in-memory rows immediately, so the snapshot,
+            // the journal and this instance's serving state all carry the same evidence. Staging it under a
+            // transient key that save() strips (the previous shape) left the excerpt only in the journal; the
+            // running instance never saw it, so removeSource found nothing to drop and the excerpt survived
+            // and resurrected on the next process start (F1, F2).
+            val record = JSONObject().put("op", "evidence").put("id", id).put("source", source).put("context", context)
+            append(record)
+            apply(rows, record.toString())
             changed = true
         }
         if (changed) save(rows)
@@ -104,18 +110,21 @@ internal class CorrectionMemory(private val dir: File) {
             val contexts = (0 until (evidence?.length() ?: 0)).mapNotNull {
                 evidence?.optJSONObject(it)?.strictString("context")
             }
-            // Shared examples require surrounding subject overlap, not just the misspelled token.
+            // Shared examples require surrounding subject overlap, not just the misspelled token. The overlap
+            // is decided here, locally, against the stored excerpts; the excerpts themselves are never
+            // serialized. Only the approved/confused vocabulary leaves this instance.
             val excluded = contextWords("$original $replacement")
             val words = contextWords(text) - excluded
             val contextual = person.isNotBlank() || contexts.isEmpty() || contexts.any {
                 (contextWords(it) - excluded).any(words::contains)
             }
-            if (applicable && relevant && contextual) Triple(original, replacement, contexts.take(3)) else null
+            if (applicable && relevant && contextual) original to replacement else null
         }.take(20)
         JSONArray().apply {
-            candidates.forEach { (original, replacement, contexts) ->
-                put(JSONObject().put("heard", original).put("approved", replacement)
-                    .put("contexts", JSONArray(contexts)))
+            candidates.forEach { (original, replacement) ->
+                // hint payload: heard/approved only. Raw other-note excerpts (contexts) are evidence for local
+                // gating, not content to ship to the selected (possibly remote) LLM backend (F6).
+                put(JSONObject().put("heard", original).put("approved", replacement))
             }
         }.toString()
     }
@@ -136,7 +145,6 @@ internal class CorrectionMemory(private val dir: File) {
         for (row in rows) {
             val id = row.strictString("id")
             if (id.isNullOrBlank()) continue // A row with no string id cannot carry evidence; leave it untouched.
-            row.remove("newEvidence")
             val evidence = row.optJSONArray("evidence") ?: JSONArray()
             val kept = JSONArray()
             var dropped = false
@@ -177,7 +185,6 @@ internal class CorrectionMemory(private val dir: File) {
         // Fail closed: if a damaged snapshot could not be preserved, writing here would overwrite the user's
         // only recoverable copy. Refuse the write and leave the original untouched instead.
         if (!writable) return
-        for (row in rows) row.remove("newEvidence")
         // Inert placeholder rows (a non-object snapshot element decoded to an empty object) carry no wording
         // and no id; drop them so a damaged element does not become a permanent blank row once written back.
         val durable = rows.filter { it.strictString("id")?.isNotBlank() == true || it.strictString("original")?.isNotBlank() == true }

@@ -50,7 +50,8 @@ class ReviewLearningFlowTest {
         assertEquals(listOf("the"), reloaded.entries().map { it.replacement })
         assertNull(reloaded.entries().single().personId)
         assertTrue(reloaded.hints("Please send teh report", emptySet()).contains("the"))
-        assertTrue(reloaded.hints("Please send teh report", emptySet()).contains("We need teh report."))
+        assertFalse("only approved vocabulary, not another note's excerpt, may enter the prompt",
+            reloaded.hints("Please send teh report", emptySet()).contains("We need teh report."))
         assertEquals("[]", reloaded.hints("Put teh wrench in the toolbox", emptySet()))
         assertTrue(repository.delete("u1", alsoOnDevice = false).isSuccess)
         assertEquals(listOf("the"), CorrectionMemory(memoryDir).entries().map { it.replacement })
