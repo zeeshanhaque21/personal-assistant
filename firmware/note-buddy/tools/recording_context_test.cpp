@@ -32,6 +32,7 @@ int main() {
   // A full, valid context serializes every present field.
   Context c{};
   c.present = true;
+  c.version = CONTEXT_VERSION;   // H3: the meta writer emits the context's own version.
   c.hasTime = true; c.startedAtUtcMs = 1790400000000ULL;
   c.hasContextSync = true; c.contextSyncedAtUtcMs = 1790400100000ULL;
   c.hasTz = true; copyBounded(c.timezoneId, sizeof(c.timezoneId), "America/Los_Angeles", MAX_TZ_LEN);
@@ -161,16 +162,19 @@ int main() {
   serializeWireObject(none, emptyWire, sizeof(emptyWire));
   assert(emptyWire[0] == 0);
 
-  // A lone coordinate is not a fix: the pair rule holds on parse.
+  // A lone coordinate is not a fix, and under the STRICT whole-block rule a
+  // half-populated coordinate pair rejects the entire block rather than being
+  // silently served as a location-less block.
   const char* loneLat = "rctx_v=1\nrctx_lat=34.0\n";
   Context lone{};
-  parseMeta(loneLat, strlen(loneLat), lone);
+  assert(!parseMeta(loneLat, strlen(loneLat), lone));
   assert(!lone.hasLocation);
 
-  // An out-of-range stored coordinate degrades to "no location", never a fix.
+  // An out-of-range stored coordinate is malformed under the strict whole-block
+  // rule: the block is rejected, never served with the bad field dropped.
   const char* badLat = "rctx_v=1\nrctx_lat=95.0\nrctx_lon=10.0\n";
   Context bad{};
-  parseMeta(badLat, strlen(badLat), bad);
+  assert(!parseMeta(badLat, strlen(badLat), bad));
   assert(!bad.hasLocation);
 
   // Zero coordinates parse as a real (0,0) fix, distinct from absence.
@@ -182,14 +186,16 @@ int main() {
   assert(contains(zw, "\"latitude\":0"));
   assert(contains(zw, "\"longitude\":0"));
 
-  // Hostile .meta values never produce invalid JSON: a quote/backslash in the
-  // tz field is dropped rather than emitted.
+  // A hostile .meta value is rejected at PARSE, so no invalid JSON and no
+  // injected key can ever be produced: a quote/backslash in the tz field is an
+  // invalid IANA token and the whole block is refused.
   const char* evil = "rctx_v=1\nrctx_tz=bad\"inject\nrctx_lat=1.0\nrctx_lon=2.0\n";
   Context ev{};
-  parseMeta(evil, strlen(evil), ev);
+  assert(!parseMeta(evil, strlen(evil), ev));
   char ew[256]; serializeWireObject(ev, ew, sizeof(ew));
   assert(!contains(ew, "inject"));
-  assert(contains(ew, "\"latitude\":1"));
+  // A rejected block serves NO context at all, so there is no location either.
+  assert(ew[0] == 0);
 
   // ── Strict token parse: a malformed number is ABSENT, never a forged 0 ────
   // inf/nan/garbage/trailing-garbage/empty all fail the whole-token rule, so

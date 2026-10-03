@@ -66,7 +66,15 @@ struct Context {
   bool     hasAccuracy = false;
   float    accuracyMeters = 0.0f;
   bool     approximate = false;       // Android supplied approximate location
+  // Presence flag: an update mentions `approximate` explicitly.  Without it a
+  // fix-refinement that does not mention approximate must PRESERVE the stored
+  // uncertainty rather than erase it with the struct default false (H5).
+  bool     hasApproximate = false;
   bool     timeSynchronized = false;  // phone believed its clock was set
+  // Presence flag: the update mentioned `timeSynchronized`.  Without it an
+  // explicit false could not withdraw a previously-stored true; the merge only
+  // changes the flag when the payload actually carried it.
+  bool     hasTimeSync = false;
   // Device-clock trust at snapshot time.  Distinct from the phone's flag: only
   // when the device clock is anchored (RTC/NTP/phone set_time accepted) is a
   // precise recording-start UTC believable.  On a flat-RTC cold boot this is
@@ -93,6 +101,13 @@ inline bool tsInRange(uint64_t ms) {
   uint64_t sec = ms / 1000ULL;
   return sec >= TS_MIN && sec <= TS_MAX;
 }
+
+// Only a fresh, explicitly trusted update may set the clock. Retained merged
+// context is recording evidence, never a new clock synchronization command.
+inline uint64_t clockAnchorFromUpdate(const Context& update) {
+  return update.hasTime && update.timeSynchronized && tsInRange(update.startedAtUtcMs)
+      ? update.startedAtUtcMs : 0;
+}
 inline bool latOk(double v) { return finiteD(v) && v >= LAT_MIN && v <= LAT_MAX; }
 inline bool lonOk(double v) { return finiteD(v) && v >= LON_MIN && v <= LON_MAX; }
 
@@ -102,6 +117,25 @@ inline bool lonOk(double v) { return finiteD(v) && v >= LON_MIN && v <= LON_MAX;
 // an older device silently drop fields it does not know about.
 inline bool versionAccepted(uint32_t wireVersion) {
   return wireVersion <= (uint32_t)CONTEXT_VERSION_MAX;
+}
+
+// A timezone identifier must be a bounded IANA-safe token.  Reject any control
+// character (CR, LF, NUL, DEL or C0/C1) and every byte outside letters, digits,
+// '/', '_', '+', '-' so a value can never inject a new .meta line or a status
+// key ("UTC\ntransferred=1") into the note metadata or the served HTTP object.
+inline bool tzTokenValid(const char* s, size_t len) {
+  if (!s || len == 0 || len > MAX_TZ_LEN) return false;
+  for (size_t i = 0; i < len; ++i) {
+    unsigned char ch = (unsigned char)s[i];
+    bool ok = (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') ||
+              (ch >= '0' && ch <= '9') || ch == '/' || ch == '_' || ch == '+' || ch == '-';
+    if (!ok) return false;
+  }
+  // A leading or trailing slash, or a doubled slash, is not a real IANA id and
+  // is a common injection artifact.
+  if (s[0] == '/' || s[len - 1] == '/') return false;
+  for (size_t i = 1; i < len; ++i) if (s[i] == '/' && s[i - 1] == '/') return false;
+  return true;
 }
 
 // Copy a source string into a fixed buffer, trimming to the max length and
@@ -178,7 +212,9 @@ inline Context mergeUpdate(const Context& base, const Context& update) {
 
   if (update.hasTime) { c.hasTime = true; c.startedAtUtcMs = update.startedAtUtcMs; }
   if (update.hasContextSync) { c.hasContextSync = true; c.contextSyncedAtUtcMs = update.contextSyncedAtUtcMs; }
-  if (update.hasTz) { c.hasTz = true; copyBounded(c.timezoneId, sizeof(c.timezoneId), update.timezoneId, MAX_TZ_LEN); }
+  if (update.hasTz && tzTokenValid(update.timezoneId, strlen(update.timezoneId))) {
+    c.hasTz = true; copyBounded(c.timezoneId, sizeof(c.timezoneId), update.timezoneId, MAX_TZ_LEN);
+  }
   if (update.hasTzOffset) { c.hasTzOffset = true; c.timezoneOffsetMinutes = update.timezoneOffsetMinutes; }
 
   // Location is a group: a fix replaces the whole group (position, fix time,
@@ -191,13 +227,15 @@ inline Context mergeUpdate(const Context& base, const Context& update) {
     c.locationFixUtcMs = update.locationFixUtcMs;
     c.hasAccuracy = update.hasAccuracy;
     c.accuracyMeters = update.accuracyMeters;
-    c.approximate = update.approximate;
+    c.approximate = update.hasApproximate ? update.approximate : c.approximate;   // H5: preserve unless explicit
   } else if (!update.clearLocation && base.hasLocation) {
     // A location-only field (for example a newer fix time/accuracy with no new
     // coordinate) may refine the base fix, but only when the base still has one.
     if (update.hasFixTime) { c.hasFixTime = true; c.locationFixUtcMs = update.locationFixUtcMs; }
     if (update.hasAccuracy) { c.hasAccuracy = true; c.accuracyMeters = update.accuracyMeters; }
-    if (update.hasFixTime || update.hasAccuracy) c.approximate = update.approximate;
+    // H5: a refinement that does not mention approximate must NOT erase the
+    // stored uncertainty.  Only an explicit approximate field changes it.
+    if (update.hasApproximate) c.approximate = update.approximate;
   }
 
   // Explicit revocation wins over everything, including the update's own fix.
@@ -208,7 +246,9 @@ inline Context mergeUpdate(const Context& base, const Context& update) {
     c.approximate = false;
   }
 
-  if (update.timeSynchronized) c.timeSynchronized = true;
+  // Only an update that MENTIONS timeSynchronized changes it, so an explicit
+  // false can withdraw a stored true and an omitted field leaves it intact.
+  if (update.hasTimeSync) c.timeSynchronized = update.timeSynchronized;
   c.clearLocation = update.clearLocation;
   return c;
 }
@@ -268,7 +308,10 @@ inline void serializeMeta(const Context& c, char* out, size_t cap) {
   if (!out || cap == 0) return;
   out[0] = 0;
   if (!usable(c)) return;
-  appendI32(out, cap, "rctx_v", (int32_t)CONTEXT_VERSION);
+  // Write the context's OWN shape version, so a legacy (v0) snapshot stays v0
+  // and a v1 snapshot is labelled v1.  Do not stamp a constant: a future v2
+  // read back through a v1 firmware must not be silently relabelled v1.
+  appendI32(out, cap, "rctx_v", (int32_t)c.version);
   if (c.hasTime)       appendU64(out, cap, "rctx_time_ms", c.startedAtUtcMs);
   if (c.hasContextSync) appendU64(out, cap, "rctx_sync_ms", c.contextSyncedAtUtcMs);
   if (c.hasTz)         appendStr(out, cap, "rctx_tz", c.timezoneId);
@@ -331,7 +374,9 @@ inline bool parseU64(const char* v, size_t n, uint64_t& out) {
   uint64_t r = 0;
   for (size_t i = 0; i < n; ++i) {
     if (v[i] < '0' || v[i] > '9') return false;
-    r = r * 10ULL + (uint64_t)(v[i] - '0');
+    uint64_t digit = (uint64_t)(v[i] - '0');
+    if (r > (UINT64_MAX - digit) / 10ULL) return false;
+    r = r * 10ULL + digit;
   }
   out = r;
   return true;
@@ -369,78 +414,117 @@ inline bool parseInt32(const char* v, size_t n, int32_t& out) {
   bool neg = false;
   if (v[i] == '-' || v[i] == '+') { neg = (v[i] == '-'); ++i; }
   if (i >= n) return false;
+  // Accumulate in int64_t and REJECT on overflow rather than truncating: a
+  // silently truncated value could land inside a valid range (exactly the
+  // "malformed value masquerades as a real one" class the critic flagged).
   int64_t r = 0;
   size_t digits = 0;
-  while (i < n && v[i] >= '0' && v[i] <= '9') { if (r < 100000000LL) r = r * 10 + (v[i] - '0'); ++i; ++digits; }
+  while (i < n && v[i] >= '0' && v[i] <= '9') {
+    int d = v[i] - '0';
+    if (r > (INT32_MAX - d) / 10) return false;   // would not fit int32
+    r = r * 10 + d;
+    ++i; ++digits;
+  }
   if (digits == 0 || i != n) return false;
   out = (int32_t)(neg ? -r : r);
   return true;
 }
 
+// Parse a note's `.meta` context block.
+//
+// STRICT whole-block rule (critic finding 4): if the note carries ANY rctx_
+// key, the block must be fully well-formed.  A present `rctx_v` that is future
+// or malformed, an unknown rctx_ key, or a malformed known value makes the
+// WHOLE block rejected - `c` is left as an empty Context and the function
+// returns false - so the HTTP projection serves NO context rather than a
+// silently downgraded v0.  Absence of every rctx_ key is the only legacy case
+// and also returns false with an empty `c` (there is simply no context here).
 inline bool parseMeta(const char* text, size_t len, Context& c) {
   c = Context();
   bool sawVersion = false;
   bool sawLat = false, sawLon = false;
   bool sawSegMs = false;
+  bool sawAnyCtx = false;
+  bool bad = false;
   forEachMetaLine(text, len, [&](const char* k, size_t klen, const char* v, size_t vlen) {
+    if (klen < 5 || memcmp(k, "rctx_", 5) != 0) return;   // a non-context key: ignore
+    sawAnyCtx = true;
+    if (bad) return;                                        // already rejected: keep scanning cheap
     if (eqKey(k, klen, "rctx_v")) {
       int32_t ver = 0;
-      if (parseInt32(v, vlen, ver) && ver >= 0 && ver <= CONTEXT_VERSION_MAX) { c.version = (uint8_t)ver; sawVersion = true; }
+      // A present version must be a clean non-negative int <= our max.  Anything
+      // else (future, negative, string, float, empty) rejects the whole block.
+      if (!parseInt32(v, vlen, ver) || ver < 0 || ver > (int32_t)CONTEXT_VERSION_MAX) { bad = true; return; }
+      c.version = (uint8_t)ver; sawVersion = true;
     }
     else if (eqKey(k, klen, "rctx_time_ms")) {
       uint64_t t = 0;
-      if (parseU64(v, vlen, t) && tsInRange(t)) { c.hasTime = true; c.startedAtUtcMs = t; }
+      if (!parseU64(v, vlen, t) || !tsInRange(t)) { bad = true; return; }
+      c.hasTime = true; c.startedAtUtcMs = t;
     }
     else if (eqKey(k, klen, "rctx_sync_ms")) {
       uint64_t t = 0;
-      if (parseU64(v, vlen, t) && tsInRange(t)) { c.hasContextSync = true; c.contextSyncedAtUtcMs = t; }
+      if (!parseU64(v, vlen, t) || !tsInRange(t)) { bad = true; return; }
+      c.hasContextSync = true; c.contextSyncedAtUtcMs = t;
     }
     else if (eqKey(k, klen, "rctx_tz")) {
-      if (copyBoundedN(c.timezoneId, sizeof(c.timezoneId), v, vlen, MAX_TZ_LEN)) c.hasTz = true;
+      // The tz must be a bounded IANA-safe token; a control char or injection
+      // attempt rejects the whole block rather than being copied through.
+      if (!tzTokenValid(v, vlen)) { bad = true; return; }
+      if (!copyBoundedN(c.timezoneId, sizeof(c.timezoneId), v, vlen, MAX_TZ_LEN)) { bad = true; return; }
+      c.hasTz = true;
     }
     else if (eqKey(k, klen, "rctx_tz_off_min")) {
       int32_t o = 0;
-      if (parseInt32(v, vlen, o) && o >= -MAX_TZ_OFFSET_MIN && o <= MAX_TZ_OFFSET_MIN) {
-        c.hasTzOffset = true; c.timezoneOffsetMinutes = o;
-      }
+      if (!parseInt32(v, vlen, o) || o < -MAX_TZ_OFFSET_MIN || o > MAX_TZ_OFFSET_MIN) { bad = true; return; }
+      c.hasTzOffset = true; c.timezoneOffsetMinutes = o;
     }
-    // Coordinates only count when the token is a real in-range number.  A
-    // malformed value leaves the coordinate absent, not a forged (0,lon) fix.
-    else if (eqKey(k, klen, "rctx_lat")) { double d = 0; if (parseDouble(v, vlen, d) && latOk(d)) { c.latitude = d; sawLat = true; } }
-    else if (eqKey(k, klen, "rctx_lon")) { double d = 0; if (parseDouble(v, vlen, d) && lonOk(d)) { c.longitude = d; sawLon = true; } }
-    else if (eqKey(k, klen, "rctx_approx")) { c.approximate = (vlen > 0 && v[0] == '1'); }
+    else if (eqKey(k, klen, "rctx_lat")) { double d = 0; if (!parseDouble(v, vlen, d) || !latOk(d)) { bad = true; return; } c.latitude = d; sawLat = true; }
+    else if (eqKey(k, klen, "rctx_lon")) { double d = 0; if (!parseDouble(v, vlen, d) || !lonOk(d)) { bad = true; return; } c.longitude = d; sawLon = true; }
+    else if (eqKey(k, klen, "rctx_approx")) { if (!(vlen == 1 && (v[0] == '0' || v[0] == '1'))) { bad = true; return; } c.approximate = (v[0] == '1'); }
     else if (eqKey(k, klen, "rctx_fix_ms")) {
       uint64_t t = 0;
-      if (parseU64(v, vlen, t) && tsInRange(t)) { c.hasFixTime = true; c.locationFixUtcMs = t; }
+      if (!parseU64(v, vlen, t) || !tsInRange(t)) { bad = true; return; }
+      c.hasFixTime = true; c.locationFixUtcMs = t;
     }
     else if (eqKey(k, klen, "rctx_acc_m")) {
       double d = 0;
-      if (parseDouble(v, vlen, d) && finiteD(d) && d >= 0.0 && d <= (double)MAX_ACCURACY_M) {
-        c.hasAccuracy = true; c.accuracyMeters = (float)d;
-      }
+      if (!parseDouble(v, vlen, d) || !finiteD(d) || d < 0.0 || d > (double)MAX_ACCURACY_M) { bad = true; return; }
+      c.hasAccuracy = true; c.accuracyMeters = (float)d;
     }
-    else if (eqKey(k, klen, "rctx_time_ok")) { c.timeSynchronized = (vlen > 0 && v[0] == '1'); }
-    else if (eqKey(k, klen, "rctx_clock_ok")) { c.deviceClockTrusted = (vlen > 0 && v[0] == '1'); }
+    else if (eqKey(k, klen, "rctx_time_ok")) { if (!(vlen == 1 && (v[0] == '0' || v[0] == '1'))) { bad = true; return; } c.timeSynchronized = (v[0] == '1'); }
+    else if (eqKey(k, klen, "rctx_clock_ok")) { if (!(vlen == 1 && (v[0] == '0' || v[0] == '1'))) { bad = true; return; } c.deviceClockTrusted = (v[0] == '1'); }
     else if (eqKey(k, klen, "rctx_seg_ms")) {
       uint64_t t = 0;
-      if (parseU64(v, vlen, t) && tsInRange(t)) {
-        c.hasSegmentStart = true; c.segmentStartUtcMs = t; sawSegMs = true;
-      }
+      if (!parseU64(v, vlen, t) || !tsInRange(t)) { bad = true; return; }
+      c.hasSegmentStart = true; c.segmentStartUtcMs = t; sawSegMs = true;
     }
     // Legacy predecessor of rctx_seg_ms (seconds).  It never overrides a
     // millisecond value, regardless of line order: the ms form is authoritative.
     else if (eqKey(k, klen, "rctx_seg_unix")) {
       uint64_t t = 0;
-      if (!sawSegMs && parseU64(v, vlen, t)) {
-        c.hasSegmentStart = true; c.segmentStartUtcMs = t * 1000ULL;
-      }
+      if (!parseU64(v, vlen, t) || t < TS_MIN || t > TS_MAX) { bad = true; return; }
+      if (!sawSegMs) { c.hasSegmentStart = true; c.segmentStartUtcMs = t * 1000ULL; }
+    }
+    else {
+      // An unknown rctx_ key is a shape this build does not understand: reject
+      // the whole block rather than serving a partially-understood context.
+      bad = true;
     }
   });
-  // Coordinates are a pair: both tokens parsed in range.  A missing or bad
-  // value is absence, not a (0,0) fix, so a legacy note never looks geolocated.
+  if (bad) { c = Context(); return false; }
+  if (!sawAnyCtx) return false;   // no context lines at all: nothing to serve
+  // Coordinates are a pair: both tokens must be present and in range.
+  if (sawLat != sawLon) { c = Context(); return false; }
   c.hasLocation = sawLat && sawLon;
-  c.present = sawVersion;
-  return usable(c);
+  // "Present" means the block carried at least one real field.  A block with a
+  // version but no field is still a canonical context (for example a recorded
+  // clear), so presence follows the version key or any field.
+  c.present = sawVersion || c.hasTime || c.hasContextSync || c.hasTz ||
+              c.hasTzOffset || c.hasLocation || c.hasFixTime || c.hasAccuracy ||
+              c.hasSegmentStart;
+  if (!c.present) return false;
+  return true;
 }
 
 // ── Wire serialization ──────────────────────────────────────────────────────
@@ -470,6 +554,11 @@ inline void serializeWire(const Context& c, char* out, size_t cap) {
   out[0] = 0;
   if (!usable(c)) return;
   char num[32];
+  // The shape version this context is served under: the context's OWN version,
+  // so a legacy (v0) note is advertised as v0 rather than relabelled v1.  A
+  // reader can branch on it before interpreting any other field.
+  snprintf(num, sizeof(num), "%u", (unsigned)c.version);
+  appendJsonRaw(out, cap, "contextVersion", num);
   if (c.hasSegmentStart) { snprintf(num, sizeof(num), "%llu", (unsigned long long)c.segmentStartUtcMs); appendJsonRaw(out, cap, "startedAtUtcMs", num); }
   if (c.hasContextSync) { snprintf(num, sizeof(num), "%llu", (unsigned long long)c.contextSyncedAtUtcMs); appendJsonRaw(out, cap, "contextSyncedAtUtcMs", num); }
   if (c.hasTz) appendJsonStr(out, cap, "timezoneId", c.timezoneId);
@@ -495,6 +584,11 @@ inline size_t serializeWireCompact(const Context& c, char* out, size_t cap) {
   out[0] = 0;
   if (!usable(c)) return 0;
   char num[32];
+  // Carry the shape version first so the phone can branch before any field, the
+  // same contract as the full wire object.  Costs ~19 bytes against the 244
+  // budget; the compact test pins that the whole object still fits one write.
+  snprintf(num, sizeof(num), "%u", (unsigned)c.version);
+  appendJsonRaw(out, cap, "contextVersion", num);
   if (c.hasContextSync) { snprintf(num, sizeof(num), "%llu", (unsigned long long)c.contextSyncedAtUtcMs); appendJsonRaw(out, cap, "contextSyncedAtUtcMs", num); }
   if (c.hasTzOffset) { snprintf(num, sizeof(num), "%ld", (long)c.timezoneOffsetMinutes); appendJsonRaw(out, cap, "timezoneOffsetMinutes", num); }
   // Coordinates are the load-bearing payload; fixed 4 dp (~11 m) is enough to

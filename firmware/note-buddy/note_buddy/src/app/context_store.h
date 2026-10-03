@@ -14,9 +14,16 @@
 // no capture-metadata mutation ever happens in a callback.
 namespace ctxstore {
 
+// True once the NVS namespace opened successfully.  A caller that needs to
+// distinguish "no context stored" from "storage unavailable" checks this, so an
+// unopened namespace is never reported as an empty store.
+bool ready();
+
 // Parse and validate one context-update JSON body, then persist it to NVS.
-// Returns true when at least one usable field was accepted.  Never called from
-// a NimBLE callback: the command is queued, like every other phone command.
+// Returns true only when the update was accepted AND durably written and read
+// back: a failed or half-finished NVS write returns false, so the caller never
+// ACKs context that is not actually stored.  Never called from a NimBLE
+// callback: the command is queued, like every other phone command.
 bool applyUpdate(const String& jsonBody);
 
 // The current context, for status/debug.  [out] is zeroed when nothing is stored.
