@@ -161,29 +161,37 @@ uint32_t lastSyncUnix() {
   return (uint32_t)sec;
 }
 
-void snapshotToNote(int num, uint32_t startUnix) {
+void snapshotToNote(int num, uint32_t startUnix, bool clockTrusted) {
   ensureInit();
   recctx::Context c = loadFromNvs();
   if (!recctx::usable(c)) return;
 
-  // Freeze the segment's own start time.  When the phone clock was synchronized
-  // the start is trusted; otherwise the raw device clock is kept and the
-  // uncertainty flag is left false, so the reader knows the time is uncertain.
+  // Encode the device's own clock trust at snapshot time.  This is distinct
+  // from the phone's `timeSynchronized` flag: only an anchored device clock
+  // makes a precise recording-start UTC believable.  A flat-RTC cold boot sets
+  // this false, so the reader never sees a manufactured precise timestamp.
+  c.deviceClockTrusted = clockTrusted;
+
+  // The segment's real start, captured independently of the location gather.
+  // When the clock is trusted this is a precise UTC instant; otherwise the
+  // start is left absent rather than guessed from the last sync time.
+  if (clockTrusted && startUnix > 1700000000UL) {
+    c.hasSegmentStart = true;
+    c.segmentStartUtcMs = (uint64_t)startUnix * 1000ULL;
+  } else {
+    c.hasSegmentStart = false;
+  }
+
+  // Drop the context-gather time from the frozen snapshot when the device clock
+  // was not trusted: it is a phone-gather instant, not this note's start, and
+  // serving it as `startedAtUtcMs` is the C6 failure.  Keep it only when it is
+  // an honest "context gathered at" alongside a trusted start.
+  if (!clockTrusted) c.hasTime = false;
+
   char block[1024];
   memset(block, 0, sizeof(block));
   recctx::serializeMeta(c, block, sizeof(block));
-
-  char extra[128];
-  extra[0] = 0;
-  if (startUnix > 1700000000UL) {
-    snprintf(extra, sizeof(extra), "rctx_seg_unix=%lu\n", (unsigned long)startUnix);
-  }
-  if (extra[0]) {
-    // Append the segment-start marker inside the block, before writing.
-    size_t n = strlen(block);
-    size_t m = strlen(extra);
-    if (n + m + 1 < sizeof(block)) { memcpy(block + n, extra, m + 1); }
-  }
+  if (!block[0]) return;
   appendNoteMetaBlock(num, block);
 }
 

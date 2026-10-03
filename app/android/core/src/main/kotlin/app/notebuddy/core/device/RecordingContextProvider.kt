@@ -170,17 +170,7 @@ internal class RecordingContextProvider(
      * Reverse-geocodes [ctx]'s fix into a nearby, approximate address, caching and retrying within bounds.
      * Never blocks the caller on a network lookup beyond its own timeout; a failure leaves the address null.
      */
-    suspend fun withNearbyAddress(ctx: JSONObject): JSONObject {
-        val lat = ctx.optDouble("latitude", Double.NaN)
-        val lon = ctx.optDouble("longitude", Double.NaN)
-        if (!lat.isFinite() || !lon.isFinite()) return ctx
-        val approximate = ctx.optBoolean("approximate", false)
-        val result = geocoder.reverse(lat, lon, approximate) ?: return ctx
-        ctx.put("nearbyAddress", result.address)
-        ctx.put("geocodingProvider", result.provider)
-        ctx.put("geocodedAtUtcMs", System.currentTimeMillis())
-        return ctx
-    }
+    suspend fun withNearbyAddress(ctx: JSONObject): JSONObject = reverseGeocodeInto(geocoder, ctx)
 
     private fun granted(p: String): Boolean =
         ContextCompat.checkSelfPermission(context, p) == PackageManager.PERMISSION_GRANTED
@@ -195,4 +185,22 @@ internal class RecordingContextProvider(
             add(Manifest.permission.ACCESS_COARSE_LOCATION)
         }
     }
+}
+
+/**
+ * Reverse-geocodes the fix in [ctx] into a nearby, approximate address and returns the updated object. Uses only
+ * the coordinates already in [ctx], so a caller can pass a note's frozen context and the address always describes
+ * those coordinates, never a later fix. The lookup is bounded by the geocoder's own timeout and a failure leaves
+ * [ctx] unchanged. No Android [Context] is needed, which keeps the merge testable on the JVM.
+ */
+internal suspend fun reverseGeocodeInto(geocoder: ReverseGeocoder, ctx: JSONObject): JSONObject {
+    val lat = ctx.optDouble("latitude", Double.NaN)
+    val lon = ctx.optDouble("longitude", Double.NaN)
+    if (!lat.isFinite() || !lon.isFinite()) return ctx
+    val approximate = ctx.optBoolean("approximate", false)
+    val result = geocoder.reverse(lat, lon, approximate) ?: return ctx
+    ctx.put("nearbyAddress", result.address)
+    ctx.put("geocodingProvider", result.provider)
+    ctx.put("geocodedAtUtcMs", System.currentTimeMillis())
+    return ctx
 }

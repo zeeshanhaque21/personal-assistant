@@ -65,8 +65,8 @@ internal object NoteCodec {
      * Only present fields are written, so a null field stays absent rather than becoming a zero. Reading a
      * legacy note (no object) yields null, distinct from an object with all-null fields.
      */
-    private fun recordingContextJson(ctx: RecordingContext): JSONObject = JSONObject().apply {
-        put("startedAtUtcMs", ctx.startedAtUtcMs ?: JSONObject.NULL)
+    /** The full context object stored on the note and sent over Wi-Fi; also the input to post-persist geocoding. */
+    internal fun recordingContextJson(ctx: RecordingContext): JSONObject = JSONObject().apply {        put("startedAtUtcMs", ctx.startedAtUtcMs ?: JSONObject.NULL)
         put("contextSyncedAtUtcMs", ctx.contextSyncedAtUtcMs ?: JSONObject.NULL)
         put("timezoneId", ctx.timezoneId ?: JSONObject.NULL)
         put("timezoneOffsetMinutes", ctx.timezoneOffsetMinutes ?: JSONObject.NULL)
@@ -84,6 +84,33 @@ internal object NoteCodec {
     /** Reads a stored recording context; returns null when the note has none (legacy or context-less). */
     internal fun recordingContextFrom(j: JSONObject): RecordingContext? =
         j.optJSONObject("recordingContext")?.let(::recordingContextObject)
+
+    /**
+     * The bounded context object for a single BLE ATT write. The device negotiates MTU 247, so one write carries
+     * at most 244 payload bytes; the full context (with a long IANA timezone id and full coordinate precision) is
+     * ~276 bytes and would be silently dropped. This compact form is the SAME field names the device already
+     * validates, with coordinates trimmed to 4 dp (~11 m, matching the geocode cache grid) and the timezone
+     * offset kept but the id dropped. Nothing is fabricated: an omitted field is simply absent for the device.
+     *
+     * Returns null when the context has no usable clock or location, so the caller sends nothing rather than an
+     * empty update. The wire byte length is asserted <= [BLE_CONTEXT_MAX_BYTES] by RecordingContextWireTest.
+     */
+    internal fun compactWire(ctx: RecordingContext): JSONObject? {
+        if (ctx.contextSyncedAtUtcMs == null && !ctx.hasLocation) return null
+        return JSONObject().apply {
+            ctx.contextSyncedAtUtcMs?.let { put("contextSyncedAtUtcMs", it) }
+            ctx.timezoneOffsetMinutes?.let { put("timezoneOffsetMinutes", it) }
+            if (ctx.hasLocation) {
+                put("latitude", round4(ctx.latitude!!))
+                put("longitude", round4(ctx.longitude!!))
+                put("approximate", ctx.approximate)
+                ctx.locationFixUtcMs?.let { put("locationFixUtcMs", it) }
+                ctx.accuracyMeters?.let { put("accuracyMeters", it.toInt()) }
+            }
+        }.takeIf { it.length() > 0 }
+    }
+
+    private fun round4(v: Double): Double = Math.round(v * 10_000.0) / 10_000.0
 
     /** Maps a bare context object (the device wire shape) to the domain type, reading only present fields. */
     internal fun recordingContextObject(o: JSONObject): RecordingContext =

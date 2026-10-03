@@ -145,6 +145,24 @@ object NoteBuddyCore {
 
         val models = ModelRepositoryImpl(modelsDir, devModels, scope)
 
+        // One provider shared by the device link and the phone recorder, so the geocode cache and the cached fix
+        // are common. Address enrichment for both note origins goes through the same seam below.
+        val contextProvider = RecordingContextProvider(app, NativeReverseGeocoder(app))
+
+        /**
+         * Reverse-geocodes a note's own frozen fix into a nearby address and persists it, in the background.
+         * Runs AFTER the note is durably stored and off the receipt/ACK path: a slow or offline geocoder never
+         * delays a transfer, a recording, or transcription. Best-effort; a failure leaves the note unchanged.
+         */
+        fun enrichAddressInBackground(note: app.notebuddy.domain.Note) {
+            if (note.recordingContext?.nearbyAddress != null) return
+            if (note.recordingContext?.hasLocation != true) return
+            scope.launch {
+                val updated = runCatching { enrichAddress(contextProvider, note) }.getOrNull() ?: return@launch
+                notes.upsert(updated)
+            }
+        }
+
         queue = ProcessingQueueImpl(
             context = app,
             models = models,
@@ -167,11 +185,13 @@ object NoteBuddyCore {
             received = ReceivedLedger(File(files, "received"), notesDir),
             onNoteTransferred = { note, _ ->
                 notes.upsert(note)
+                // The metadata is durable now; geocode its frozen fix in the background, off this path.
+                enrichAddressInBackground(note)
                 queue.enqueue(note.uid)
             },
             deleteAfterTransfer = { settings.processing.value.deleteFromDeviceAfterTransfer },
             onBacklogChanged = { },
-            contextProvider = RecordingContextProvider(app, NativeReverseGeocoder(app)),
+            contextProvider = contextProvider,
         )
         runBlocking { device.restoreSaved() }
 
@@ -180,8 +200,11 @@ object NoteBuddyCore {
             notes = notes,
             // App-private first (a download), then the sideloaded copy under getExternalFilesDir("models").
             modelDirs = listOfNotNull(modelsDir, devModels),
-            onRecorded = { note -> queue.enqueue(note.uid) },
-            contextProvider = RecordingContextProvider(app, NativeReverseGeocoder(app)),
+            onRecorded = { note ->
+                enrichAddressInBackground(note)
+                queue.enqueue(note.uid)
+            },
+            contextProvider = contextProvider,
         )
 
         return NoteBuddyEngine(
@@ -196,4 +219,21 @@ object NoteBuddyCore {
             recorderImpl = recorder,
         )
     }
+}
+
+/**
+ * Reverse-geocodes a note's own frozen fix and returns an updated note carrying the nearby address. Uses the
+ * note's stored coordinates, never a live fix, so a later position can never be attached to an older recording.
+ * Returns null when there is no fix, an address already exists, or the lookup produced nothing.
+ */
+private suspend fun enrichAddress(
+    provider: RecordingContextProvider,
+    note: app.notebuddy.domain.Note,
+): app.notebuddy.domain.Note? {
+    val ctx = note.recordingContext ?: return null
+    if (ctx.nearbyAddress != null || !ctx.hasLocation) return null
+    val json = app.notebuddy.core.store.NoteCodec.recordingContextJson(ctx)
+    val enriched = provider.withNearbyAddress(json)
+    if (enriched.isNull("nearbyAddress")) return null
+    return note.copy(recordingContext = app.notebuddy.core.store.NoteCodec.recordingContextObject(enriched))
 }

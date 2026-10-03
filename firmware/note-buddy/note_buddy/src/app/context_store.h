@@ -28,8 +28,10 @@ bool hasContext();
 // Snapshot the current context into the given note's .meta file.  Called at
 // recording start (manual, phone-triggered and always-on segment open), NOT at
 // finalize or sync time.  A no-op when no context is stored, so legacy notes
-// keep no context keys.
-void snapshotToNote(int num, uint32_t startUnix);
+// keep no context keys.  [clockTrusted] is the device's own clock trust at the
+// moment the segment opened: false after a flat-RTC cold boot, which keeps the
+// start time honest instead of serving a stale phone-gather instant.
+void snapshotToNote(int num, uint32_t startUnix, bool clockTrusted);
 
 // Unix seconds of the last accepted context sync, 0 when unknown.
 uint32_t lastSyncUnix();

@@ -44,9 +44,25 @@ time. An update with no usable field returns `ok:false, err:"bad_context"` and l
 untouched.
 
 Device `.meta` keys are prefixed `rctx_`: `rctx_v, rctx_time_ms, rctx_sync_ms, rctx_tz, rctx_tz_off_min,
-rctx_lat, rctx_lon, rctx_approx, rctx_fix_ms, rctx_acc_m, rctx_time_ok, rctx_seg_unix`.
+rctx_lat, rctx_lon, rctx_approx, rctx_fix_ms, rctx_acc_m, rctx_time_ok, rctx_clock_ok, rctx_seg_ms`.
+(`rctx_seg_unix` is still parsed for backward compatibility with the intermediate build, which wrote epoch
+seconds; the current firmware writes `rctx_seg_ms` and never emits `rctx_seg_unix`.)
 NVS keys in the `notebuddy` namespace: `rcv, rctime, rcsync, rctz, rctzoff, rclat, rclon, rcfix, rcacc,
 rcapprox, rctok`. Stale-fix threshold 30 min (shared by firmware and `RecordingContext.STALE_FIX_MS`).
+
+Numbers are parsed as whole tokens. `inf`, `nan`, letters, an empty value, exponent form (`1e9`) and trailing
+garbage are all treated as **absent**, never coerced to `0` and never truncated to a fake precision.
+
+`rctx_clock_ok` is the **device's** clock trust at snapshot time, distinct from the phone's `rctx_time_ok`.
+Without a valid anchor (flat-RTC cold boot) it is `0`, `rctx_seg_ms` is omitted, and the wire omits
+`startedAtUtcMs`; the cached location is still served with its `rctx_fix_ms` age. The phone's `rctx_time_ms`
+(context-gather instant) is dropped from the snapshot when the device clock is untrusted.
+
+Three payload budgets agree and are documented in `docs/PHONE_LINK_PROTOCOL.md`: **240** bytes for the BLE
+command (one ATT write at MTU 247), **512** bytes for the firmware command-queue body, **480** bytes for the
+HTTP `/api/v1/context` body. The full context object is ~265-277 bytes with a location, so the BLE path sends a
+compact form of the same field names (coordinates at 4 dp, integer accuracy, no IANA id): ~180 bytes typical,
+186 worst case.
 
 `GET /api/v1/notes` now carries a nested `context` object per note (parsed from the note `.meta`), so the
 phone persists the same frozen context the device recorded.
@@ -68,27 +84,30 @@ Firmware:
 
 Android (`app/android`):
 - `domain/.../domain/Model.kt` - `RecordingContext`, `Note.recordingContext` (default null).
-- `core/.../store/NoteStore.kt` - codec encode/decode, `recordingContextObject`.
+- `core/.../store/NoteStore.kt` - codec encode/decode, `recordingContextObject`, `recordingContextJson`,
+  `compactWire` (bounded BLE form).
 - `core/.../util/Json.kt` - `optLongOrNull` / `optIntOrNull` / `optDoubleOrNull`.
 - `core/.../device/DeviceHttp.kt` - `RemoteNote.context`, `sendContext` (bounded).
-- `core/.../device/DeviceRepositoryImpl.kt` - context after `set_time` on BLE handshake; over Wi-Fi in
-  `transferPending`.
+- `core/.../device/DeviceRepositoryImpl.kt` - requests one bounded fresh fix, then sends the `compactWire`
+  context after `set_time` on BLE handshake; full context over Wi-Fi in `transferPending`.
 - `core/.../device/NoteTransfer.kt` - device context -> `Note.recordingContext`.
-- `core/.../device/RecordingContextProvider.kt` - foreground-only, best-effort fix; never a background
-  request.
+- `core/.../device/RecordingContextProvider.kt` - foreground-only, best-effort fix; `requestFreshFix` bounded;
+  `withNearbyAddress` / `reverseGeocodeInto` merge an address from the caller's coordinates only.
 - `core/.../device/NativeReverseGeocoder.kt` - native `android.location.Geocoder`, cached, bounded retry,
   hard timeout; never blocks receipt or transcription.
-- `core/.../record/PhoneRecorder.kt` - snapshot at start.
+- `core/.../record/PhoneRecorder.kt` - snapshot at start, after one bounded fresh fix.
+- `core/.../NoteBuddyCore.kt` - one shared provider; `enrichAddressInBackground` reverse-geocodes a note's own
+  frozen fix AFTER durable persistence, off the receipt/ACK path, for device and phone notes.
 - `app/.../ui/note/NoteDetailScreen.kt` - `ContextCard` + optional foreground location opt-in.
 - `core/src/main/AndroidManifest.xml` - foreground location permissions uncapped from API 32; no
   `ACCESS_BACKGROUND_LOCATION`.
 
 ## Exact commands
 
-Firmware host test:
+Firmware host test (from `firmware/note-buddy`):
 ```
-c++ -std=c++11 -Wall -Wextra -Werror firmware/note-buddy/tools/recording_context_test.cpp \
-  -o build/recording-context-test && ./build/recording-context-test
+c++ -std=c++11 -Wall -Wextra -Werror tools/recording_context_test.cpp -o /tmp/ctx-test && /tmp/ctx-test
+c++ -std=c++11 -Wall -Wextra -Werror tools/recording_context_e2e_smoke.cpp -o /tmp/ctx-e2e && /tmp/ctx-e2e
 ```
 Firmware compile (from `firmware/note-buddy`):
 ```
@@ -105,11 +124,39 @@ rtk proxy ./gradlew :core:testDebugUnitTest :app:assembleLiveDebug --console=pla
 ## Host-verified results
 
 - Firmware host test: PASS (validation, absence/stale/zero, `.meta` serialize + parse round trip, JSON
-  safety including hostile `.meta` values).
-- Firmware compile: clean (sketch 1,825,950 bytes / 10%; globals 99,992 bytes / 30%).
-- Android unit tests: 152 tests, 0 failures, 0 errors (`RecordingContextWireTest` 6,
-  `NoteCodecTest` context cases, `NoteTransferTest` device-context + `sendContext` bound cases).
+  safety including hostile `.meta` values; strict whole-token parse for `inf`/`nan`/garbage/exponent/trailing
+  garbage; device clock trust + segment start round trip; compact wire <= 240 bytes).
+- Firmware compile: clean (sketch 1,826,498 bytes / 10%; globals 99,992 bytes / 30%).
+- Android unit tests: 162 tests, 0 failures, 0 errors (adds `RecordingContextEnrichmentTest` 10: compact-wire
+  bounds typical/worst/time-only/empty, full-shape over-budget proof, frozen-fix geocode, failure leaves
+  context usable, absent-start decode).
 - `:app:assembleLiveDebug`: BUILD SUCCESSFUL.
+- Representative host smoke `firmware/note-buddy/tools/recording_context_e2e_smoke.cpp`: firmware header +
+  `.meta` parse replayed end to end. Before the fix it reproduced all four blockers; now all pass.
+
+## Gauntlet fix pass (critic FAIL on a4eaabc)
+
+Four blockers fixed at their responsible seams:
+
+1. **Geocode / fresh-fix had no production callers.** `DeviceRepositoryImpl.sendContextOverBle` now requests
+   one bounded `requestFreshFix` before building; `PhoneRecorder.buildRecordingContext` does the same at
+   record start. `NoteBuddyCore.enrichAddressInBackground` reverse-geocodes a note's own frozen fix AFTER
+   `notes.upsert` (durable), launched on the app `scope`, so it is off the receipt/ACK path and never delays a
+   transfer, recording, or transcription. Addresses always describe the frozen coordinates.
+2. **BLE 240-byte payload silently skipped real fixes.** A full context with a location is ~265-277 bytes and
+   never fit, so every location was dropped. `NoteCodec.compactWire` builds a bounded object (same field
+   names, 4 dp coordinates, integer accuracy, no IANA id) at ~180 bytes typical / 186 worst case. Budgets
+   (240 BLE / 512 queue / 480 HTTP) are now documented consistently in `docs/PHONE_LINK_PROTOCOL.md`.
+3. **Strict `.meta` parse.** `parseDouble`/`parseU64`/`parseInt32` now reject the whole token; `inf`, `nan`,
+   garbage, exponent form and trailing garbage are absent, not `0` or truncated. A bad coordinate leaves
+   `hasLocation=false`, so a legacy note never looks geolocated.
+4. **Cold-boot precise time without trust.** `snapshotToNote(num, startUnix, clockTrusted)` encodes the
+   device's own clock trust (`rctx_clock_ok`) and the real segment start (`rctx_seg_ms`); a precise start is
+   written only when anchored, and the wire omits `startedAtUtcMs` otherwise. The phone cannot assert this.
+
+Secondary: snapshot start is the device clock read at capture/segment open, independent of location gather;
+the `.meta` writer still preserves unrelated `rctx_` keys; the `rctx_seg_unix` reader is retained for the
+intermediate build only.
 
 ## Incidental same-fixes (lead dedup - review builder owns)
 

@@ -38,11 +38,16 @@ Sent as the BLE `context` op payload, or as the body of `POST /api/v1/context`. 
 | `approximate` | bool | Android reported an approximate-location result. |
 | `timeSynchronized` | bool | The phone believed its clock was set. |
 
-Out-of-range and non-finite values are rejected individually; a bad coordinate does not discard a usable time update. An update with no usable field returns `ok:false, err:"bad_context"` and leaves the previous snapshot untouched. The payload is bounded to 480 bytes on the HTTP path and to the BLE command queue's 512-byte body limit.
+Out-of-range and non-finite values are rejected individually; a bad coordinate does not discard a usable time update. An update with no usable field returns `ok:false, err:"bad_context"` and leaves the previous snapshot untouched.
+
+Three payload budgets apply, and they must agree: **240 bytes** for the BLE command (one ATT write at MTU 247, 244 minus the client's safety cap), **512 bytes** for the firmware command-queue body, and **480 bytes** for the HTTP `POST /api/v1/context` body.
+
+The full object above exceeds 240 bytes as soon as a location is present (about 265-277 bytes with a long IANA id), so the BLE path sends a **compact** form of the same field names: `contextSyncedAtUtcMs`, `timezoneOffsetMinutes`, `latitude`/`longitude` trimmed to 4 decimal places (~11 m), `approximate`, `locationFixUtcMs`, and integer `accuracyMeters`. `timezoneId` and the precise start are omitted on BLE (they travel over Wi-Fi). A compact object measures about 180 bytes typical and 186 bytes worst case. The phone never silently drops a context that does not fit: it asserts the compact form is within budget, and logs if a future field pushes it over.
 
 ### Snapshot semantics
 
-- The context is snapshotted into a note's `.meta` at recording **start** (manual recording, phone-triggered recording, and each always-on segment's open), never at finalize or sync time.
+- The context is snapshotted into a note's `.meta` at recording **start** (manual recording, phone-triggered recording, and each always-on segment's open), never at finalize or sync time. The start time is the device's own clock read at segment open (`rctx_seg_ms`), independent of when the location was gathered.
+- A precise recording-start UTC (`rctx_seg_ms`, and the wire's `startedAtUtcMs`) is written only when the device clock was anchored. After a cold power cycle with an invalid clock, the start is absent rather than guessed from the last sync time.
 - Later context updates never rewrite an existing note's snapshot. A fix that grows old stays identifiable as an old fix via `rctx_fix_ms`.
 - The context survives deep sleep and reboot because it lives in NVS; a cold boot with no stored context simply writes no context keys.
 - The device never presents the phone's cached fix as the device's current physical position. `approximate` is preserved so the phone can label a nearby address as approximate.
@@ -63,8 +68,13 @@ rctx_approx=<0|1>
 rctx_fix_ms=<fix UTC ms>
 rctx_acc_m=<metres>
 rctx_time_ok=<0|1>
-rctx_seg_unix=<this segment's device start, when the clock is trustworthy>
+rctx_clock_ok=<0|1, the DEVICE clock was anchored at snapshot time>
+rctx_seg_ms=<this segment's real device start (UTC ms), only when the clock was trusted>
 ```
+
+`rctx_clock_ok` is the device's own clock trust, distinct from the phone's `rctx_time_ok`. On a flat-RTC cold boot without a valid anchor it is `0` and `rctx_seg_ms` is absent, so a precise recording-start UTC is never manufactured; the wire then omits `startedAtUtcMs`. The cached location is still written (age known from `rctx_fix_ms`). The phone's `rctx_time_ms` is the context-gather instant and is dropped from the snapshot when the device clock is untrusted.
+
+Numbers are parsed as whole tokens: `inf`, `nan`, letters, empty values, exponent form (`1e9`), and trailing garbage are all treated as **absent**, never coerced to `0` or truncated. A coordinate only counts when both `rctx_lat` and `rctx_lon` are present and in range, so a legacy note never looks geolocated.
 
 A note with no stored context has no `rctx_` keys, so older notes and older firmware stay compatible: absent fields read as unknown, not as zero coordinates or a guessed date. The `.meta` writer preserves every key it does not own, so these lines survive later tag/title/ack rewrites.
 
@@ -93,7 +103,9 @@ The `GET /api/v1/notes` entry carries the same context as a nested `context` obj
 | Command | `7b3e0004-8c4a-4e0f-9d7a-2f1c5a6b9e10` | write (with response) | JSON command object (below) |
 | Response | `7b3e0005-8c4a-4e0f-9d7a-2f1c5a6b9e10` | notify | JSON `{"id":<cmd id>,"ok":true,...}` or `{"id":..,"ok":false,"err":"<code>"}` |
 
-- The phone requests MTU 247; every JSON payload fits in 240 bytes.
+- The phone requests MTU 247, so one ATT write carries at most 244 bytes; the phone caps the context command at 240 bytes.
+  The single payload budget is therefore 240 bytes for BLE, 512 bytes for the firmware command queue body, and 480 bytes for the HTTP `/api/v1/context` body. The full context object does not fit 240 bytes once a
+  location is present, so the BLE path sends a compact form (see the context extension below); the HTTP path sends the full object.
 - Status object: `{"bat":87,"chg":false,"rec":false,"pending":3,"wifi":"up|connecting|down|unconfigured","ip":"192.168.68.140","port":80,"ssid":"home"}`.
   Status is notified on every change of any field.
   Two-mode firmware additionally reports `mode:"standby|always_on"`, `capture:<bool>`, `drops:<capture ring overruns>`, `device_ap:true` and `net:"home|fallback|device_ap"`.

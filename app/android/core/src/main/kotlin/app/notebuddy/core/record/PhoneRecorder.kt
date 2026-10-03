@@ -136,14 +136,18 @@ internal class PhoneRecorder(
     }
 
     /**
-     * Best-effort context snapshot for a phone recording. A missing permission or unavailable provider yields a
-     * time-only context, never a fabricated location. Never blocks the start of a recording on a network lookup.
+     * Best-effort context snapshot for a phone recording. One permitted fresh fix is requested first, bounded by
+     * its own timeout, then the cached or time-only context is used. A missing permission or unavailable provider
+     * yields a time-only context, never a fabricated location. Never blocks the start of a recording on a network
+     * lookup: the fix request has its own short timeout and the geocode runs later, off this path.
      */
     private suspend fun buildRecordingContext(): app.notebuddy.domain.RecordingContext? =
         runCatching {
+            contextProvider.requestFreshFix()
             val json = contextProvider.build()
             app.notebuddy.core.store.NoteCodec.recordingContextObject(json)
         }.getOrNull()
+
 
     private fun send(action: String) {
         val i = Intent(context, RecorderService::class.java).setAction(action)

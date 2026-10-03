@@ -134,8 +134,9 @@ bool record() {
   // sync time.  Uses this segment's own start clock when it is trustworthy.
   {
     time_t nowSec = time(nullptr);
-    uint32_t startUnix = (timeReady && nowSec > 1700000000) ? (uint32_t)nowSec : 0;
-    ctxstore::snapshotToNote(num, startUnix);
+    const bool clockTrusted = timeReady && nowSec > 1700000000;
+    uint32_t startUnix = clockTrusted ? (uint32_t)nowSec : 0;
+    ctxstore::snapshotToNote(num, startUnix, clockTrusted);
   }
 
   RecCtx ctx;
@@ -361,8 +362,9 @@ static bool aoOpenNote() {
   // file-finalization event, for always-on segments too.
   {
     time_t nowSec = time(nullptr);
-    uint32_t startUnix = (timeReady && nowSec > 1700000000) ? (uint32_t)nowSec : 0;
-    ctxstore::snapshotToNote(num, startUnix);
+    const bool clockTrusted = timeReady && nowSec > 1700000000;
+    uint32_t startUnix = clockTrusted ? (uint32_t)nowSec : 0;
+    ctxstore::snapshotToNote(num, startUnix, clockTrusted);
   }
   s_aoOpen = true;
   g_aoStats.recording = 1;

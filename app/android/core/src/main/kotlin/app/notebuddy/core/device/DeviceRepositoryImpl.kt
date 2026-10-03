@@ -614,20 +614,28 @@ internal class DeviceRepositoryImpl(
     }
 
     /**
-     * Sends the bounded context update over BLE on the handshake path. The payload is the wire object the
-     * firmware validates; it is kept within the BLE command MTU, so the nearby address is left to the Wi-Fi
-     * path (which has a 480-byte body). A version-mismatched or older device simply answers "unknown_op",
-     * which is swallowed.
+     * Sends the bounded context update over BLE on the handshake path. One permitted fresh fix is requested
+     * first (bounded by its own timeout, and only when foreground location is granted), falling back to the
+     * cached or time-only context when the request times out or is refused. The payload is the compact wire
+     * object the firmware validates, sized for a single ATT write; a full-precision object does not fit and
+     * would be dropped, so it is never sent. A version-mismatched or older device answers "unknown_op", which
+     * is swallowed.
      */
     private suspend fun sendContextOverBle(client: GattClient, nowMs: Long) {
-        val ctx = runCatching { contextProvider.build(nowMs) }.getOrNull() ?: return
-        // Keep under the 240-byte BLE payload; the time+fix object is well inside it, the address is not.
-        val compact = JSONObject().apply {
-            for (k in ctx.keys()) if (k != "nearbyAddress" && k != "geocodingProvider" && k != "geocodedAtUtcMs") {
-                put(k, ctx.get(k))
-            }
+        // Best-effort fresh fix, never blocking beyond its own short timeout. The device has no GPS, so this
+        // is the phone's position, labelled approximate by the provider.
+        runCatching { contextProvider.requestFreshFix() }.onFailure { Log.d(TAG, "fresh fix failed", it) }
+        val ctxJson = runCatching { contextProvider.build(nowMs) }.getOrNull() ?: return
+        val domain = runCatching {
+            app.notebuddy.core.store.NoteCodec.recordingContextObject(ctxJson)
+        }.getOrNull() ?: return
+        val compact = app.notebuddy.core.store.NoteCodec.compactWire(domain) ?: return
+        val bytes = compact.toString().toByteArray(Charsets.UTF_8).size
+        if (bytes > BLE_CONTEXT_MAX_BYTES) {
+            // Should not happen: compactWire is unit-tested to fit. Fail loud rather than silently drop.
+            Log.w(TAG, "context over BLE would exceed $BLE_CONTEXT_MAX_BYTES bytes ($bytes); not sent")
+            return
         }
-        if (compact.toString().toByteArray(Charsets.UTF_8).size > BLE_CONTEXT_MAX_BYTES) return
         runCatching { client.command(JSONObject(compact.toString()).put("op", "context")) }
             .onSuccess { resp ->
                 if (!resp.optBoolean("ok", true)) Log.d(TAG, "device did not accept context: ${resp.optString("err")}")

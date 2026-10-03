@@ -57,6 +57,16 @@ struct Context {
   float    accuracyMeters = 0.0f;
   bool     approximate = false;       // Android supplied approximate location
   bool     timeSynchronized = false;  // phone believed its clock was set
+  // Device-clock trust at snapshot time.  Distinct from the phone's flag: only
+  // when the device clock is anchored (RTC/NTP/phone set_time accepted) is a
+  // precise recording-start UTC believable.  On a flat-RTC cold boot this is
+  // false and the start time must not be presented as precise.
+  bool     deviceClockTrusted = false;
+  // The actual segment start, captured when the recording opened.  This is the
+  // note's real start; startedAtUtcMs is only the context-gather time.  Absent
+  // when the device clock was not trusted at open.
+  bool     hasSegmentStart = false;
+  uint64_t segmentStartUtcMs = 0;
 };
 
 inline bool finiteD(double v) { return v == v && v - v == 0.0 && fabs(v) <= 1e308; }
@@ -182,6 +192,11 @@ inline void serializeMeta(const Context& c, char* out, size_t cap) {
   if (c.hasFixTime)    appendU64(out, cap, "rctx_fix_ms", c.locationFixUtcMs);
   if (c.hasAccuracy)   appendStr(out, cap, "rctx_acc_m", StringD((double)c.accuracyMeters).cstr());
   appendStr(out, cap, "rctx_time_ok", c.timeSynchronized ? "1" : "0");
+  // Device clock trust and the segment's own start.  The reader uses this to
+  // decide whether a precise start time is believable; the phone cannot assert
+  // it, so it is written from the device's own snapshot-time knowledge.
+  appendStr(out, cap, "rctx_clock_ok", c.deviceClockTrusted ? "1" : "0");
+  if (c.hasSegmentStart) appendU64(out, cap, "rctx_seg_ms", c.segmentStartUtcMs);
 }
 
 // ── .meta parsing ───────────────────────────────────────────────────────────
@@ -216,39 +231,58 @@ inline bool eqKey(const char* k, size_t klen, const char* want) {
   return klen == n && memcmp(k, want, n) == 0;
 }
 
-inline uint64_t parseU64(const char* v, size_t n) {
+// Parse a non-negative integer token.  Returns false when the whole token is
+// not digits (empty, sign, letters, trailing garbage), so a malformed value
+// never silently becomes 0.
+inline bool parseU64(const char* v, size_t n, uint64_t& out) {
+  if (n == 0) return false;
   uint64_t r = 0;
   for (size_t i = 0; i < n; ++i) {
-    if (v[i] < '0' || v[i] > '9') break;
+    if (v[i] < '0' || v[i] > '9') return false;
     r = r * 10ULL + (uint64_t)(v[i] - '0');
   }
-  return r;
+  out = r;
+  return true;
 }
 
-inline double parseDouble(const char* v, size_t n) {
-  // Bounded manual parse: sign, integer part, optional fraction.  The writer
-  // only ever emits this shape, so no exponent/localized form is needed.
+// Parse a decimal number (sign, digits, optional single '.', digits).  Returns
+// false on any unsupported form - exponent, letters, empty, lone '.', trailing
+// garbage - so a caller can treat the field as ABSENT rather than a bogus 0.
+// The .meta writer only emits this shape, so exponent form is rejected, not
+// reinterpreted.
+inline bool parseDouble(const char* v, size_t n, double& out) {
+  if (n == 0) return false;
   size_t i = 0;
   bool neg = false;
-  if (i < n && (v[i] == '-' || v[i] == '+')) { neg = (v[i] == '-'); ++i; }
+  if (v[i] == '-' || v[i] == '+') { neg = (v[i] == '-'); ++i; }
   double ip = 0.0;
-  while (i < n && v[i] >= '0' && v[i] <= '9') { ip = ip * 10.0 + (double)(v[i] - '0'); ++i; }
-  double frac = 0.0, scale = 0.1;
+  size_t digits = 0;
+  while (i < n && v[i] >= '0' && v[i] <= '9') { ip = ip * 10.0 + (double)(v[i] - '0'); ++i; ++digits; }
+  double frac = 0.0;
   if (i < n && v[i] == '.') {
     ++i;
-    while (i < n && v[i] >= '0' && v[i] <= '9') { frac += (double)(v[i] - '0') * scale; scale *= 0.1; ++i; }
+    double scale = 0.1;
+    while (i < n && v[i] >= '0' && v[i] <= '9') { frac += (double)(v[i] - '0') * scale; scale *= 0.1; ++i; ++digits; }
   }
+  if (digits == 0 || i != n) return false;   // nothing numeric, or trailing garbage
   double r = ip + frac;
-  return neg ? -r : r;
+  out = neg ? -r : r;
+  return true;
 }
 
-inline int32_t parseInt32(const char* v, size_t n) {
+// Parse a signed 32-bit integer with the same whole-token rule.
+inline bool parseInt32(const char* v, size_t n, int32_t& out) {
+  if (n == 0) return false;
   size_t i = 0;
   bool neg = false;
-  if (i < n && (v[i] == '-' || v[i] == '+')) { neg = (v[i] == '-'); ++i; }
+  if (v[i] == '-' || v[i] == '+') { neg = (v[i] == '-'); ++i; }
+  if (i >= n) return false;
   int64_t r = 0;
-  while (i < n && v[i] >= '0' && v[i] <= '9') { if (r < 100000000LL) r = r * 10 + (v[i] - '0'); ++i; }
-  return (int32_t)(neg ? -r : r);
+  size_t digits = 0;
+  while (i < n && v[i] >= '0' && v[i] <= '9') { if (r < 100000000LL) r = r * 10 + (v[i] - '0'); ++i; ++digits; }
+  if (digits == 0 || i != n) return false;
+  out = (int32_t)(neg ? -r : r);
+  return true;
 }
 
 inline bool parseMeta(const char* text, size_t len, Context& c) {
@@ -256,35 +290,56 @@ inline bool parseMeta(const char* text, size_t len, Context& c) {
   bool sawVersion = false;
   bool sawLat = false, sawLon = false;
   forEachMetaLine(text, len, [&](const char* k, size_t klen, const char* v, size_t vlen) {
-    if (eqKey(k, klen, "rctx_v")) { sawVersion = true; }
+    if (eqKey(k, klen, "rctx_v")) {
+      int32_t ver = 0;
+      if (parseInt32(v, vlen, ver)) sawVersion = true;
+    }
     else if (eqKey(k, klen, "rctx_time_ms")) {
-      if (tsInRange(parseU64(v, vlen))) { c.hasTime = true; c.startedAtUtcMs = parseU64(v, vlen); }
+      uint64_t t = 0;
+      if (parseU64(v, vlen, t) && tsInRange(t)) { c.hasTime = true; c.startedAtUtcMs = t; }
     }
     else if (eqKey(k, klen, "rctx_sync_ms")) {
-      if (tsInRange(parseU64(v, vlen))) { c.hasContextSync = true; c.contextSyncedAtUtcMs = parseU64(v, vlen); }
+      uint64_t t = 0;
+      if (parseU64(v, vlen, t) && tsInRange(t)) { c.hasContextSync = true; c.contextSyncedAtUtcMs = t; }
     }
     else if (eqKey(k, klen, "rctx_tz")) {
       if (copyBoundedN(c.timezoneId, sizeof(c.timezoneId), v, vlen, MAX_TZ_LEN)) c.hasTz = true;
     }
     else if (eqKey(k, klen, "rctx_tz_off_min")) {
-      int32_t o = parseInt32(v, vlen);
-      if (o >= -MAX_TZ_OFFSET_MIN && o <= MAX_TZ_OFFSET_MIN) { c.hasTzOffset = true; c.timezoneOffsetMinutes = o; }
+      int32_t o = 0;
+      if (parseInt32(v, vlen, o) && o >= -MAX_TZ_OFFSET_MIN && o <= MAX_TZ_OFFSET_MIN) {
+        c.hasTzOffset = true; c.timezoneOffsetMinutes = o;
+      }
     }
-    else if (eqKey(k, klen, "rctx_lat")) { c.latitude = parseDouble(v, vlen); sawLat = true; }
-    else if (eqKey(k, klen, "rctx_lon")) { c.longitude = parseDouble(v, vlen); sawLon = true; }
-    else if (eqKey(k, klen, "rctx_approx")) { c.approximate = (v[0] == '1'); }
+    // Coordinates only count when the token is a real in-range number.  A
+    // malformed value leaves the coordinate absent, not a forged (0,lon) fix.
+    else if (eqKey(k, klen, "rctx_lat")) { double d = 0; if (parseDouble(v, vlen, d) && latOk(d)) { c.latitude = d; sawLat = true; } }
+    else if (eqKey(k, klen, "rctx_lon")) { double d = 0; if (parseDouble(v, vlen, d) && lonOk(d)) { c.longitude = d; sawLon = true; } }
+    else if (eqKey(k, klen, "rctx_approx")) { c.approximate = (vlen > 0 && v[0] == '1'); }
     else if (eqKey(k, klen, "rctx_fix_ms")) {
-      if (tsInRange(parseU64(v, vlen))) { c.hasFixTime = true; c.locationFixUtcMs = parseU64(v, vlen); }
+      uint64_t t = 0;
+      if (parseU64(v, vlen, t) && tsInRange(t)) { c.hasFixTime = true; c.locationFixUtcMs = t; }
     }
     else if (eqKey(k, klen, "rctx_acc_m")) {
-      double d = parseDouble(v, vlen);
-      if (finiteD(d) && d >= 0.0 && d <= (double)MAX_ACCURACY_M) { c.hasAccuracy = true; c.accuracyMeters = (float)d; }
+      double d = 0;
+      if (parseDouble(v, vlen, d) && finiteD(d) && d >= 0.0 && d <= (double)MAX_ACCURACY_M) {
+        c.hasAccuracy = true; c.accuracyMeters = (float)d;
+      }
     }
-    else if (eqKey(k, klen, "rctx_time_ok")) { c.timeSynchronized = (v[0] == '1'); }
+    else if (eqKey(k, klen, "rctx_time_ok")) { c.timeSynchronized = (vlen > 0 && v[0] == '1'); }
+    else if (eqKey(k, klen, "rctx_clock_ok")) { c.deviceClockTrusted = (vlen > 0 && v[0] == '1'); }
+    else if (eqKey(k, klen, "rctx_seg_ms")) {
+      uint64_t t = 0;
+      if (parseU64(v, vlen, t) && tsInRange(t)) { c.hasSegmentStart = true; c.segmentStartUtcMs = t; }
+    }
+    else if (eqKey(k, klen, "rctx_seg_unix")) {
+      uint64_t t = 0;
+      if (parseU64(v, vlen, t)) { c.hasSegmentStart = true; c.segmentStartUtcMs = t * 1000ULL; }
+    }
   });
-  // Coordinates are a pair: both keys present, both in range.  A missing key is
-  // absence, not a (0,0) fix, so a legacy note never looks geolocated.
-  c.hasLocation = sawLat && sawLon && latOk(c.latitude) && lonOk(c.longitude);
+  // Coordinates are a pair: both tokens parsed in range.  A missing or bad
+  // value is absence, not a (0,0) fix, so a legacy note never looks geolocated.
+  c.hasLocation = sawLat && sawLon;
   c.present = sawVersion;
   return usable(c);
 }
@@ -308,12 +363,15 @@ inline void appendJsonRaw(char* out, size_t cap, const char* key, const char* ra
 }
 
 // Writes the object body (no outer braces) into [out]; returns offset written.
+// `startedAtUtcMs` is the segment's real start when known, else omitted: a
+// recording-start time is only advertised when the device clock was trusted at
+// open.  The context-gather time is exposed separately as contextSyncedAtUtcMs.
 inline void serializeWire(const Context& c, char* out, size_t cap) {
   if (!out || cap == 0) return;
   out[0] = 0;
   if (!usable(c)) return;
   char num[32];
-  if (c.hasTime) { snprintf(num, sizeof(num), "%llu", (unsigned long long)c.startedAtUtcMs); appendJsonRaw(out, cap, "startedAtUtcMs", num); }
+  if (c.hasSegmentStart) { snprintf(num, sizeof(num), "%llu", (unsigned long long)c.segmentStartUtcMs); appendJsonRaw(out, cap, "startedAtUtcMs", num); }
   if (c.hasContextSync) { snprintf(num, sizeof(num), "%llu", (unsigned long long)c.contextSyncedAtUtcMs); appendJsonRaw(out, cap, "contextSyncedAtUtcMs", num); }
   if (c.hasTz) appendJsonStr(out, cap, "timezoneId", c.timezoneId);
   if (c.hasTzOffset) { snprintf(num, sizeof(num), "%ld", (long)c.timezoneOffsetMinutes); appendJsonRaw(out, cap, "timezoneOffsetMinutes", num); }
@@ -327,6 +385,37 @@ inline void serializeWire(const Context& c, char* out, size_t cap) {
   appendJsonRaw(out, cap, "timeSynchronized", c.timeSynchronized ? "true" : "false");
 }
 
+// Compact wire form for a single BLE ATT write (budget = MTU-3 = 244 bytes with
+// the negotiated MTU 247; the client caps at 240).  Same field names the phone
+// already sends, so the firmware's applyUpdate reads it unchanged.  Precision
+// is trimmed to ~1 m and the timezone offset is dropped when it would overflow;
+// nothing is fabricated: an omitted field is simply absent for the device.
+// Returns the byte length, or 0 when even the compact form cannot fit.
+inline size_t serializeWireCompact(const Context& c, char* out, size_t cap) {
+  if (!out || cap == 0) return 0;
+  out[0] = 0;
+  if (!usable(c)) return 0;
+  char num[32];
+  if (c.hasContextSync) { snprintf(num, sizeof(num), "%llu", (unsigned long long)c.contextSyncedAtUtcMs); appendJsonRaw(out, cap, "contextSyncedAtUtcMs", num); }
+  if (c.hasTzOffset) { snprintf(num, sizeof(num), "%ld", (long)c.timezoneOffsetMinutes); appendJsonRaw(out, cap, "timezoneOffsetMinutes", num); }
+  // Coordinates are the load-bearing payload; fixed 4 dp (~11 m) is enough to
+  // place the note and keeps the object inside the single-write budget.
+  if (c.hasLocation) {
+    char lat[24], lon[24];
+    snprintf(lat, sizeof(lat), "%.4f", c.latitude);
+    snprintf(lon, sizeof(lon), "%.4f", c.longitude);
+    appendJsonRaw(out, cap, "latitude", lat);
+    appendJsonRaw(out, cap, "longitude", lon);
+    appendJsonRaw(out, cap, "approximate", c.approximate ? "true" : "false");
+    if (c.hasFixTime) { snprintf(num, sizeof(num), "%llu", (unsigned long long)c.locationFixUtcMs); appendJsonRaw(out, cap, "locationFixUtcMs", num); }
+    if (c.hasAccuracy) { snprintf(num, sizeof(num), "%d", (int)(c.accuracyMeters + 0.5f)); appendJsonRaw(out, cap, "accuracyMeters", num); }
+  }
+  // Drop the last comma so the caller can wrap it in braces.
+  size_t n = strlen(out);
+  if (n && out[n - 1] == ',') out[n - 1] = 0;
+  return strlen(out);
+}
+
 // Serialize the full nested object including braces.  Empty string when absent.
 inline void serializeWireObject(const Context& c, char* out, size_t cap) {
   if (!out || cap == 0) return;
@@ -336,6 +425,15 @@ inline void serializeWireObject(const Context& c, char* out, size_t cap) {
   serializeWire(c, body, sizeof(body));
   size_t n = strlen(body);
   if (n && body[n - 1] == ',') body[n - 1] = 0;   // drop the trailing comma
+  snprintf(out, cap, "{%s}", body);
+}
+
+// Compact nested object for BLE.  Empty string when it cannot fit [cap].
+inline void serializeWireCompactObject(const Context& c, char* out, size_t cap) {
+  if (!out || cap == 0) return;
+  out[0] = 0;
+  char body[256];
+  if (!serializeWireCompact(c, body, sizeof(body))) return;
   snprintf(out, cap, "{%s}", body);
 }
 

@@ -65,6 +65,8 @@ jobs:
         run: |
           c++ -std=c++11 -Wall -Wextra -Werror tools/recording_context_test.cpp -o recording-context-test
           ./recording-context-test
+          c++ -std=c++11 -Wall -Wextra -Werror tools/recording_context_e2e_smoke.cpp -o recording-context-e2e
+          ./recording-context-e2e
 
       # ── 5. Create secrets.h stub ─────────────────────────────────────────
       - name: Create secrets.h stub
