@@ -182,14 +182,16 @@ object NoteBuddyCore {
         // Owns the bounded-backfill single-flight flags. Declared as one coordinator so the "a trigger while a
         // sweep is in flight still runs one more sweep" behaviour is a single, directly testable unit rather than
         // scattered flags (the reviewer asked for the ACTUAL coordinator to be tested, not a fake).
+        var backfillCursor: String? = null
         val backfillCoordinator = BackfillCoordinator(
             scope = scope,
             maxPerSweep = BACKFILL_MAX_PER_SWEEP,
             sweep = { max ->
-                sweepPendingAddresses(
+                backfillCursor = sweepPendingAddresses(
                     notes = notes,
                     maxPerSweep = max,
                     geocode = { frozen -> geocodeContext(contextProvider, frozen) },
+                    afterUid = backfillCursor,
                 )
             },
         )
@@ -371,7 +373,10 @@ internal class BackfillCoordinator(
             var finished = false
             try {
                 do {
-                    sweep(maxPerSweep)
+                    try { sweep(maxPerSweep) } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        android.util.Log.w("AddressBackfill", "Address sweep unavailable")
+                    }
                 } while (synchronized(lock) {
                         if (rerun) { rerun = false; true } else {
                             running = false
@@ -407,16 +412,22 @@ internal class BackfillCoordinator(
 internal suspend fun sweepPendingAddresses(
     notes: NotesRepositoryImpl,
     maxPerSweep: Int,
+    afterUid: String? = null,
     geocode: suspend (app.notebuddy.domain.RecordingContext) -> GeocodeOutcome,
-) {
+): String? {
     val candidates = notes.current()
         .mapNotNull { n ->
             val frozen = n.recordingContext ?: return@mapNotNull null
             if (frozen.nearbyAddress != null || !frozen.hasLocation) return@mapNotNull null
             n.uid to frozen
         }
-        .take(maxPerSweep)
+        .sortedBy { it.first }
+        .let { all ->
+            val offset = if (afterUid == null) 0 else all.indexOfFirst { it.first > afterUid }.coerceAtLeast(0)
+            (all.drop(offset) + all.take(offset)).take(maxPerSweep)
+        }
     var attempts = 0
+    var cursor = afterUid
     for ((uid, frozen) in candidates) {
         kotlinx.coroutines.currentCoroutineContext().ensureActive()
         if (attempts >= maxPerSweep) break
@@ -428,5 +439,7 @@ internal suspend fun sweepPendingAddresses(
             // Transient: the network is likely down for every remaining note too.
             GeocodeOutcome.Unavailable -> break
         }
+        cursor = uid
     }
+    return cursor
 }

@@ -69,7 +69,7 @@ class RemoteLlmBackendTest {
         .put(
             "choices",
             JSONArray().put(
-                JSONObject().put(
+                JSONObject().put("finish_reason", "tool_calls").put(
                     "message",
                     JSONObject()
                         .put("role", "assistant")
@@ -146,7 +146,7 @@ class RemoteLlmBackendTest {
             200,
             JSONObject().put(
                 "choices",
-                JSONArray().put(JSONObject().put("message", JSONObject().put("content", "One sentence."))),
+                JSONArray().put(JSONObject().put("finish_reason", "stop").put("message", JSONObject().put("content", "One sentence."))),
             ).toString(),
         )
         val reply = backend().complete(LlmRequest(system = "s", prompt = "p"))
@@ -154,14 +154,14 @@ class RemoteLlmBackendTest {
         assertTrue(reply.toolCalls.isEmpty())
     }
 
-    /** An HTTP error must surface the status and the body, because that is all the user gets to debug with. */
+    /** Only status is safe to surface; provider error bodies may echo private transcripts and credentials. */
     @Test
     fun httpErrorIsReportedWithStatus() {
         respond(401, "{\"error\":\"bad key\"}")
         val e = runCatching { backend().complete(LlmRequest(system = "s", prompt = "p")) }.exceptionOrNull()
         assertTrue("expected a status-bearing failure, got $e", e is IllegalStateException)
         assertTrue(e!!.message!!.contains("401"))
-        assertTrue(e.message!!.contains("bad key"))
+        assertTrue("provider-controlled error text must not persist", !e.message!!.contains("bad key"))
     }
 
     /** No stored key means no Authorization header: an empty header breaks gateways that require none. */

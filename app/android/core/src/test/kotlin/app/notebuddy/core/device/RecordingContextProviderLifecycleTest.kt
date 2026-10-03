@@ -28,6 +28,12 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class RecordingContextProviderLifecycleTest {
 
+    @Test fun anOldFixDoesNotDisproveTheCurrentAutomaticPhoneClock() = runBlocking {
+        val now = System.currentTimeMillis()
+        val p = provider(FakePlatform(lastKnown = fix(timeMs = now - 2 * 86_400_000L)))
+        assertTrue(p.build(now).getBoolean("timeSynchronized"))
+    }
+
     @Test fun laterFixWinsAcrossLongGapsInBothDirections() = runBlocking {
         val now = System.currentTimeMillis()
         for (gap in listOf(30 * 60_000L, 2 * 86_400_000L)) {

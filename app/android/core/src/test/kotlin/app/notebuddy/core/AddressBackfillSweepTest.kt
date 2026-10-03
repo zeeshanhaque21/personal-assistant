@@ -28,6 +28,21 @@ import org.junit.Test
  */
 class AddressBackfillSweepTest {
 
+    @Test fun definitiveEmptyNotesCannotStarveTheNextBoundedSweep() = runBlocking {
+        val root = Files.createTempDirectory("backfill-cursor").toFile()
+        val r = repo(NoteStore(root))
+        r.load()
+        repeat(26) { i -> r.upsert(note("n%02d".format(i), ctx(i.toDouble(), 1.0))) }
+        val first = sweepPendingAddresses(r, 25) { GeocodeOutcome.Empty }
+        var attempts = 0
+        sweepPendingAddresses(r, 25, afterUid = first) { frozen ->
+            attempts++
+            if (frozen.latitude == 25.0) filled(frozen, "resolved") else GeocodeOutcome.Empty
+        }
+        assertEquals(25, attempts)
+        assertEquals("resolved", r.find("n25")!!.recordingContext!!.nearbyAddress)
+    }
+
     private fun ctx(lat: Double, lon: Double) = RecordingContext(
         contextSyncedAtUtcMs = 1_790_000_000_000L,
         latitude = lat,

@@ -22,3 +22,27 @@ Firmware host spike and suites pass, but independent review reproduces oversized
 The lead is implementing those repairs and metadata overflow checks directly.
 Production Arduino compilation has not completed successfully; the attempted foreground run hit its deadline.
 Enrichment cancellation and combined device acceptance remain open.
+
+## Latest combined candidate
+
+Firmware candidate `848bf90` is integrated in `8e5177d` with permission-safe timestamp ordering.
+The lead reproduced both long-gap ordering and unauthorized-cache callback failures before repairing them.
+Independent review then identified static handshake, read-classification and backfill follow-ups.
+The handshake now gates legacy `set_time` on the same explicit phone-clock belief used by recording context.
+Old acquisition timestamps no longer count as evidence against today's automatic phone clock.
+Failed canonical reads are classified unreadable and never authorize an overwrite; the next update retries the read.
+Backfill rotates a bounded cursor past definitive-empty results, and a sweep failure no longer drops an already-pending trigger.
+Tracked regressions cover a 26-note empty-result queue, failure during a pending trigger and retry of an unreadable future-schema blob.
+
+Remote requests are linked to the queue coroutine through a per-request child cancellation guard.
+A real local HTTP server test observes the streaming socket closing after parent cancellation and verifies cancellation propagation.
+Cancellation is not swallowed as a correction failure or an AUTO-backend fallback.
+Remote response bodies are bounded to 1 MiB, error bodies are not read and provider-controlled exception text is not persisted.
+JSON replies require a successful finish reason; test fixtures now supply the actual provider completion marker instead of assuming an absent marker means success.
+
+Fresh forced Gradle execution passes 508 core tests with zero failures/errors and two skips, 33 app tests with zero failures/errors/skips, demo compilation and the live-debug APK build.
+All five integrated firmware host binaries compile under C++11 with warnings treated as errors and pass; persistence passes 52/52 checks.
+The first combined production Arduino build succeeded with a 1,831,058-byte sketch and 100,040 bytes of globals.
+The latest production build includes the unreadable-state repair and also succeeds: 1,831,074 bytes of sketch and 100,040 bytes of globals.
+No device deployment, physical acceptance or merge is claimed.
+The independent reviewer has not yet revalidated these latest follow-ups or enrichment cancellation.

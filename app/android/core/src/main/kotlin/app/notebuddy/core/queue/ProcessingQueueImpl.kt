@@ -357,7 +357,7 @@ internal class ProcessingQueueImpl(
                             totalMs,
                         )
                     },
-                ).suggest(note, forceRemote)
+                ).suggest(note, forceRemote, kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job])
             }
             val enrichedTranscript = result.enrichment?.transcript ?: note.transcript
             // Speaker identity is independent of the LLM: it runs even when enrichment failed, so a usable

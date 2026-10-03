@@ -36,12 +36,16 @@ internal class ActionSuggester(
         val enrichment: TranscriptEnricher.Result? = null,
     )
 
-    fun suggest(note: Note, forceRemote: Boolean): Result {
+    fun suggest(note: Note, forceRemote: Boolean, cancellation: kotlinx.coroutines.Job? = null): Result {
         val transcript = note.transcript
             ?: return Result(null, emptyList(), "skipped: no transcript")
         val settings = settings()
         val backend = LlmBackends.forSettings(context, settings, secrets, forceRemote)
-        return backend.use { llm ->
+        return backend.use { delegate ->
+            val llm = object : LlmBackend {
+                override val label get() = delegate.label
+                override fun complete(request: LlmRequest) = delegate.complete(request, cancellation)
+            }
             val enrichment = TranscriptEnricher.enrich(llm, transcript, correctionHints())
             val windows = windows(enrichment.transcript)
             val calls = mutableListOf<RawCall>()
@@ -57,7 +61,10 @@ internal class ActionSuggester(
             windows.forEachIndexed { index, window ->
                 onProgress(window.startMs, transcript.words.lastOrNull()?.endMs ?: window.endMs)
                 val reply = runCatching { llm.complete(windowRequest(llm, skill, window.text)) }
-                    .onFailure { Log.w(TAG, "window ${index + 1}/${windows.size} failed", it) }
+                    .onFailure {
+                        if (it is java.util.concurrent.CancellationException) throw it
+                        Log.w(TAG, "window ${index + 1}/${windows.size} failed")
+                    }
                     .getOrNull() ?: return@forEachIndexed
                 val found = parseCalls(reply)
                 calls += groundDates(now, zone, window.text, found + sweep(llm, skill, window.text, found, asked))
@@ -111,7 +118,10 @@ internal class ActionSuggester(
             spent++
             asked += action.action
             val reply = runCatching { llm.complete(sweepRequest(skill, text, action)) }
-                .onFailure { Log.w(TAG, "sweep ${action.action} failed", it) }
+                .onFailure {
+                    if (it is java.util.concurrent.CancellationException) throw it
+                    Log.w(TAG, "sweep ${action.action} failed")
+                }
                 .getOrNull() ?: continue
             val calls = parseCalls(reply).filter { it.intent == action.action }
             if (calls.isEmpty()) continue

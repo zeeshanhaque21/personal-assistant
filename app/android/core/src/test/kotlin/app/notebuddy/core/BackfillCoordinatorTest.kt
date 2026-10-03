@@ -19,6 +19,29 @@ import org.junit.Test
  */
 class BackfillCoordinatorTest {
 
+    @Test fun pendingTriggerSurvivesASweepFailure() = runBlocking {
+        kotlinx.coroutines.withTimeout(5_000L) {
+            val started = kotlinx.coroutines.CompletableDeferred<Unit>()
+            val release = kotlinx.coroutines.CompletableDeferred<Unit>()
+            val rerun = kotlinx.coroutines.CompletableDeferred<Unit>()
+            var runs = 0
+            val coordinator = BackfillCoordinator(this, 25) {
+                runs++
+                if (runs == 1) {
+                    started.complete(Unit)
+                    release.await()
+                    throw java.io.IOException("persistence failure")
+                } else rerun.complete(Unit)
+            }
+            coordinator.trigger()
+            started.await()
+            coordinator.trigger()
+            release.complete(Unit)
+            rerun.await()
+            assertEquals(2, runs)
+        }
+    }
+
     /** A trigger during an in-flight sweep drains exactly one more sweep when the first finishes. */
     @Test
     fun aTriggerDuringASweepRunsOneMoreAfterItFinishes() {

@@ -59,6 +59,7 @@ class FakeNvs : public INvs {
   // When true the readback returns different bytes than were written (silent
   // corruption of the stored value).
   bool corruptReadback = false;
+  bool failRead = false;
   // When true every remove() of a legacy key fails (the erase is refused).
   bool removeFails = false;
 
@@ -84,6 +85,7 @@ class FakeNvs : public INvs {
   }
 
   size_t getBytes(const char* key, void* buf, size_t maxLen) override {
+    if (failRead) return 0;
     auto it = data.find(key);
     if (it == data.end() || !it->second.isBytes) return 0;
     size_t n = it->second.bytes.size();
@@ -160,6 +162,22 @@ static Context fix() {
 }
 
 int main() {
+  {
+    FakeNvs nvs;
+    uint8_t future[50] = {0};
+    future[0] = BLOB_MAGIC0; future[1] = BLOB_MAGIC1;
+    future[2] = CONTEXT_VERSION_MAX + 1;
+    nvs.seedRawBlob(BLOB_KEY, future, sizeof(future));
+    const std::string before = nvs.data[BLOB_KEY].bytes;
+    nvs.failRead = true;
+    StoreState st = StoreState::Absent;
+    loadFromNvs(nvs, &st);
+    check(st == StoreState::Unreadable && !mayWrite(st), "failed read cannot authorize schema downgrade");
+    check(nvs.data[BLOB_KEY].bytes == before, "unreadable future bytes remain unchanged");
+    nvs.failRead = false;
+    loadFromNvs(nvs, &st);
+    check(st == StoreState::ProtectedFuture, "retry resolves the actual protected schema");
+  }
   {
     Context retained = fix(); retained.timeSynchronized = true;
     Context locationOnly; locationOnly.hasLocation = true; locationOnly.present = true;

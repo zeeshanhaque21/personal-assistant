@@ -605,13 +605,16 @@ internal class DeviceRepositoryImpl(
      */
     private suspend fun setTime(client: GattClient) {
         val now = System.currentTimeMillis()
+        val ctxJson = contextProvider.build(now)
         val offsetMin = java.util.TimeZone.getDefault().getOffset(now) / 60_000
         // POSIX offsets are west-positive: UTC-7 is "LT7".
         val west = -offsetMin
         val tz = "LT" + (if (west < 0) "-" else "") + (kotlin.math.abs(west) / 60) +
             (if (kotlin.math.abs(west) % 60 != 0) ":%02d".format(kotlin.math.abs(west) % 60) else "")
-        runCatching { client.command(JSONObject().put("op", "set_time").put("unix", now / 1000).put("tz", tz)) }
-            .onFailure { Log.w(TAG, "set_time failed", it) }
+        if (ctxJson.opt("timeSynchronized") == true) {
+            runCatching { client.command(JSONObject().put("op", "set_time").put("unix", now / 1000).put("tz", tz)) }
+                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it else Log.w(TAG, "set_time failed") }
+        }
         sendContextOverBle(client, now)
     }
 

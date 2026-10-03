@@ -160,8 +160,8 @@ internal object RecordingContextPolicy {
     internal fun phoneClockBelief(autoTimeSetting: Boolean?, gpsTimeMs: Long?, phoneNowMs: Long): Boolean {
         if (autoTimeSetting != true) return false
         if (gpsTimeMs != null && gpsTimeMs > 0L) {
-            val skew = kotlin.math.abs(phoneNowMs - gpsTimeMs)
-            if (skew > MAX_GPS_CLOCK_SKEW_MS) return false
+            // An older acquisition time is fix age, not evidence that today's phone clock is wrong.
+            if (gpsTimeMs > phoneNowMs && gpsTimeMs - phoneNowMs > MAX_GPS_CLOCK_SKEW_MS) return false
         }
         return true
     }

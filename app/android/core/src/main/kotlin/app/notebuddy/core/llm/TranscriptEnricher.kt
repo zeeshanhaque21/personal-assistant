@@ -57,7 +57,8 @@ internal object TranscriptEnricher {
                 require(summary.isNotEmpty() && summary.length <= 1200) { "Missing window summary" }
                 accepted.forEach { (id, text) -> corrected[id] = text }
                 summaries += summary
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                if (e is java.util.concurrent.CancellationException) throw e
                 warnings += "Transcript correction failed for part ${summaries.size + 1}; original text retained"
                 // Still give the descriptor the entire uncorrected window, not just its first line.
                 summaries += ids.joinToString(" ") { parts[it].text }
@@ -86,7 +87,8 @@ internal object TranscriptEnricher {
                 next.getJSONArray("tags")
                 require(next.getString("title").length <= 120 && next.getString("summary").length <= 1600)
                 description = next
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                if (e is java.util.concurrent.CancellationException) throw e
                 warnings += "Description failed for part; title, tags and summary may be incomplete"
             }
         }
@@ -127,7 +129,10 @@ internal object TranscriptEnricher {
                 val text = llm.complete(LlmRequest(system, prompt, false, tokens)).text.trim()
                     .removePrefix("```json").removePrefix("```").removeSuffix("```").trim()
                 return JSONObject(text)
-            } catch (e: Exception) { failure = e }
+            } catch (e: Exception) {
+                if (e is java.util.concurrent.CancellationException) throw e
+                failure = e
+            }
         }
         throw failure ?: IllegalStateException("Empty model output")
     }
