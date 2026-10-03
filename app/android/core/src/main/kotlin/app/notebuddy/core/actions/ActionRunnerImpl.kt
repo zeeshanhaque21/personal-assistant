@@ -118,7 +118,9 @@ internal class ActionRunnerImpl(
         endTime: String,
         location: String = "",
     ) {
-        val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US)
+        // Offset-aware to match the suggester's stamp; a legacy offset-less string still parses via the
+        // fallbacks in parseTimestamp and is read in the device zone, as before.
+        val format = reminderFormat()
         // The Q19 reminder-derived card carries the notification's parameters, which may have no absolute
         // time; a calendar event without one still opens on the right day if we anchor it to now.
         val begin = parseTime(beginTime, format) ?: System.currentTimeMillis()
@@ -206,11 +208,15 @@ internal class ActionRunnerImpl(
     /**
      * Schedules [ReminderReceiver] at the action's absolute `begin_time` (or 1 h from now when the model gave
      * no time). A reminder is one of the few actions the app can execute itself, so it never opens a screen.
+     *
+     * F3: a date the suggester flagged as in the past must not fire the moment it is tapped. The user sees the
+     * warning on the card (Suggestions.kt) and the runner refuses rather than silently scheduling an instant
+     * that has already gone by. A missing or unparseable time keeps the old one-hour default, because that is
+     * the model giving no date at all, not a past one.
      */
     private fun scheduleReminder(action: SuggestedAction) {
-        val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US)
-        val at = parseTime(action.arguments["begin_time"].orEmpty(), format)
-            ?: (System.currentTimeMillis() + DEFAULT_EVENT_MS)
+        val format = reminderFormat()
+        val at = parseReminderInstant(action.arguments["begin_time"].orEmpty(), format, System.currentTimeMillis())
         val manager = context.getSystemService(AlarmManager::class.java)
             ?: throw IllegalStateException("no AlarmManager")
         val pending = ReminderReceiver.pendingIntent(
@@ -313,16 +319,42 @@ internal class ActionRunnerImpl(
         /** The format the skill asks for, then the near misses models actually emit. */
         val TIME_PATTERNS = listOf("yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd HH:mm", "yyyy-MM-dd")
 
+        /** The stamped reminder format carries a UTC offset when the suggester wrote one (`...-07:00`). */
+        fun reminderFormat(): SimpleDateFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US)
+
         /**
-         * Absolute wall-clock time in the device's zone, or null when nothing parses. A null is not fatal for
-         * an event (the runner then uses a one-hour slot) but it is for an alarm, which needs an hour.
+         * The instant a reminder fires, or a refusal when the date is already past. Pure and Android-free, so
+         * the guard is proved on the JVM without an [AlarmManager] (F3): a past [beginTime] throws
+         * [IllegalArgumentException] instead of being scheduled at once, while a missing time keeps the
+         * one-hour default the earlier behaviour used, and a future date is returned untouched.
+         */
+        fun parseReminderInstant(beginTime: String, format: SimpleDateFormat, nowMillis: Long): Long {
+            val parsed = parseTimestamp(beginTime, format)
+            val at = parsed ?: (nowMillis + DEFAULT_EVENT_MS)
+            if (parsed != null && parsed < nowMillis) {
+                throw IllegalArgumentException(
+                    "Reminder date is in the past; re-suggest or edit the action before scheduling"
+                )
+            }
+            return at
+        }
+
+        /**
+         * Absolute wall-clock time, or null when nothing parses. A null is not fatal for an event (the runner
+         * then uses a one-hour slot) but it is for an alarm, which needs an hour.
+         *
+         * An explicit offset (`2026-09-21T10:00:00-07:00`, what the suggester now stamps) is honoured by the
+         * caller's `format` and yields the exact instant regardless of the device's current zone. An
+         * offset-less string is read in the device zone, the pre-existing contract for a model that dropped
+         * the offset.
          */
         fun parseTimestamp(text: String, format: SimpleDateFormat): Long? {
             if (text.isBlank()) return null
             // A model that answers "next Tuesday at three" must not throw on the tap: SimpleDateFormat.parse
             // signals a miss with a ParseException, so every attempt is caught and a miss falls through.
             runCatching { format.parse(text) }.getOrNull()?.let { return it.time }
-            // Models sometimes emit a date-only or a space separator; accept those rather than dropping the action.
+            // An offset-less stamp the model emitted despite the offset format; and the near-miss shapes.
+            runCatching { SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).parse(text) }.getOrNull()?.let { return it.time }
             TIME_PATTERNS.forEach { pattern ->
                 runCatching { SimpleDateFormat(pattern, Locale.US).parse(text) }.getOrNull()?.let { return it.time }
             }

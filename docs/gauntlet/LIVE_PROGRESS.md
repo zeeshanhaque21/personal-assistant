@@ -103,6 +103,21 @@ Provider, persistence and firmware builders have resumed against their independe
 The enrichment builder is repairing diagnostics privacy, ambiguous tool assembly and production request/cancellation proof.
 These candidates remain unaccepted and undeployed.
 
+The deployed production-class probe subsequently processed the real captured sample: 18 timed words, one speaker/run, GPU `gpu_fp32`, no fallback or reported failure.
+Its transcript differs from the 19-word script at "Note" versus "No" and an omitted "the"; no perfect-accuracy claim is made.
+The user-authorized app stop preserved both original audio files and metadata and occurred only after confirming no partial transfers were active.
+The probe does not mutate the persisted queue or run enrichment, so sample `0-53` remains Queued.
+Three measured idle battery readings were 36.0 C and thermal status was light; only a small functional smoke ran, not a benchmark/batch.
+
+The date builder extended offset normalization to already-correct and explicit dates after the actual failing regression.
+Lead focused Gradle validation now passes 35 core date/suggester tests and 33 app tests, with zero failures/errors/skips.
+Full-core acceptance and independent date approval remain pending.
+
+Independent memory round-two criticism executed 58 fresh-source crash/concurrency assertions: 50 pass and eight fail.
+It confirms that self-contained evidence repairs the originally disputed forget/relearn residue without a sequence protocol.
+It still reproduces a delete replay hole, tombstones lost after a later save, an invalid-shape quarantine leak and shared-entry edit usability loss.
+The memory builder is running a real-generated-residue spike before a third repair, rather than inventing another persistence theory.
+
 ## New independent context findings
 
 The context critic found suspected address loss through stale queue upserts, successful-fix listener leaks, missing offline geocode backfill and incorrect approximate/freshness semantics.

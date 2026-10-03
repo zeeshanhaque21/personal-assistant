@@ -66,3 +66,31 @@ Actual source-device checksum equality, subjective playback, source phrase recog
 Persisted context carries a recording start, an earlier sync time, offset -420 minutes, approximate coordinates and 100 m accuracy.
 The stored `timeSynchronized` field is false; this is not evidence of a trusted-clock acceptance pass.
 No raw coordinates or recorded speech are published in this report.
+
+## Production-class recognition proof
+
+The user authorized disregarding the long transcription for testing.
+Immediately before stopping its app process, the lead verified the original long-note audio at 118729644 bytes, the sample audio at 208172 bytes and no active partial transfers.
+The long transcription had no persisted transcript and still reported Transcribing; its in-memory processing was interrupted knowingly, not claimed to be resumable.
+No audio or metadata was deleted or rewritten.
+The sample was copied to a uniquely named debug probe input, with the same full-file SHA256 verified.
+
+The existing, already-deployed `PipelineProbeService` was resolved through Android's service query and used without installing a new APK.
+It runs the production `ChunkedTranscriber`, `Diarizer` and alignment classes on that WAV, without approving a review or mutating the note queue.
+The command selected the same `gpu_fp32` configuration already used by the live app.
+The bounded wait checked both output and fatal/probe error signals.
+
+The actual output reports 104064 samples, 6.504 seconds, 18 timed words, one speaker and one diarization run.
+The accelerator was GPU, `diar_config` was `gpu_fp32`, and no GPU fallback was reported.
+Single-run timings were STT decode 1595 ms, diarization 1263 ms and total 11606 ms, including model loading.
+These are smoke-test observations, not a benchmark or accuracy calibration.
+The phone's measured post-stop idle battery temperatures were 36.0 C in three readings and Android reported light thermal throttling; no sustained or batch benchmark was run.
+
+Comparing the actual transcript tokens with the scripted phrase found two differences: "Note" was recognized as "No", and "the" before "purple notebook" was absent.
+The end-of-recording marker was recognized.
+This is direct capture-to-production-recognition proof on one synthetic sample, not perfect fidelity or generalized speaker/ASR accuracy.
+The waveform has not been subjectively listened to, so the differences are not attributed exclusively to ASR rather than the capture path.
+
+The probe does not run correction/description enrichment, update the sample note's status to Ready or certify review/sharing behavior.
+The original sample note remains Queued in the persisted app repository.
+Recognition outputs remain private on the phone; only nonprivate test statistics and synthetic-reference differences are recorded here.

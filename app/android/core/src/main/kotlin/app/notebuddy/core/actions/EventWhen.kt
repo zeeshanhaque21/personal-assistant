@@ -30,6 +30,12 @@ fun eventWhen(begin: String?, end: String?): String? {
     return "${day.format(from)}, $span"
 }
 
+// Offset-bearing first (`2026-09-21T10:00:00-07:00`, what the suggester now stamps, carrying the recording
+// zone so a travelled device still shows the intended local clock), then the legacy offset-less shape.
 private fun parseIso(text: String?): Date? = text
     ?.takeIf { it.isNotBlank() }
-    ?.let { runCatching { SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).parse(it) }.getOrNull() }
+    ?.let { value ->
+        listOf("yyyy-MM-dd'T'HH:mm:ssXXX", "yyyy-MM-dd'T'HH:mm:ss").firstNotNullOfOrNull { pattern ->
+            runCatching { SimpleDateFormat(pattern, Locale.US).parse(value) }.getOrNull()
+        }
+    }

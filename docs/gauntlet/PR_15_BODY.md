@@ -9,7 +9,8 @@ Do not merge until required software and physical gates pass independent verific
 Pixel deployment exposed missing gitignored JNI assets.
 Pinned provisioning and a fail-closed live packaging gate restored native runtime availability.
 A real 14-second recording reached Ready with 35 timed words and one GPU diarization segment.
-Five of six original failed notes recovered; the final 61-minute retry still reports Transcribing, and forward progress is unproven.
+Five of six original failed notes recovered; the final 61-minute retry still has persisted Transcribing metadata.
+The user explicitly allowed interrupting it for testing, and its worker was stopped after verifying original audio and metadata and no active partial transfers.
 The selected WorkBuddy backend rejected non-stream requests; streaming support and four parser regressions were added.
 A streaming-capable native-complete APK is installed, but real Pixel correction and description still warn and have no established successful recovery.
 Prior full candidate validation: 320 core and 29 app tests, zero failures/errors, two optional skips; live APK and lint passed.
@@ -34,7 +35,11 @@ These tests do not establish actual receiver playback or actual Android backup e
 
 User-authorized physical test exercised real Standby to Always on to Standby acknowledgements.
 The firmware finalized synthetic-phrase test note `0-53` and reported one note, zero dropped frames and no recording errors in a 75-second always-on session.
-Its final WAV and transcript are not yet validated; sync is progressing on an older large pending note before this sample.
+All three pending files subsequently arrived, including the short sample, with durable phone receipts.
+Full-file decoding verifies the sample as valid non-silent 6.504-second mono 16 kHz/16-bit PCM.
+The already-deployed production-class STT/diarization probe produced 18 timed words and one GPU speaker run without fallback.
+The transcript differed from the script at "Note" versus "No" and one omitted "the"; perfect accuracy is not claimed.
+The probe does not run enrichment or mutate the sample's persisted Queued status.
 Transfer progress was observed while the phone continued to show the existing long transcription.
 USB power suppressed sleep, so battery/deep-sleep acceptance is not established.
 [Physical test observations](https://github.com/zeeshanhaque21/personal-assistant/blob/7907494/docs/gauntlet/PHYSICAL_TEST_SESSION.md)
@@ -44,7 +49,7 @@ Independent criticism still rejects crash-replay/delete-race boundaries; those t
 
 Verified Pixel backups are preserved locally; private screenshots, recordings and backups are gitignored and unpublished.
 Latest read-only Pixel state: 53 notes, 52 Ready, one Transcribing, no Failed.
-No restart or replacement is performed while the long recording remains active.
+No new APK or firmware candidate was deployed; the authorized interruption preserved original recordings and metadata.
 ESP32 was updated after explicit restart approval and a verified full-flash backup.
 Upload hashes passed, partition layout stayed unchanged, NVS was untouched and BLE boot reported bonded=1.
 This does not prove continuous capture, deep sleep, transfer/ACK correctness or battery behavior.
