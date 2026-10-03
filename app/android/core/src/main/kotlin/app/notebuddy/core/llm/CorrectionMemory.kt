@@ -145,9 +145,12 @@ internal class CorrectionMemory(private val dir: File) {
 
     private suspend fun save(rows: List<JSONObject>) {
         for (row in rows) row.remove("newEvidence")
+        // Inert placeholder rows (a non-object snapshot element decoded to an empty object) carry no wording
+        // and no id; drop them so a damaged element does not become a permanent blank row once written back.
+        val durable = rows.filter { it.optString("id").isNotBlank() || it.optString("original").isNotBlank() }
         writeTextAtomic(snapshotFile,
-            JSONObject().put("version", 1).put("entries", JSONArray(rows)).toString())
-        cached = rows.toMutableList()
+            JSONObject().put("version", 1).put("entries", JSONArray(durable)).toString())
+        cached = durable.toMutableList()
         journal.truncateLeading(journalOffset)
         journalOffset = 0
     }
@@ -195,12 +198,36 @@ internal class CorrectionMemory(private val dir: File) {
         }
     }
 
+    /**
+     * Snapshot read with an explicit corruption policy, so one bad byte never bricks the whole memory and a
+     * damaged store is never silently replaced with an empty one:
+     *
+     * - File absent: a normal first run, empty state.
+     * - Root missing, unparseable, not a JSON object, or an unsupported/future version: the file is NOT
+     *   interpreted as empty; its exact bytes are quarantined aside before continuing with an empty state, so
+     *   a later mutation never overwrites the user's recoverable data and the original stays on disk.
+     * - Root valid but `entries` missing or not an array: a valid empty state (no corrupt bytes to preserve).
+     * - `entries` array with `null`/non-object elements: those elements are skipped, valid neighbours kept.
+     */
     private suspend fun readSnapshot(): MutableList<JSONObject> {
-        if (!snapshotFile.exists()) return mutableListOf()
-        val root = JSONObject(readText(snapshotFile))
-        require(root.getInt("version") == 1) { "Unsupported correction memory format" }
-        val entries = root.getJSONArray("entries")
-        return MutableList(entries.length()) { entries.getJSONObject(it) }
+        if (!snapshotFile.isFile) return mutableListOf()
+        val text = readText(snapshotFile)
+        val root = runCatching { JSONObject(text) }.getOrNull()
+        if (root == null || root.optInt("version", -1) != 1) {
+            quarantineSnapshot()
+            return mutableListOf()
+        }
+        val entries = root.optJSONArray("entries") ?: return mutableListOf()
+        return MutableList(entries.length()) { entries.optJSONObject(it) ?: JSONObject() }
+    }
+
+    /**
+     * Moves a damaged snapshot aside under a unique name, preserving its exact bytes. Best effort: if the move
+     * cannot happen the original is left untouched rather than deleted, and recovery is never claimed.
+     */
+    private fun quarantineSnapshot() {
+        val target = File(dir, "correction-memory.corrupt-${System.currentTimeMillis()}.json")
+        if (!snapshotFile.renameTo(target)) return
     }
 
     private fun append(record: JSONObject) {

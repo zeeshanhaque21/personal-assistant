@@ -215,5 +215,69 @@ class CorrectionMemoryTest {
         assertEquals(1, reloaded.entries().size)
     }
 
+    @Test fun mixedEntriesArraySkipsNonObjectAndKeepsValidNeighbour() = runBlocking {
+        val dir = tmp.newFolder("memory")
+        File(dir, "correction-memory.json").writeText("""{"version":1,"entries":["not-an-object",{"id":"valid","original":"aa","replacement":"bb","personId":"p1","evidence":[]}]}""")
+        val m = CorrectionMemory(dir)
+        assertEquals("the valid neighbour survives a non-object element", listOf("bb"), m.entries().map { it.replacement })
+        assertTrue("hints reach the valid row", m.hints("aa", setOf("p1")).contains("bb"))
+    }
+
+    @Test fun unsupportedAndMalformedRootsDegradeWithoutThrowing() = runBlocking {
+        // A version type anomaly, a future version, a missing entries key, a non-object root, a null root and
+        // truncated bytes must all degrade honestly: no throw, and no fabricated vocabulary.
+        val roots = listOf(
+            """{"version":"abc","entries":[]}""",
+            """{"version":2,"entries":[{"id":"v","original":"aa","replacement":"bb"}]}""",
+            """{"version":1}""",
+            """[{"id":"v","original":"aa","replacement":"bb"}]""",
+            """null""",
+            """{"version":1,"entries":[{"id":"v","original":"aa"""",
+        )
+        for ((i, root) in roots.withIndex()) {
+            val dir = tmp.newFolder("memory$i")
+            File(dir, "correction-memory.json").writeText(root)
+            val m = CorrectionMemory(dir)
+            assertTrue("root #$i must not throw", m.entries().isEmpty())
+            assertFalse("root #$i must not fabricate a hint", m.hints("aa", setOf("p1")).contains("bb"))
+        }
+    }
+
+    @Test fun aValidEmptyEntriesRootIsNotCorruption() = runBlocking {
+        val dir = tmp.newFolder("memory")
+        File(dir, "correction-memory.json").writeText("""{"version":1,"entries":[]}""")
+        val m = CorrectionMemory(dir)
+        assertTrue(m.entries().isEmpty())
+        // A legitimate empty snapshot must not be quarantined as damaged.
+        assertFalse(dir.listFiles()!!.any { it.name.startsWith("correction-memory.corrupt-") })
+    }
+
+    @Test fun damagedRootBytesAreQuarantinedAndSurviveALaterMutation() = runBlocking {
+        val dir = tmp.newFolder("memory")
+        val damaged = """{"version":"abc","entries":[{"id":"v","original":"aa","replacement":"bb","personId":"p1"}]}"""
+        File(dir, "correction-memory.json").writeText(damaged)
+        val m = CorrectionMemory(dir)
+        assertTrue(m.entries().isEmpty())
+        // The unparseable bytes are preserved aside, never silently overwritten by an empty state.
+        val quarantined = dir.listFiles()!!.filter { it.name.startsWith("correction-memory.corrupt-") }
+        assertTrue("damaged bytes are quarantined, not deleted", quarantined.any { it.readText() == damaged })
+        // A later legitimate mutation must not erase the recoverable bytes.
+        m.learn(note(listOf(CorrectionDecision.MANUAL)), "phone:u2")
+        assertTrue("a later mutation keeps the quarantined bytes", quarantined.any { it.readText() == damaged })
+        // And no recovery is fabricated from an unparseable root.
+        assertEquals(listOf("them"), CorrectionMemory(dir).entries().map { it.replacement })
+    }
+
+    @Test fun nonObjectPlaceholderIsNotRepersistedOnSave() = runBlocking {
+        val dir = tmp.newFolder("memory")
+        File(dir, "correction-memory.json").writeText("""{"version":1,"entries":["not-an-object",{"id":"valid","original":"aa","replacement":"bb","personId":"p1","evidence":[]}]}""")
+        val m = CorrectionMemory(dir)
+        m.learn(note(listOf(CorrectionDecision.MANUAL)), "phone:u2")
+        val root = org.json.JSONObject(File(dir, "correction-memory.json").readText())
+        val entries = root.getJSONArray("entries")
+        val replacements = (0 until entries.length()).mapNotNull { entries.optJSONObject(it)?.optString("replacement") }
+        assertEquals("only real rows are written back", setOf("bb", "them"), replacements.toSet())
+    }
+
     private fun fail(message: String): Nothing = throw AssertionError(message)
 }
