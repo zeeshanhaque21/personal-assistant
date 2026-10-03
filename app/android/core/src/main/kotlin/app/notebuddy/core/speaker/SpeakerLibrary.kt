@@ -37,6 +37,16 @@ internal class SpeakerLibrary(private val file: File) {
     private data class Person(val id: String, val name: String, val examples: List<Example>)
     private val mutex = Mutex()
 
+    /**
+     * Monotonic revision of persisted library state, bumped on every [save]. A consent that captured the library
+     * before a concurrent forget/clear must abort if this changed, so evidence is never inserted for a decision
+     * the user has since revoked. In-memory is sufficient: the app runs one library instance per process.
+     */
+    private var revision: Long = 0
+
+    /** Current library revision; compare before and after a suspended recompute to detect a winning forget. */
+    suspend fun revision(): Long = mutex.withLock { revision }
+
     private fun toPerson(p: Person) = SpeakerPerson(
         id = p.id,
         name = p.name,
@@ -224,6 +234,7 @@ internal class SpeakerLibrary(private val file: File) {
     }
 
     private suspend fun save(people: List<Person>) {
+        revision++
         val rows = JSONArray()
         for (p in people) rows.put(JSONObject().put("id", p.id).put("name", p.name)
             .put("examples", JSONArray().apply {

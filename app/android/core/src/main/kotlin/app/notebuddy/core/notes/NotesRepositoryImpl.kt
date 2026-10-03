@@ -124,38 +124,44 @@ internal class NotesRepositoryImpl(
         withContext(Dispatchers.IO) { speakerLibrary?.people().orEmpty() }
 
     override suspend fun forgetPerson(id: String): Result<Unit> = runCatching {
-        withContext(Dispatchers.IO) { speakerLibrary?.forgetPerson(id) }
-        // Unlink matching notes but keep their labels: forgetting a profile must not erase what was said.
-        for (other in current()) {
-            val t = other.transcript ?: continue
-            if (t.speakers.none { it.personId == id }) continue
-            upsert(other.copy(transcript = t.copy(speakers = t.speakers.map {
-                if (it.personId == id) it.copy(personId = null, identity = SpeakerIdentity.UNKNOWN) else it
-            })))
+        mutex.withLock {
+            withContext(Dispatchers.IO) { speakerLibrary?.forgetPerson(id) }
+            // Unlink matching notes but keep their labels: forgetting a profile must not erase what was said.
+            for (other in _notes.value) {
+                val t = other.transcript ?: continue
+                if (t.speakers.none { it.personId == id }) continue
+                save(other.copy(transcript = t.copy(speakers = t.speakers.map {
+                    if (it.personId == id) it.copy(personId = null, identity = SpeakerIdentity.UNKNOWN) else it
+                })))
+            }
         }
     }
 
     override suspend fun forgetPersonVoices(id: String): Result<Unit> = runCatching {
-        withContext(Dispatchers.IO) { speakerLibrary?.forgetVoices(id) }
-        // Revoke the remembered-voice claim while keeping the person's name as a per-note label: after this the
-        // speaker is no longer backed by any stored example, so it must not report a remembered voice.
-        for (other in current()) {
-            val t = other.transcript ?: continue
-            if (t.speakers.none { it.personId == id && it.identity == SpeakerIdentity.CONFIRMED }) continue
-            upsert(other.copy(transcript = t.copy(speakers = t.speakers.map {
-                if (it.personId == id) it.copy(identity = SpeakerIdentity.LABELED) else it
-            })))
+        mutex.withLock {
+            withContext(Dispatchers.IO) { speakerLibrary?.forgetVoices(id) }
+            // Revoke the remembered-voice claim while keeping the person's name as a per-note label: after this
+            // the speaker is no longer backed by any stored example, so it must not report a remembered voice.
+            for (other in _notes.value) {
+                val t = other.transcript ?: continue
+                if (t.speakers.none { it.personId == id && it.identity == SpeakerIdentity.CONFIRMED }) continue
+                save(other.copy(transcript = t.copy(speakers = t.speakers.map {
+                    if (it.personId == id) it.copy(identity = SpeakerIdentity.LABELED) else it
+                })))
+            }
         }
     }
 
     override suspend fun clearSpeakerLibrary(): Result<Unit> = runCatching {
-        withContext(Dispatchers.IO) { speakerLibrary?.clear() }
-        for (other in current()) {
-            val t = other.transcript ?: continue
-            if (t.speakers.none { it.personId != null }) continue
-            upsert(other.copy(transcript = t.copy(speakers = t.speakers.map {
-                if (it.personId != null) it.copy(personId = null, identity = SpeakerIdentity.UNKNOWN) else it
-            })))
+        mutex.withLock {
+            withContext(Dispatchers.IO) { speakerLibrary?.clear() }
+            for (other in _notes.value) {
+                val t = other.transcript ?: continue
+                if (t.speakers.none { it.personId != null }) continue
+                save(other.copy(transcript = t.copy(speakers = t.speakers.map {
+                    if (it.personId != null) it.copy(personId = null, identity = SpeakerIdentity.UNKNOWN) else it
+                })))
+            }
         }
     }
 
@@ -171,27 +177,31 @@ internal class NotesRepositoryImpl(
     override suspend fun identifySpeaker(uid: String, speakerId: Int, personId: String?, name: String): Result<Unit> = runCatching {
         val clean = name.trim()
         require(clean.isNotEmpty()) { "Enter a name" }
-        val note = requireNote(uid)
-        val transcript = note.transcript ?: error("No transcript yet")
-        val speaker = transcript.speakers.firstOrNull { it.id == speakerId } ?: error("Speaker not found")
-        // Keep an existing CONFIRMED remembered-voice identity only if the same person is retained; a rename to
-        // a new per-note label downgrades to LABELED so it does not claim a remembered voice it never stored.
-        val linked: String? = personId ?: speaker.personId
-        val wasRemembered = speaker.identity == SpeakerIdentity.CONFIRMED && linked == speaker.personId
-        val relabeled = speaker.copy(
-            label = clean,
-            personId = linked,
-            identity = if (wasRemembered) SpeakerIdentity.CONFIRMED else SpeakerIdentity.LABELED,
-        )
-        upsert(note.copy(transcript = transcript.copy(speakers = transcript.speakers.map {
-            if (it.id == speakerId) relabeled else it
-        })))
-        if (linked != null) for (other in current()) {
-            val t = other.transcript ?: continue
-            if (t.speakers.any { it.personId == linked && it.label != clean }) {
-                upsert(other.copy(transcript = t.copy(speakers = t.speakers.map {
-                    if (it.personId == linked) it.copy(label = clean) else it
-                })))
+        mutex.withLock {
+            // Re-read under the lock so a concurrent delete is never resurrected by a rename.
+            val note = _notes.value.firstOrNull { it.uid == uid } ?: error("note $uid not found")
+            val transcript = note.transcript ?: error("No transcript yet")
+            val speaker = transcript.speakers.firstOrNull { it.id == speakerId } ?: error("Speaker not found")
+            // Keep an existing CONFIRMED remembered-voice identity only if the same person is retained; a rename
+            // to a new per-note label downgrades to LABELED so it does not claim a voice it never stored.
+            val linked: String? = personId ?: speaker.personId
+            val wasRemembered = speaker.identity == SpeakerIdentity.CONFIRMED && linked == speaker.personId
+            val relabeled = speaker.copy(
+                label = clean,
+                personId = linked,
+                identity = if (wasRemembered) SpeakerIdentity.CONFIRMED else SpeakerIdentity.LABELED,
+            )
+            save(note.copy(transcript = transcript.copy(speakers = transcript.speakers.map {
+                if (it.id == speakerId) relabeled else it
+            })))
+            if (linked != null) for (other in _notes.value) {
+                if (other.uid == uid) continue
+                val t = other.transcript ?: continue
+                if (t.speakers.any { it.personId == linked && it.label != clean }) {
+                    save(other.copy(transcript = t.copy(speakers = t.speakers.map {
+                        if (it.personId == linked) it.copy(label = clean) else it
+                    })))
+                }
             }
         }
     }
@@ -203,35 +213,89 @@ internal class NotesRepositoryImpl(
      * only and no person/recognized-voice claim is made.
      */
     override suspend fun rememberSpeakerVoice(uid: String, speakerId: Int, personId: String?, name: String): Result<Unit> = runCatching {
-        val note = requireNote(uid)
-        val transcript = note.transcript ?: error("No transcript yet")
+        val captured = requireNote(uid)
+        val transcript = captured.transcript ?: error("No transcript yet")
         val speaker = transcript.speakers.firstOrNull { it.id == speakerId } ?: error("Speaker not found")
-        // Consent is the moment to obtain a real voiceprint. The persisted note no longer carries one (D8), so
-        // when the in-memory speaker has none, recompute it locally on-device from this note's finalized audio
-        // and this speaker's isolated turn. No cloud, no note re-serialization of the embedding.
+        // Snapshot the library revision BEFORE any suspension so a forget/clear that lands during recompute is
+        // detected and vetoes this consent rather than having its revocation silently undone by the enrollment.
+        val capturedRevision = speakerLibrary?.revision() ?: 0L
+        // Expensive extraction and audio hashing run OUTSIDE the repository lock, so a slow native model or a
+        // large WAV never serializes deletion or other mutations behind it. Only the atomic commit below takes it.
         val use = withContext(Dispatchers.IO) {
             if (app.notebuddy.core.speaker.SpeakerLibrary.valid(speaker.voiceEmbedding) && !speaker.embeddingModel.isNullOrBlank()) {
                 speaker
             } else {
-                recomputeVoice(note, transcript, speakerId) ?: speaker
+                recomputeVoice(captured, transcript, speakerId) ?: speaker
             }
         }
-        val contentHash = withContext(Dispatchers.IO) { noteContentHash(note) }
+        val contentHash = withContext(Dispatchers.IO) { noteContentHash(captured) }
+        commitSpeakerConsent(captured, speakerId, speaker, use, contentHash, personId, name, capturedRevision)
+    }
+
+    /** Raised when consent cannot commit because the note was deleted or changed while consent was in flight. */
+    class NoteGoneDuringConsentException(uid: String) :
+        IllegalStateException("note $uid was deleted or changed before this consent could be applied")
+
+    /**
+     * Atomic consent commit. Re-reads the note under the repository lock after every suspension, then in one
+     * critical section: (1) aborts if the note was deleted, replaced, or its target speaker changed while
+     * consent was in flight - a completed delete or forget always wins and is never resurrected; (2) enrolls
+     * the voiceprint (library mutation happens here, never for a note that no longer exists); (3) merges only
+     * the identity change into the *latest* note object, preserving any concurrent title/text/review edit;
+     * (4) persists and republishes the index. Holding the lock bounds nothing but this cheap work, and delete
+     * takes the same lock, so lookup-plus-write is atomic relative to deletion rather than a TOCTOU null check.
+     */
+    private suspend fun commitSpeakerConsent(
+        captured: Note,
+        speakerId: Int,
+        capturedSpeaker: Speaker,
+        use: Speaker,
+        contentHash: String?,
+        personId: String?,
+        name: String,
+        capturedRevision: Long,
+    ): Unit = mutex.withLock {
+        val latest = _notes.value.firstOrNull { it.uid == captured.uid }
+            ?: throw NoteGoneDuringConsentException(captured.uid) // deleted during recompute: never resurrect
+        // The recording itself must be unchanged since capture: a different finalized audio, or a note that no
+        // longer carries this speaker, invalidates the recomputed voiceprint/consent.
+        if (latest.audioPath != captured.audioPath || latest.status != captured.status) {
+            throw NoteGoneDuringConsentException(captured.uid)
+        }
+        val latestTranscript = latest.transcript ?: throw NoteGoneDuringConsentException(captured.uid)
+        if (latestTranscript.speakers.none { it.id == speakerId }) throw NoteGoneDuringConsentException(captured.uid)
+        // A forget/clear that landed while consent was in flight must win: never re-insert the evidence it revoked.
+        if ((speakerLibrary?.revision() ?: 0L) != capturedRevision) throw NoteGoneDuringConsentException(captured.uid)
         val result = requireNotNull(speakerLibrary) {
             "Voice library is not available on this build"
-        }.enroll(use, sourceKey(note), contentHash, use.embeddingModel, personId ?: speaker.personId, name)
+        }.enroll(use, sourceKey(latest), contentHash, use.embeddingModel, personId ?: capturedSpeaker.personId, name)
         val identified = result.speaker
-        upsert(note.copy(transcript = transcript.copy(speakers = transcript.speakers.map {
+        // Merge identity in place on the latest transcript so concurrent edits to text/title are preserved.
+        val merged = latest.copy(transcript = latestTranscript.copy(speakers = latestTranscript.speakers.map {
             if (it.id == speakerId) identified else it
-        })))
-        if (identified.personId != null) for (other in current()) {
-            val t = other.transcript ?: continue
-            if (t.speakers.any { it.personId == identified.personId && it.label != identified.label }) {
-                upsert(other.copy(transcript = t.copy(speakers = t.speakers.map {
+        }))
+        save(merged)
+        // Propagate the settled name to other notes of the same person, still under the lock.
+        if (identified.personId != null) {
+            val others = _notes.value.filter { it.uid != merged.uid && it.transcript != null }.mapNotNull { other ->
+                val t = other.transcript ?: return@mapNotNull null
+                if (t.speakers.none { it.personId == identified.personId && it.label != identified.label }) return@mapNotNull null
+                other to other.copy(transcript = t.copy(speakers = t.speakers.map {
                     if (it.personId == identified.personId) it.copy(label = identified.label) else it
-                })))
+                }))
             }
+            for ((_, updated) in others) save(updated)
         }
+    }
+
+    /** Persists and republishes a note without taking the lock; every caller must already hold [mutex]. */
+    private suspend fun save(note: Note) {
+        store.save(note)
+        val next = _notes.value.toMutableList()
+        val i = next.indexOfFirst { it.uid == note.uid }
+        if (i >= 0) next[i] = note else next += note
+        next.sortByDescending { it.createdAt }
+        _notes.value = next
     }
 
     /**
@@ -263,12 +327,16 @@ internal class NotesRepositoryImpl(
     override suspend fun delete(uid: String, alsoOnDevice: Boolean): Result<Unit> = runCatching {
         val n = requireNote(uid)
         if (alsoOnDevice) onDeleteOnDevice(n)
-        withContext(Dispatchers.IO) {
-            store.delete(n)
-            // Deleting a note removes its voice examples but keeps the person's name and other recordings.
-            speakerLibrary?.removeSource(sourceKey(n))
+        // Deleting must be atomic relative to an in-flight consent commit: taking the same lock means a consent
+        // that already passed the note-existence check cannot slip an enroll/persist in after the delete lands.
+        mutex.withLock {
+            withContext(Dispatchers.IO) {
+                store.delete(n)
+                // Deleting a note removes its voice examples but keeps the person's name and other recordings.
+                speakerLibrary?.removeSource(sourceKey(n))
+            }
+            _notes.value = _notes.value.filter { it.uid != uid }
         }
-        _notes.value = _notes.value.filter { it.uid != uid }
     }
 
     override suspend fun exportMarkdown(uid: String): Result<String> = runCatching {
@@ -277,14 +345,7 @@ internal class NotesRepositoryImpl(
 
     /** Replaces the note in the index and persists it. Used by the queue and sync. */
     suspend fun upsert(note: Note) {
-        mutex.withLock {
-            store.save(note)
-            val next = _notes.value.toMutableList()
-            val i = next.indexOfFirst { it.uid == note.uid }
-            if (i >= 0) next[i] = note else next += note
-            next.sortByDescending { it.createdAt }
-            _notes.value = next
-        }
+        mutex.withLock { save(note) }
     }
 
     suspend fun find(uid: String): Note? = _notes.value.firstOrNull { it.uid == uid }
