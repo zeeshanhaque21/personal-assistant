@@ -123,12 +123,12 @@ class CorrectionMemoryTest {
 
     @Test fun missingOrBlankKeysAreSkippedNotThrownAcrossEveryReadPath() = runBlocking {
         val dir = tmp.newFolder("memory")
-        // Valid rows bracketing damaged ones (missing original, blank replacement, wrong-typed id).
+        // Valid rows bracketing damaged ones (missing original, blank replacement, wrong-typed original).
         val rows = """
             {"id":"a","original":"aleph","replacement":"alpha","personId":"","evidence":[]},
             {"id":"b","replacement":"no-original","personId":"","evidence":[]},
             {"id":"c","original":"gamma","replacement":"   ","personId":"","evidence":[]},
-            {"id":7,"original":"delta","replacement":"DELTA","personId":"","evidence":[]},
+            {"id":"d","original":7,"replacement":"DELTA","personId":"","evidence":[]},
             {"id":"e","original":"epsilon","replacement":"EPSILON","personId":"","evidence":[]}
         """.trimIndent()
         writeSnapshot(dir, rows)
@@ -136,15 +136,15 @@ class CorrectionMemoryTest {
 
         // The whole read path must degrade, not throw.
         val entries = m.entries()
-        assertEquals("valid rows are preserved, damaged rows skipped", setOf("alpha", "DELTA", "EPSILON"), entries.map { it.replacement }.toSet())
-        assertTrue(m.hints("aleph alpha DELTA EPSILON", setOf()).contains("alpha"))
-        assertTrue(m.hints("alpha DELTA EPSILON", setOf()).contains("DELTA"))
+        assertEquals("valid rows are preserved, damaged rows skipped", setOf("alpha", "EPSILON"), entries.map { it.replacement }.toSet())
+        assertTrue(m.hints("aleph alpha EPSILON", setOf()).contains("alpha"))
+        assertTrue(m.hints("aleph alpha EPSILON", setOf()).contains("EPSILON"))
         // edit and forget still reach the valid rows.
-        val delta = entries.first { it.replacement == "DELTA" }
-        m.edit(delta.id, "DELTA2")
-        assertTrue(m.entries().any { it.replacement == "DELTA2" })
-        m.forget(delta.id)
-        assertFalse(m.entries().any { it.id == delta.id })
+        val epsilon = entries.first { it.replacement == "EPSILON" }
+        m.edit(epsilon.id, "EPSILON2")
+        assertTrue(m.entries().any { it.replacement == "EPSILON2" })
+        m.forget(epsilon.id)
+        assertFalse(m.entries().any { it.id == epsilon.id })
     }
 
     @Test fun learnsIndividualAcceptanceOnlyAfterApproval() = runBlocking {
@@ -277,6 +277,64 @@ class CorrectionMemoryTest {
         val entries = root.getJSONArray("entries")
         val replacements = (0 until entries.length()).mapNotNull { entries.optJSONObject(it)?.optString("replacement") }
         assertEquals("only real rows are written back", setOf("bb", "them"), replacements.toSet())
+    }
+
+    @Test fun coercedVersionTypesAreRejectedNotAccepted() = runBlocking {
+        // A Double, a stringified number and a boolean must not be coerced to version 1; each is corruption.
+        for ((i, v) in listOf("1.0", "1.9", "\"1\"", "true").withIndex()) {
+            val dir = tmp.newFolder("ver$i")
+            File(dir, "correction-memory.json").writeText("""{"version":$v,"entries":[{"id":"v","original":"aa","replacement":"bb","personId":"p1"}]}""")
+            val m = CorrectionMemory(dir)
+            assertTrue("version=$v must not be accepted as 1", m.entries().isEmpty())
+            assertTrue("version=$v must be quarantined",
+                dir.listFiles()!!.any { it.name.startsWith("correction-memory.corrupt-") })
+        }
+        // An exact integer 1 is still accepted normally.
+        val ok = tmp.newFolder("verOk")
+        File(ok, "correction-memory.json").writeText("""{"version":1,"entries":[{"id":"v","original":"aa","replacement":"bb","personId":"p1"}]}""")
+        assertEquals(listOf("bb"), CorrectionMemory(ok).entries().map { it.replacement })
+    }
+
+    @Test fun wrongTypedRowFieldsAreNeverLaunderedIntoRules() = runBlocking {
+        val dir = tmp.newFolder("typed")
+        File(dir, "correction-memory.json").writeText("""{"version":1,"entries":[{"id":true,"original":7,"replacement":"them","personId":"p1","evidence":[]},{"id":"ok","original":"aa","replacement":"bb","personId":"p1","evidence":[]}]}""")
+        val m = CorrectionMemory(dir)
+        assertEquals("only the real string row is usable", listOf("bb"), m.entries().map { it.replacement })
+        assertFalse("a coerced hint must not be emitted", m.hints("7 them aa bb", setOf("p1")).contains("them"))
+    }
+
+    @Test fun journalReplayRejectsWrongTypedFields() = runBlocking {
+        val dir = tmp.newFolder("jtyped")
+        File(dir, "correction-memory.json").writeText("""{"version":1,"entries":[{"id":"ok","original":"aa","replacement":"bb","personId":"p1","evidence":[]}]}""")
+        File(dir, "correction-memory.log").writeText("""{"op":"edit","id":"ok","replacement":7}""" + "\n" + """{"op":"forget","id":true}""" + "\n")
+        val entries = CorrectionMemory(dir).entries()
+        assertEquals("a numeric replacement in the journal is not applied", listOf("bb"), entries.map { it.replacement })
+    }
+
+    @Test fun presentButWrongTypedEntriesRootIsPreservedNotErased() = runBlocking {
+        for ((i, v) in listOf("\"oops\"", "{\"x\":1}", "5", "null").withIndex()) {
+            val dir = tmp.newFolder("entries$i")
+            val raw = """{"version":1,"entries":$v,"secret":"keep-me"}"""
+            File(dir, "correction-memory.json").writeText(raw)
+            val m = CorrectionMemory(dir)
+            assertTrue("wrong-typed entries must yield no rows", m.entries().isEmpty())
+            val quarantined = dir.listFiles()!!.filter { it.name.startsWith("correction-memory.corrupt-") }
+            assertTrue("wrong-typed entries root must be preserved",
+                quarantined.any { it.readText() == raw } || File(dir, "correction-memory.json").readText() == raw)
+            // A later mutation must not erase the preserved original.
+            m.learn(note(listOf(CorrectionDecision.MANUAL)), "phone:u2")
+            assertTrue("original survives a later mutation",
+                quarantined.any { it.readText() == raw } || File(dir, "correction-memory.json").readText() == raw)
+        }
+    }
+
+    @Test fun absentEntriesIsAPermittedValidEmptySnapshot() = runBlocking {
+        val dir = tmp.newFolder("absent")
+        File(dir, "correction-memory.json").writeText("""{"version":1}""")
+        val m = CorrectionMemory(dir)
+        assertTrue(m.entries().isEmpty())
+        // A valid integer version with no entries key is not corruption and must not be quarantined.
+        assertFalse(dir.listFiles()!!.any { it.name.startsWith("correction-memory.corrupt-") })
     }
 
     private fun fail(message: String): Nothing = throw AssertionError(message)
