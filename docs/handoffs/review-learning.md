@@ -58,7 +58,7 @@ ANDROID_HOME=/Users/zeeshanhaque/Library/Android/sdk \
 
 Always pass `--project-dir`; otherwise the build resolves to a different worktree.
 
-Result (after the V2 gauntlet fix): core 180 tests (2 skipped), app 12 tests, 0 failures, 0 errors;
+Result (after the V3 gauntlet fix): core 185 tests (2 skipped), app 12 tests, 0 failures, 0 errors;
 `app-live-debug.apk` builds. The `--rerun-tasks` pass was used to confirm real execution, not a cached result.
 
 New tests: `ReviewLearningFlowTest` (end-to-end review to approval to learn to next-note hints, bulk exclusion,
@@ -142,9 +142,10 @@ root and truncated bytes all threw.
 
 Fix (`CorrectionMemory.readSnapshot`), with an explicit corruption policy:
 
-- Parses tolerantly: `optInt("version", -1)`, `optJSONArray("entries")`, `optJSONObject(i)`. A `null`/non-object
-  element becomes an inert placeholder that the read paths already skip and `save` drops (it is never
-  re-persisted as a blank row).
+- Parses tolerantly: `optJSONArray("entries")`, `optJSONObject(i)`. (Version handling was superseded by the V3
+  fix below: `optInt` itself coerced non-integer versions, so the exact-integer check replaced it.) A
+  `null`/non-object element becomes an inert placeholder that the read paths already skip and `save` drops (it
+  is never re-persisted as a blank row).
 - File absent is a normal first run (empty state).
 - Unsupported/absent/future version, a non-object or `null` root, or unparseable JSON is **never interpreted
   as empty**: the exact bytes are moved aside to `correction-memory.corrupt-<ts>.json` before continuing
@@ -177,6 +178,68 @@ correction-memory.json = {"entries":[{"original":"cc",...,"replacement":"dd"}],"
 
 `ReviewLearningFlowTest`, `TranscriptReviewEditorTest`, `TranscriptEnricherTest`, `NoteCodecTest` and the
 `CorrectionMemoryTest` anchor/range/Unicode/bulk-exclusion/journal cases all pass alongside the new tests.
+
+## Gauntlet V3 fix: typed schema, no coercion, fail-closed quarantine
+
+The V3 critic (report `docs/gauntlet/REVIEW_LEARNING_CANDIDATE_REVIEW_V3.md`) confirmed the prior
+anchor/range, Unicode, review, bulk-eligibility and valid-row recovery PASS, and named four remaining defects
+in the loader/replay seam. All are reproduced in the persisted spike **before** the repair (pre-fix **8 FAIL**:
+D1 x6, D3 x2) and the identical falsifiers are green after (post-fix **56 PASS / 0 FAIL**).
+
+### Defect 1 (HIGH): `optInt` coerced a non-integer version to 1
+
+`optInt("version", -1)` returns `1` for `1.0`, `1.9` and `"1"`, so an invalid version was accepted, not
+quarantined, and a later save rewrote the file. Now `strictIntOrNull` requires an actual JSON `Int`/`Long`;
+`1.0`, `1.9`, `"1"`, `true`, `null`, missing and future `2` are all corruption. A real integer `1` is still
+accepted.
+
+### Defect 2 (HIGH): best-effort quarantine could lose the original
+
+`renameTo` failure returned and left `load` empty, so a later `save` overwrote the original. Now the
+quarantine target is unique and collision-safe (`correction-memory.corrupt-<ms>-<attempt>.json`), the move is
+verified by reading the bytes back (a rename alone is not trusted), and an unverifiable preservation marks the
+store **unwritable** so `learn`/`edit`/`forget`/`removeSource`/`save` fail closed and never overwrite the only
+recoverable copy. Bytes are lost only in this reproduced rename-failure path, and only when both preservation
+actions fail - never a blanket claim.
+
+### Defect 3 (MEDIUM): `optString` laundered wrong-typed fields into rules
+
+`optString` coerced `id=true`, `original=7` into a usable rule. Now `strictString` returns a value only when
+it is an actual JSON string, applied to `id`/`original`/`replacement`/`personId`/`source` across `entries`,
+`hints`, `removeSource`, `edit`, `forget` and journal replay. A wrong-typed row is skipped; `entries()` also
+requires a string `id`. No coerced hint is emitted.
+
+### Defect 4 (HIGH): present-but-wrong-typed `entries` was silently empty
+
+`{"version":1,"entries":"oops","secret":"keep-me"}` (also object/number/null) was treated as empty and
+erased on the next save. Now `entries` present but not an array is a corrupted root: the exact bytes are
+preserved first. `entries` absent with a valid version remains a permitted empty snapshot.
+
+### Exact before/after evidence (real bytes, V3 spike)
+
+```
+# D1: version 1.0 (Double) - coerced to 1 before, now quarantined with bytes intact
+correction-memory.corrupt-1790987347751-0.json = {"version":1.0,"entries":[{"id":"valid","original":"aa","replacement":"bb","personId":"p1","evidence":[]}]}
+
+# D4: entries present but wrong type - bytes preserved (secret:keep-me), later learn writes fresh
+correction-memory.corrupt-1790987347802-0.json = {"version":1,"entries":"oops","secret":"keep-me"}
+correction-memory.json = {"entries":[{"original":"cc",...,"replacement":"dd"}],"version":1}
+
+# D2: quarantine blocked (read-only dir) - FAIL CLOSED, original untouched
+correction-memory.json = {"version":"abc","entries":[{"id":"valid","original":"aa","replacement":"bb","personId":"p1","evidence":[]}]}
+```
+
+### Tests added
+
+- `CorrectionMemoryTest`: `coercedVersionTypesAreRejectedNotAccepted`,
+  `wrongTypedRowFieldsAreNeverLaunderedIntoRules`, `journalReplayRejectsWrongTypedFields`,
+  `presentButWrongTypedEntriesRootIsPreservedNotErased` (survives a later mutation),
+  `absentEntriesIsAPermittedValidEmptySnapshot`.
+
+### Verification
+
+core **185** tests (2 skipped), app **12**, 0 failures / 0 errors; `app-live-debug.apk` builds. Prior
+anchor/Unicode/review/bulk-eligibility/valid-row recovery and the legitimate empty state all remain green.
 
 ## Physical gates still pending (lead owns)
 
