@@ -17,7 +17,7 @@ Every spawn carries explicit context-mode, codebase-memory-mcp, rtk, caveman ult
 | --- | --- | --- | --- |
 | Review and learning | `feat/note-review-learning` | Snapshot-loader repair under focused critique | Required review, inline correction decisions, raw preservation, local correction memory and its UI |
 | Combined sharing | `feat/note-share-audio-transcript` | Hardening complete; focused independent retest running | Audio plus complete transcript/metadata, safe URI grants, unreviewed warning and explicit ZIP fallback |
-| Recording context | `feat/note-recording-context` | Delivery, freshness and clock-trust fix loop active | Firmware/phone recording-start time/location snapshots, transfer metadata and native reverse geocoding |
+| Recording context | `feat/note-recording-context` | Corrected delivery/clock candidate under fresh critique | Firmware/phone recording-start time/location snapshots, transfer metadata and native reverse geocoding |
 | Global speakers | `feat/note-speaker-library-ui` | Persisted-lifecycle repair under fresh critique | Local enrollment, provisional identity matching, unknown-speaker prompts, forget/deletion lifecycle |
 | Independent gates | `docs/notebuddy-gauntlet-gates` | Initial critique complete | Concrete pass/fail acceptance matrix and immutable-scaffold critique |
 | Sharing candidate critique | `docs/share-candidate-gauntlet` | Initial candidate rejected; findings routed | Independently inspect actual exports, grants, lifecycle and review warnings against track B |
@@ -29,6 +29,7 @@ Every spawn carries explicit context-mode, codebase-memory-mcp, rtk, caveman ult
 | Review/learning corrected-candidate critique | `docs/review-learning-gauntlet-v2` | Candidate rejected; snapshot-loader failure routed | Verify malformed-anchor isolation, persisted evidence and damaged-row tolerance |
 | Speaker persisted-lifecycle critique | `docs/speaker-candidate-gauntlet-v3` | Fresh focused critic launched | Verify restart enrollment, consenting-source provenance and actual local recompute wiring |
 | Learning snapshot-loader critique | `docs/review-learning-gauntlet-v3` | Fresh focused critic launched | Verify mixed-row recovery, corrupt-byte quarantine and failure-safe later persistence |
+| Recording-context corrected-candidate critique | `docs/context-candidate-gauntlet-v2` | Fresh focused critic launched | Verify bounded real transport, clock trust, reachable geocoding and capture latency |
 | Review/learning candidate critique | `docs/review-learning-candidate-gauntlet` | Candidate rejected; findings routed | Independently verify approval gates, persistence, learning eligibility, metadata refresh and concurrent-edit safety |
 
 ## Review and learning candidate
@@ -113,6 +114,10 @@ Fresh-location and reverse-geocoding helpers have no production callers, typical
 The original builder is fixing actual orchestration, bounded transport delivery, strict parsing and recording-start clock trust with representative roundtrip regressions.
 The critic also flagged snapshot-time drift and inconsistent transport bounds; these are included in the fix request.
 The critic did not verify a production firmware compile, so that gate requires fresh recorded evidence alongside the corrected candidate.
+Corrected candidate `ebdea97` wires fresh-fix and asynchronous geocoding paths, compacts context fields for BLE, rejects malformed numeric tokens and encodes device recording-start clock trust.
+The builder reports passing host and tracked roundtrip tests, a production firmware compile, 162 Android tests with zero failures and a successful live build.
+A fresh critic is independently checking payload size including transport envelopes, actual firmware trust/parse wiring and whether awaited location requests delay capture or transfer.
+An eight-second timeout or runCatching wrapper alone does not prove a location request is non-blocking.
 Context export and action-date grounding remain integration dependencies; hardware behavior, location accuracy and standby/capture regressions remain unverified.
 
 ## Integration policy
