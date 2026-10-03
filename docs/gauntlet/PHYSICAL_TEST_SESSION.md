@@ -46,3 +46,23 @@ Capture during an actual transfer has not been exercised in this session.
 The board reported USB power present and sleep suppressed, so this session cannot prove battery-only standby/deep sleep or its power consumption.
 No device-context uncertainty, GPS permission, voice enrollment consent or speaker-calibration gate is marked passed.
 Independent critics still reject the current context and enrichment repair candidates; those candidates were not deployed.
+
+## Subsequent receipt and waveform validation
+
+The older transfers completed: `0-51` finalized at 140562476 bytes and `0-52` at 61177900 bytes.
+The short sample `0-53` then arrived at 208172 bytes with persisted note metadata and recording context.
+All three IDs are in the phone's actual received ledger `files/received/ac_27_6e_d1_ee_c8.txt`.
+This supersedes the earlier observation that the short sample had not yet arrived.
+The sample is Queued, with no transcript yet.
+
+Independent full-file WAV decoding found mono 16 kHz, 16-bit PCM, 104064 frames and a duration of 6.504 seconds.
+Its data length exactly matches the declared frames and RIFF file size.
+Peak amplitude is 31323, RMS amplitude is 1942.05 and 104013 samples are nonzero.
+This proves a structurally valid non-silent recording, not that the complete synthetic phrase was intelligible or captured without clipping.
+Full-file SHA256 is `ec1a85e5ef5fc47f04f0cf66fbc4a63f7e6ad7dfae6d9dda1185889e49c8b78a`.
+The earlier "WAV integrity pending" state is therefore superseded for structural integrity and file decoding only.
+Actual source-device checksum equality, subjective playback, source phrase recognition and server-side ACK state remain unverified.
+
+Persisted context carries a recording start, an earlier sync time, offset -420 minutes, approximate coordinates and 100 m accuracy.
+The stored `timeSynchronized` field is false; this is not evidence of a trusted-clock acceptance pass.
+No raw coordinates or recorded speech are published in this report.

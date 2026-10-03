@@ -1,5 +1,14 @@
 # Correction memory privacy and durability repair
 
+## Lead integration validation
+
+Candidate committed and pushed as `01a9fff`.
+The legacy repository-flow assertion requiring a raw source excerpt in hints was changed to forbid it.
+Lead ran real Gradle `:core:testDebugUnitTest` with filters for `CorrectionMemoryPrivacyDurabilityTest` and `ReviewLearningFlowTest`.
+JUnit reports six memory tests and ten repository-flow tests, zero failures, errors or skips.
+A fresh-context critic then raised further findings (M1, M2, quarantine, ungated hints, torn tail); those are addressed in "Critic round 2 repair" below and are UNCOMMITTED in this tree.
+Physical learn/delete/restart validation on device is still pending on the lead.
+
 Worker: integration leased tree, owns `CorrectionMemory.kt`, `Journal.kt`, `CorrectionMemoryPrivacyDurabilityTest.kt`, this document.
 Bar: `docs/NOTE_CONTEXT_AND_SPEAKERS_FULL_PLAN.md` sections 4 and 9, `docs/gauntlet/ACCEPTANCE_GATES.md` gate A5 and A8, and `docs/gauntlet/GAP_REPAIRS_CRITIC.md` findings F1, F2, F6.
 Source under test: working tree at HEAD plus these repairs, freshly compiled. No Gradle run in this shared tree.
@@ -92,3 +101,69 @@ This worker does not own that file and has not edited it.
 - Confirm `ReviewLearningFlowTest` is updated as above, then re-run.
 - Device: approve a correction, learn, delete the note in the same session, then restart and confirm no excerpt resurfaces and vocabulary remains.
 - No hardware or network LLM calls were made in producing this evidence.
+
+## Critic round 2 repair (M1, M2, quarantine, ungated hints, torn tail)
+
+A fresh-context critic re-ran the contracts and raised findings beyond F1/F2/F6.
+Each was first reproduced with a falsifiable spike (`build/gauntlet-memory-only/CriticHarness.kt`, `M3Probe*.kt`) before any fix.
+
+### M1 (HIGH, durability + privacy): the journal evidence record was not self-contained
+
+`apply` for an `evidence` record returned early when the referenced row was absent from the snapshot.
+`save` writes the snapshot, then truncates the journal. A crash between the two leaves a journal line whose row is not in the snapshot.
+On replay that line was ignored, so the excerpt survived in the journal and `removeSource` could never reach it (there was no live row to strip).
+
+Fix: the `evidence` record now carries the row's wording and person scope (`original`, `replacement`, `personId`), and `apply` reconstructs the row when the snapshot does not hold it.
+`removeSource` then always has a row to strip.
+
+### M2 (HIGH, privacy): a late learn could re-add a deleted source
+
+`NotesRepositoryImpl.finishTranscriptReview` upserts the note and then calls `learn`; `delete` removes the source.
+A queued enrichment can finish after the delete and call `learn` for the same source, re-adding the raw excerpt to a note the user removed.
+
+Fix: `removeSource` records a durable tombstone for the source key in the journal (even when no live row references it), and `learn` rejects any source whose tombstone is live.
+The tombstone replays on load, so the rejection survives a restart.
+A note key is `<origin>:<uid>` and a deleted note's uid is not reused, so the tombstone does not block a legitimate future note.
+
+### Damaged-snapshot quarantine retained the excerpt
+
+`quarantineSnapshot` moved the damaged snapshot aside byte-for-byte, so a deleted source's excerpt survived in `correction-memory.corrupt-*`.
+
+Fix: the quarantined copy is written with every `context` excerpt stripped.
+Parseable JSON has its `evidence` arrays removed; unparseable bytes have their `"context":"..."` values textually blanked.
+The approved vocabulary, ids and person scope are kept, so the copy is still a recovery record.
+The sanitized copy is written and verified before the original is removed; the original is never deleted without a verified copy.
+(Backup and transfer exclusion already covers the `correction-memory.corrupt-*` name per `GAP_REPAIRS_CRITIC.md` F5.)
+
+### Ungated shared hints after the last source was removed
+
+`hints` treated a shared row with no evidence as contextual, so deleting the only source promoted the row to an arbitrary global substitute for every caller.
+
+Fix: a shared row is served only when it has a context that actually overlaps the query text.
+A person-scoped row is still served to its confirmed person.
+After the only source is removed the shared row goes quiet, so an unrelated query returns `[]`.
+The approved vocabulary entry is retained (`entries()` still lists it) and remains usable once new contextual evidence exists.
+
+### Torn journal tail merged into the next record
+
+A kill mid-write can leave the journal without a trailing newline; the next `append` merged the two records into one unparseable line and lost both.
+
+Fix: `Journal.append` writes a leading newline when the existing file does not end in one.
+
+### M3 (not reproduced; no change made)
+
+The critic predicted a pre-truncation snapshot could replay a stale `forget-source` over re-learned evidence.
+Three faithful reproductions (`M3Probe.kt`, `M3Probe3.kt`, `M3Probe4.kt`) with the damaging journal/snapshot residues all kept the re-learned evidence.
+The protocol is append-ordered and every destructive op is journaled, so the stale forget always precedes the new evidence in replay.
+No speculative "consumed offset" rewrite was added for a bug that could not be demonstrated.
+
+## Critic round 2 differential evidence
+
+Harness: `build/gauntlet-memory-only/CriticHarness.kt` (gitignored), run with `build/gauntlet-memory-only/run-critic.sh`.
+Compiled fresh over the real domain model and the working-tree source.
+
+- Repaired source: 14 of 14 critic checks pass; the original 34-check harness still passes 34 of 34.
+- HEAD source (`01a9fff`): 8 of 14 critic checks fail, reproducing M1, M2, the quarantine leak, the ungated hint and the torn tail.
+  M3 and mid-record truncation pass on HEAD too, confirming they were not live defects.
+
+JUnit: the six new regressions (`journalOnlyEvidenceReplaysToARowAndDeleteReachesIt`, `lateLearnForADeletedSourceCannotReAddEvidence`, `quarantinedSnapshotKeepsNoRawExcerpt`, `quarantinedUnparseableSnapshotBlanksContexts`, `sharedHintIsNotPromotedWhenItsOnlySourceIsDeleted`, `tornJournalTailDoesNotMergeWithTheNextRecord`) fail 6 of 6 against HEAD and pass against the repair, for 13 of 13 on the repaired source in the isolated classpath.

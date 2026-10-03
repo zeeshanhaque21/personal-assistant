@@ -32,6 +32,16 @@ These tests do not establish actual receiver playback or actual Android backup e
 
 ## Deployment safety and outstanding gates
 
+User-authorized physical test exercised real Standby to Always on to Standby acknowledgements.
+The firmware finalized synthetic-phrase test note `0-53` and reported one note, zero dropped frames and no recording errors in a 75-second always-on session.
+Its final WAV and transcript are not yet validated; sync is progressing on an older large pending note before this sample.
+Transfer progress was observed while the phone continued to show the existing long transcription.
+USB power suppressed sleep, so battery/deep-sleep acceptance is not established.
+[Physical test observations](https://github.com/zeeshanhaque21/personal-assistant/blob/7907494/docs/gauntlet/PHYSICAL_TEST_SESSION.md)
+
+Memory normal-path repair `01a9fff` passes six new privacy and ten repository-flow Gradle tests.
+Independent criticism still rejects crash-replay/delete-race boundaries; those tests are not proof of full memory acceptance.
+
 Verified Pixel backups are preserved locally; private screenshots, recordings and backups are gitignored and unpublished.
 Latest read-only Pixel state: 53 notes, 52 Ready, one Transcribing, no Failed.
 No restart or replacement is performed while the long recording remains active.

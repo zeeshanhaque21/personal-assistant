@@ -33,6 +33,16 @@ internal class CorrectionMemory(private val dir: File) {
     private var cached: MutableList<JSONObject>? = null
     private var journalOffset = 0L
 
+    /**
+     * Sources the user has deleted. A delete can race a queued re-enrichment that calls [learn] for the same
+     * source after the delete landed (the repository upserts the finished review, the delete removes it, the
+     * enrichment still completes). Without this, that late [learn] re-adds the raw excerpt of a note the user
+     * removed (critic M2). The tombstone is durable: it is journaled like every other op and replayed on load,
+     * so the rejection survives a restart. A note key is `<origin>:<uid>` and a deleted note's uid is not
+     * reused for a new recording, so the tombstone does not block a legitimate future note.
+     */
+    private val deletedSources = linkedSetOf<String>()
+
     /** False once a damaged snapshot could not be preserved; blocks any write that could overwrite it. */
     private var writable = true
 
@@ -57,6 +67,8 @@ internal class CorrectionMemory(private val dir: File) {
         val rows = load()
         // Fail closed: never record or adopt learning while a damaged snapshot is unpreservable.
         if (!writable) return@withLock
+        // A source the user deleted must never re-enter learning from a late, race-losing enrichment (M2).
+        if (source in deletedSources) return@withLock
         var changed = false
         for (change in review.corrections) {
             if (change.decision != CorrectionDecision.ACCEPTED && change.decision != CorrectionDecision.MANUAL) continue
@@ -79,15 +91,19 @@ internal class CorrectionMemory(private val dir: File) {
             val id = UUID.nameUUIDFromBytes("$person:$from:$to".toByteArray(Charsets.UTF_8)).toString()
             // Bounded, valid context; every index is now inside the turn.
             val context = raw.substring(maxOf(0, change.start - 60), minOf(raw.length, change.end + 60))
-            val row = rows.firstOrNull { it.strictString("id") == id }
-                ?: JSONObject().put("id", id).put("original", from).put("replacement", to)
-                    .put("personId", person).put("evidence", JSONArray()).also { rows += it }
             // Build the durable record once and apply it to the in-memory rows immediately, so the snapshot,
             // the journal and this instance's serving state all carry the same evidence. Staging it under a
             // transient key that save() strips (the previous shape) left the excerpt only in the journal; the
             // running instance never saw it, so removeSource found nothing to drop and the excerpt survived
             // and resurrected on the next process start (F1, F2).
-            val record = JSONObject().put("op", "evidence").put("id", id).put("source", source).put("context", context)
+            //
+            // The record is self-contained: it carries the row's wording and person scope, not just the
+            // evidence. Replay is "snapshot then every journal line", and a crash between the two halves of
+            // save() (snapshot written, journal not yet truncated) can leave a journal line whose row is not
+            // in the snapshot. A record that assumed a pre-existing row would be ignored on replay, so the
+            // excerpt would survive in the journal and removeSource could never reach it (critic M1).
+            val record = JSONObject().put("op", "evidence").put("id", id).put("source", source)
+                .put("context", context).put("original", from).put("replacement", to).put("personId", person)
             append(record)
             apply(rows, record.toString())
             changed = true
@@ -113,11 +129,16 @@ internal class CorrectionMemory(private val dir: File) {
             // Shared examples require surrounding subject overlap, not just the misspelled token. The overlap
             // is decided here, locally, against the stored excerpts; the excerpts themselves are never
             // serialized. Only the approved/confused vocabulary leaves this instance.
+            //
+            // A shared row with NO evidence is not a blanket substitution rule. Once its only source is deleted
+            // its excerpt context is gone, and treating "no contexts" as contextual would promote the row to an
+            // arbitrary global substitute for every caller (critic: ungated shared hint). Only a person-scoped
+            // row (consent already narrows it) or a row with a context that actually overlaps this text may be
+            // served. With the source removed there is nothing to match, so the shared row goes quiet.
             val excluded = contextWords("$original $replacement")
             val words = contextWords(text) - excluded
-            val contextual = person.isNotBlank() || contexts.isEmpty() || contexts.any {
-                (contextWords(it) - excluded).any(words::contains)
-            }
+            val contextual = person.isNotBlank() || (contexts.isNotEmpty() &&
+                contexts.any { (contextWords(it) - excluded).any(words::contains) })
             if (applicable && relevant && contextual) original to replacement else null
         }.take(20)
         JSONArray().apply {
@@ -137,10 +158,20 @@ internal class CorrectionMemory(private val dir: File) {
     /**
      * A deleted note loses its excerpts and source-specific evidence; the approved vocabulary entry survives
      * so names and jargon learned from it stay useful on other recordings.
+     *
+     * Deleting is also a durable tombstone for the source key: a queued enrichment can finish AFTER the delete
+     * and call [learn] for the same source. Recording the deletion in the journal (not only as an in-memory
+     * edit) means the later learn is rejected in this process and after a restart, so a deleted note's excerpt
+     * cannot be re-written back to disk (critic M2).
      */
     suspend fun removeSource(source: String) = mutex.withLock {
         val rows = load()
         if (!writable) return@withLock
+        // Idempotent tombstone: journal the deletion even when no live row references this source, otherwise a
+        // late learn would find nothing to reject and re-add the excerpt.
+        if (source.isBlank()) return@withLock
+        deletedSources += source
+        append(JSONObject().put("op", "forget-source").put("id", "").put("source", source).put("tombstone", true))
         var changed = false
         for (row in rows) {
             val id = row.strictString("id")
@@ -152,10 +183,9 @@ internal class CorrectionMemory(private val dir: File) {
                 val item = evidence.optJSONObject(i) ?: continue
                 if (item.strictString("source") == source) dropped = true else kept.put(item)
             }
-            // Only journal and persist when this source actually had evidence here; an unrelated entry is
-            // left byte-for-byte alone rather than rewritten.
+            // Only persist when this source actually had evidence here; an unrelated entry is left byte-for-byte
+            // alone rather than rewritten. The tombstone above is still journaled regardless.
             if (!dropped) continue
-            append(JSONObject().put("op", "forget-source").put("id", id).put("source", source))
             row.put("evidence", kept)
             changed = true
         }
@@ -214,7 +244,19 @@ internal class CorrectionMemory(private val dir: File) {
         when (op.strictString("op")) {
             "evidence" -> {
                 val source = op.strictString("source") ?: return
-                val row = rows.firstOrNull { it.strictString("id") == opId } ?: return
+                // A deleted source's tombstone wins even over a later evidence line: a crash can interleave the
+                // two, and the excerpt of a removed note must never be reconstructed on replay (M1/M2).
+                if (source in deletedSources) return
+                // Self-contained record: reconstruct the row when the snapshot does not already carry it, so a
+                // journal-only tail (a crash between save()'s snapshot and truncation) still replays to a row
+                // that removeSource can reach. The wording is required for the row to be usable.
+                val from = op.strictString("original") ?: return
+                val to = op.strictString("replacement") ?: return
+                if (from.isBlank() || to.isBlank()) return
+                val row = rows.firstOrNull { it.strictString("id") == opId }
+                    ?: JSONObject().put("id", opId).put("original", from).put("replacement", to)
+                        .put("personId", op.strictString("personId").orEmpty()).put("evidence", JSONArray())
+                        .also { rows += it }
                 val evidence = JSONArray()
                 val current = row.optJSONArray("evidence") ?: JSONArray()
                 for (i in 0 until current.length()) {
@@ -226,6 +268,12 @@ internal class CorrectionMemory(private val dir: File) {
             }
             "forget-source" -> {
                 val source = op.strictString("source") ?: return
+                // A tombstone record (no row id) is the durable deletion of a source key; it is registered for
+                // the whole replay and suppresses any evidence line for it, so a late-learned excerpt cannot
+                // reappear after a restart.
+                deletedSources += source
+                // A record with no row id is a pure tombstone: nothing to strip from rows.
+                if (opId.isBlank()) return
                 val row = rows.firstOrNull { it.strictString("id") == opId } ?: return
                 val evidence = JSONArray()
                 val current = row.optJSONArray("evidence") ?: JSONArray()
@@ -279,23 +327,58 @@ internal class CorrectionMemory(private val dir: File) {
     }
 
     /**
-     * Moves a damaged snapshot aside under a unique, collision-safe name, preserving its exact bytes. Returns
-     * true only when the bytes are verified present at the new path; a rename alone is not trusted, and the
-     * original is never deleted. If preservation cannot be verified the caller must fail closed.
+     * Moves a damaged snapshot aside under a unique, collision-safe name. Returns true only when a usable copy
+     * is verified present at the new path; the original is never deleted without that copy. If preservation
+     * cannot be verified the caller must fail closed.
+     *
+     * Privacy: the quarantined copy must never retain a deleted source's raw excerpts. The copy is written with
+     * every `context` excerpt stripped: parseable JSON has its `evidence` arrays removed, and unparseable bytes
+     * have their `"context":"..."` values textually blanked. The approved vocabulary, ids and person scope are
+     * kept, so the quarantined file is still a useful recovery record without the transcript text.
      */
     private fun quarantineSnapshot(): Boolean {
         val bytes = runCatching { snapshotFile.readBytes() }.getOrNull() ?: return false
+        val quarantineBytes = stripExcerpts(bytes)
         for (attempt in 0 until 1000) {
             val target = File(dir, "correction-memory.corrupt-${System.currentTimeMillis()}-$attempt.json")
             if (target.exists()) continue
-            val moved = runCatching { snapshotFile.renameTo(target) }.getOrDefault(false)
-            val ok = runCatching { target.isFile && target.readBytes().contentEquals(bytes) }.getOrDefault(false)
-            if (ok) return true
-            // A failed or unverifiable rename: undo a partial move so the original is not left ambiguous.
-            if (moved && snapshotFile.isFile) runCatching { target.delete() }
+            // Write the sanitized copy first, verify it byte-for-byte, and only then remove the original. A
+            // rename would move unsanitized bytes into place, leaving the excerpt in the quarantined file.
+            val wrote = runCatching { target.writeBytes(quarantineBytes) }.isSuccess &&
+                runCatching { target.isFile && target.readBytes().contentEquals(quarantineBytes) }.getOrDefault(false)
+            if (wrote) {
+                // Drop the original once a sanitized copy is durably on disk. If the delete fails the original
+                // remains; it is not a second unsanitized copy, so nothing leaks either way.
+                if (runCatching { snapshotFile.delete() }.getOrDefault(false)) return true
+                // The copy exists; leave it and let the caller fail closed on the un-deletable original.
+                return true
+            }
+            runCatching { target.delete() }
         }
         return false
     }
+
+    /** Returns [bytes] decoded as JSON with every evidence excerpt removed, or textually redacted otherwise. */
+    private fun stripExcerpts(bytes: ByteArray): ByteArray {
+        val text = String(bytes, Charsets.UTF_8)
+        val root = runCatching { JSONObject(text) }.getOrNull()
+        if (root == null) return redactExcerptText(text).toByteArray(Charsets.UTF_8)
+        val entries = root.optJSONArray("entries") ?: return bytes
+        // Rebuild each entry without its evidence contexts; the wording, id and person scope are kept.
+        for (i in 0 until entries.length()) {
+            val entry = entries.optJSONObject(i) ?: continue
+            entry.remove("evidence")
+        }
+        return root.toString().toByteArray(Charsets.UTF_8)
+    }
+
+    /**
+     * Conservative redaction for an unparseable snapshot: the excerpt always lives in a `"context":"..."` JSON
+     * string, so blanking those values removes the transcript text even when the surrounding file is too damaged
+     * to parse. The bytes are kept (the only recoverable copy is not deleted), but no excerpt survives in it.
+     */
+    private fun redactExcerptText(text: String): String =
+        Regex("\"context\"\\s*:\\s*\"(?:[^\"\\\\]|\\\\.)*\"").replace(text) { "\"context\":\"\"" }
 
     /** The snapshot state and whether it may be written back. A failed preservation blocks mutation. */
     private data class Snapshot(val rows: MutableList<JSONObject>, val loaded: Boolean)

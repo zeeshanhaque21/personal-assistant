@@ -137,8 +137,8 @@ class CorrectionMemoryTest {
         // The whole read path must degrade, not throw.
         val entries = m.entries()
         assertEquals("valid rows are preserved, damaged rows skipped", setOf("alpha", "EPSILON"), entries.map { it.replacement }.toSet())
-        assertTrue(m.hints("aleph alpha EPSILON", setOf()).contains("alpha"))
-        assertTrue(m.hints("aleph alpha EPSILON", setOf()).contains("EPSILON"))
+        assertEquals("shared vocabulary without retained context must not become an ungated prompt hint",
+            "[]", m.hints("aleph alpha EPSILON", setOf()))
         // edit and forget still reach the valid rows.
         val epsilon = entries.first { it.replacement == "EPSILON" }
         m.edit(epsilon.id, "EPSILON2")
@@ -253,18 +253,24 @@ class CorrectionMemoryTest {
         assertFalse(dir.listFiles()!!.any { it.name.startsWith("correction-memory.corrupt-") })
     }
 
-    @Test fun damagedRootBytesAreQuarantinedAndSurviveALaterMutation() = runBlocking {
+    @Test fun damagedRootVocabularyIsQuarantinedWithoutExcerptsAndSurvivesALaterMutation() = runBlocking {
         val dir = tmp.newFolder("memory")
-        val damaged = """{"version":"abc","entries":[{"id":"v","original":"aa","replacement":"bb","personId":"p1"}]}"""
+        val damaged = """{"version":"abc","entries":[{"id":"v","original":"aa","replacement":"bb","personId":"p1","evidence":[{"source":"phone:deleted","context":"private source excerpt"}]}]}"""
         File(dir, "correction-memory.json").writeText(damaged)
         val m = CorrectionMemory(dir)
         assertTrue(m.entries().isEmpty())
-        // The unparseable bytes are preserved aside, never silently overwritten by an empty state.
+        // Recoverable vocabulary is retained, but private source excerpts are never quarantined intact.
         val quarantined = dir.listFiles()!!.filter { it.name.startsWith("correction-memory.corrupt-") }
-        assertTrue("damaged bytes are quarantined, not deleted", quarantined.any { it.readText() == damaged })
-        // A later legitimate mutation must not erase the recoverable bytes.
+        assertEquals(1, quarantined.size)
+        val retained = quarantined.single().readText()
+        val row = org.json.JSONObject(retained).getJSONArray("entries").getJSONObject(0)
+        assertEquals("aa", row.getString("original"))
+        assertEquals("bb", row.getString("replacement"))
+        assertEquals("p1", row.getString("personId"))
+        assertFalse(retained.contains("private source excerpt"))
+        // A later legitimate mutation must not erase the recoverable vocabulary.
         m.learn(note(listOf(CorrectionDecision.MANUAL)), "phone:u2")
-        assertTrue("a later mutation keeps the quarantined bytes", quarantined.any { it.readText() == damaged })
+        assertEquals("a later mutation keeps the sanitized quarantine", retained, quarantined.single().readText())
         // And no recovery is fabricated from an unparseable root.
         assertEquals(listOf("them"), CorrectionMemory(dir).entries().map { it.replacement })
     }

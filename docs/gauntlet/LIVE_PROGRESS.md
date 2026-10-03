@@ -81,6 +81,28 @@ Fresh critics rejected the memory candidate's crash/delete races, the provider c
 Normal-path passes do not close these failed invariants.
 No failed candidate was flashed or installed.
 
+Subsequently all three pending recordings arrived, including short sample `0-53`.
+The actual phone receipt ledger includes `0-51`, `0-52` and `0-53`.
+Full-file decoding of `0-53` proves valid mono 16 kHz/16-bit PCM with matching RIFF/data/frame sizes, 6.504 seconds and non-silent samples.
+The sample remains Queued behind older processing, so phrase recognition and remote enrichment are not established.
+Detailed waveform/hash/context evidence is appended in `PHYSICAL_TEST_SESSION.md`.
+
+## Second privacy and date round
+
+The memory builder added self-contained replay records, durable deleted-source tombstones, sanitized quarantine copies, no-evidence shared-hint suppression and torn-tail append separation.
+It reports differential isolated proof; the lead's actual integrated Gradle run confirms all 13 new memory/privacy tests pass.
+Independent memory criticism is running again, including the disputed stale-forget crash residue.
+Legacy tests were migrated to require sanitized recoverable vocabulary rather than raw quarantine bytes or ungated shared hints.
+
+The integrated core run executed 345 tests, with one remaining failure and two skips after those expectation migrations.
+The remaining failure is an actual date contract gap: already-correct tomorrow timestamps remain offset-less rather than being grounded to the recording zone.
+The date builder is repairing that fail-first regression; the lead did not weaken the assertion.
+The app test task did not run after the core failure, so prior app XML is not fresh acceptance evidence.
+
+Provider, persistence and firmware builders have resumed against their independent critic defects in their existing isolated leases.
+The enrichment builder is repairing diagnostics privacy, ambiguous tool assembly and production request/cancellation proof.
+These candidates remain unaccepted and undeployed.
+
 ## New independent context findings
 
 The context critic found suspected address loss through stale queue upserts, successful-fix listener leaks, missing offline geocode backfill and incorrect approximate/freshness semantics.

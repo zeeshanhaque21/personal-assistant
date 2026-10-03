@@ -19,8 +19,15 @@ internal class Journal(private val file: File) {
     /** Appends [record] as one durable line. Safe to call while a snapshot is being written. */
     fun append(record: String) {
         file.parentFile?.mkdirs()
+        // A kill mid-write can leave the file without a trailing newline. Appending straight onto that tail
+        // would merge the two records into one unparseable line and lose BOTH. Detect a missing trailing byte
+        // and separate the new record with its own leading newline.
+        val needsSeparator = runCatching {
+            file.isFile && file.length() > 0 && file.readBytes().last() != '\n'.code.toByte()
+        }.getOrDefault(false)
         FileOutputStream(file, true).use { out ->
-            out.write((record + "\n").toByteArray(Charsets.UTF_8))
+            val payload = (if (needsSeparator) "\n" else "") + record + "\n"
+            out.write(payload.toByteArray(Charsets.UTF_8))
             out.flush()
             out.fd.sync()
         }

@@ -46,6 +46,7 @@ class CorrectionMemoryPrivacyDurabilityTest {
         raw: String = "We need tehm report.",
         original: String = "tehm",
         replacement: String = "them",
+        uid: String = "u1",
     ): Note {
         val corrected = raw.replace(original, replacement)
         val start = raw.indexOf(original)
@@ -53,7 +54,7 @@ class CorrectionMemoryPrivacyDurabilityTest {
             TranscriptCorrection("c$i", 0, start, start + original.length, original, replacement, d)
         }
         return Note(
-            uid = "u1", origin = NoteOrigin.Phone, createdAt = Instant.ofEpochMilli(1), durationMs = 1,
+            uid = uid, origin = NoteOrigin.Phone, createdAt = Instant.ofEpochMilli(1), durationMs = 1,
             title = null, tags = emptyList(), status = NoteStatus.READY, audioPath = null, error = null,
             transcript = Transcript(
                 text = corrected, rawText = raw, words = emptyList(),
@@ -155,5 +156,121 @@ class CorrectionMemoryPrivacyDurabilityTest {
         assertEquals("all multi-byte evidence survives repeated saves", 6, m.entries().size)
         assertTrue("a hint is still served", m.hints("Please send teh1 report", emptySet()).contains("the1"))
         assertEquals("a fresh instance replays to the same state", 6, CorrectionMemory(dir).entries().size)
+    }
+
+    /**
+     * M1: the journal `evidence` record is self-contained. A crash between the two halves of `save` (snapshot
+     * written, journal not yet truncated) leaves a journal-only tail. Replay must still reconstruct the row, so
+     * a later delete can strip the orphan excerpt from the journal too.
+     */
+    @Test fun journalOnlyEvidenceReplaysToARowAndDeleteReachesIt() = runBlocking {
+        val dir = memoryDir()
+        val m = CorrectionMemory(dir)
+        m.learn(note(listOf(CorrectionDecision.MANUAL), identity = SpeakerIdentity.UNKNOWN, personId = null,
+            raw = "We need teh report.", original = "teh", replacement = "the"), "phone:u1")
+        // Simulate the crash residue: no snapshot, the journal is the only evidence.
+        File(dir, "correction-memory.json").delete()
+        val replay = CorrectionMemory(dir)
+        assertTrue("journal-only replay reconstructs the learned row",
+            replay.entries().any { it.replacement == "the" })
+        replay.removeSource("phone:u1")
+        assertFalse("the orphan raw excerpt is gone from the journal after delete",
+            File(dir, "correction-memory.log").readText().contains("We need teh report."))
+    }
+
+    /**
+     * M2: a queued enrichment can finish after the note was deleted. That late `learn` for the same source must
+     * not re-add the excerpt, in this process or after a restart, while the approved vocabulary is retained.
+     */
+    @Test fun lateLearnForADeletedSourceCannotReAddEvidence() = runBlocking {
+        val dir = memoryDir()
+        val m = CorrectionMemory(dir)
+        m.learn(note(listOf(CorrectionDecision.MANUAL), identity = SpeakerIdentity.UNKNOWN, personId = null,
+            raw = "We need teh report.", original = "teh", replacement = "the"), "phone:u1")
+        m.removeSource("phone:u1")
+        m.learn(note(listOf(CorrectionDecision.MANUAL), identity = SpeakerIdentity.UNKNOWN, personId = null,
+            raw = "We need teh report.", original = "teh", replacement = "the"), "phone:u1")
+        assertFalse("no raw evidence is written for a deleted source",
+            File(dir, "correction-memory.log").readText().contains("We need teh report."))
+        val replayed = CorrectionMemory(dir)
+        assertFalse("the deleted excerpt stays absent after a restart",
+            replayed.hints("Please send teh report", emptySet()).contains("We need teh report."))
+        assertEquals("approved vocabulary survives the late learn", listOf("the"),
+            replayed.entries().map { it.replacement })
+    }
+
+    /**
+     * Privacy: a damaged snapshot is preserved aside for recovery, but the quarantined copy must not retain a
+     * deleted source's raw transcript excerpt. The approved vocabulary stays recoverable.
+     */
+    @Test fun quarantinedSnapshotKeepsNoRawExcerpt() = runBlocking {
+        val dir = memoryDir()
+        val m = CorrectionMemory(dir)
+        m.learn(note(listOf(CorrectionDecision.MANUAL), identity = SpeakerIdentity.UNKNOWN, personId = null,
+            raw = "We need teh report.", original = "teh", replacement = "the"), "phone:u1")
+        m.removeSource("phone:u1")
+        // A real damaged snapshot is valid JSON with a bad version; it still carries the excerpt context.
+        File(dir, "correction-memory.json").writeText(
+            """{"version":99,"entries":[{"id":"r","original":"teh","replacement":"the","personId":"","evidence":[{"source":"phone:u1","context":"We need teh report."}]}]}""")
+        CorrectionMemory(dir).entries()
+        val quarantined = dir.listFiles().orEmpty().filter { it.name.contains("corrupt") }
+        assertTrue("a quarantined copy exists", quarantined.isNotEmpty())
+        assertFalse("the quarantined copy has no raw excerpt",
+            quarantined.any { it.readText().contains("We need teh report.") })
+        val canonical = File(dir, "correction-memory.json")
+        assertTrue("the canonical snapshot no longer holds the excerpt",
+            !canonical.isFile || !canonical.readText().contains("We need teh report."))
+    }
+
+    /** An unparseable snapshot has its context values blanked before it is preserved aside. */
+    @Test fun quarantinedUnparseableSnapshotBlanksContexts() = runBlocking {
+        val dir = memoryDir()
+        File(dir, "correction-memory.json").writeText("""{ not json "context":"We need teh report." """)
+        CorrectionMemory(dir).entries()
+        val quarantined = dir.listFiles().orEmpty().filter { it.name.contains("corrupt") }
+        assertTrue("a quarantined copy exists", quarantined.isNotEmpty())
+        assertFalse("no raw excerpt survives in the quarantined copy",
+            quarantined.any { it.readText().contains("We need teh report.") })
+    }
+
+    /**
+     * Shared hints must not become ungated. Once the only source is deleted the shared row has no context to
+     * match, so an unrelated query returns no hint rather than an arbitrary global substitute. A person-scoped
+     * row is still served to its confirmed person.
+     */
+    @Test fun sharedHintIsNotPromotedWhenItsOnlySourceIsDeleted() = runBlocking {
+        val dir = memoryDir()
+        val m = CorrectionMemory(dir)
+        m.learn(note(listOf(CorrectionDecision.MANUAL), identity = SpeakerIdentity.UNKNOWN, personId = null,
+            raw = "We need teh report.", original = "teh", replacement = "the"), "phone:u1")
+        m.removeSource("phone:u1")
+        assertEquals("no ungated shared hint after the source is removed",
+            "[]", m.hints("The quarterly budget is ready", emptySet()))
+        assertEquals("still no ungated hint after a restart",
+            "[]", CorrectionMemory(dir).hints("The quarterly budget is ready", emptySet()))
+    }
+
+    /** A torn journal tail must not merge into the next appended record. */
+    @Test fun tornJournalTailDoesNotMergeWithTheNextRecord() {
+        val dir = tmp.newFolder("torn")
+        val log = File(dir, "journal.log")
+        log.writeText("""{"op":"evidence","id":"a"}""") // no trailing newline: a kill mid-write
+        val j = Journal(log)
+        j.append("""{"op":"forget","id":"a"}""")
+        assertEquals("the torn tail and the new record stay separate", 2, j.read().size)
+        assertEquals("the first record is readable on its own", """{"op":"evidence","id":"a"}""", j.read().first())
+    }
+
+    /** A cut landing inside a multi-byte record must not surface a torn leading fragment. */
+    @Test fun midRecordByteTruncationLeavesNoTornFragment() {
+        val dir = tmp.newFolder("midcut")
+        val log = File(dir, "journal.log")
+        val j = Journal(log)
+        j.append("""{"n":"日本語のメモ"}""")
+        j.append("""{"n":"naïve"}""")
+        j.truncateLeading(6) // inside the first record's multi-byte sequence
+        val remaining = j.read()
+        assertTrue("no torn leading fragment remains", remaining.all { it.startsWith("{") })
+        assertTrue("the surviving record is intact", remaining.any { it.contains("naïve") })
     }
 }
