@@ -73,8 +73,9 @@ internal class CorrectionMemory(private val dir: File) {
             if (raw.substring(change.start, change.end) != change.original) continue
             val speaker = transcript.speakers.firstOrNull {
                 it.id == segment.speakerId && it.identity == SpeakerIdentity.CONFIRMED
-            } ?: continue // Only a confirmed person scopes a pattern; an unnamed turn learns nothing.
-            val person = speaker.personId.orEmpty()
+            }
+            // Unconfirmed labels never scope a person's private patterns.
+            val person = speaker?.personId.orEmpty()
             val id = UUID.nameUUIDFromBytes("$person:$from:$to".toByteArray(Charsets.UTF_8)).toString()
             // Bounded, valid context; every index is now inside the turn.
             val context = raw.substring(maxOf(0, change.start - 60), minOf(raw.length, change.end + 60))
@@ -99,14 +100,30 @@ internal class CorrectionMemory(private val dir: File) {
             val person = row.strictString("personId").orEmpty()
             val applicable = person.isBlank() || person in confirmedPeople
             val relevant = lower.contains(original.lowercase()) || lower.contains(replacement.lowercase())
-            if (applicable && relevant) original to replacement else null
+            val evidence = row.optJSONArray("evidence")
+            val contexts = (0 until (evidence?.length() ?: 0)).mapNotNull {
+                evidence?.optJSONObject(it)?.strictString("context")
+            }
+            // Shared examples require surrounding subject overlap, not just the misspelled token.
+            val excluded = contextWords("$original $replacement")
+            val words = contextWords(text) - excluded
+            val contextual = person.isNotBlank() || contexts.isEmpty() || contexts.any {
+                (contextWords(it) - excluded).any(words::contains)
+            }
+            if (applicable && relevant && contextual) Triple(original, replacement, contexts.take(3)) else null
         }.take(20)
         JSONArray().apply {
-            candidates.forEach { (original, replacement) ->
-                put(JSONObject().put("heard", original).put("approved", replacement))
+            candidates.forEach { (original, replacement, contexts) ->
+                put(JSONObject().put("heard", original).put("approved", replacement)
+                    .put("contexts", JSONArray(contexts)))
             }
         }.toString()
     }
+
+    private fun contextWords(text: String): Set<String> = Regex("[\\p{L}\\p{N}]+")
+        .findAll(text.lowercase()).map { it.value }
+        .filter { it.length > 2 && it !in setOf("the", "and", "for", "that", "this", "with", "from", "please", "have", "was", "are", "you", "our", "their", "them") }
+        .toSet()
 
     /**
      * A deleted note loses its excerpts and source-specific evidence; the approved vocabulary entry survives

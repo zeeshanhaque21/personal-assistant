@@ -63,6 +63,11 @@ internal fun identityNote(speaker: Speaker): String? = when (speaker.identity) {
     SpeakerIdentity.UNKNOWN -> null
 }
 
+internal fun voiceEnrollmentFeedback(rememberVoice: Boolean, saved: Speaker?): String? =
+    if (rememberVoice && saved?.identity != SpeakerIdentity.CONFIRMED)
+        "Name saved for this note only. Voice not remembered. Check the speaker voice model and use a longer, clear single-speaker sample, then try again."
+    else null
+
 /**
  * Identity sheet: plays a short isolated excerpt of the speaker, assigns them to an existing person, names
  * them with explicit "remember this voice across recordings", leaves them unknown, or corrects a proposed
@@ -111,7 +116,17 @@ internal fun IdentifySpeakerSheet(note: Note, speaker: Speaker, sheets: SheetCon
                 services.notes.identifySpeaker(note.uid, speaker.id, person?.id, target)
             }
             call.fold(
-                onSuccess = { sheets.hide() },
+                onSuccess = {
+                    val saved = services.notes.notes.value.firstOrNull { it.uid == note.uid }
+                        ?.transcript?.speakers?.firstOrNull { it.id == speaker.id }
+                    val feedback = voiceEnrollmentFeedback(rememberVoice, saved)
+                    if (feedback != null) {
+                        busy = false
+                        messenger.show(feedback)
+                    } else {
+                        sheets.hide()
+                    }
+                },
                 onFailure = { busy = false; messenger.show(it.message ?: "Could not save this name") },
             )
         }

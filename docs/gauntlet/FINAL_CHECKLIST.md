@@ -1,5 +1,31 @@
 # PR #15 final checklist verification
 
+## Gap repairs and validation update
+
+The user subsequently authorized filling the gaps, including validation deployment.
+Shared learning now accepts unnamed and label-only turns after explicit Finish review.
+Confirmed-person patterns remain person-scoped.
+Shared examples require surrounding subject-token overlap when evidence exists, and are offered as contextual hints rather than automatic substitutions.
+This overlap filter is a conservative lexical heuristic, not a measured correction-accuracy result.
+Real repository-flow tests reproduce the old failure and now pass individual approval, cold reload, next-note contextual hints, unrelated-context exclusion, source deletion, manual label-only edits and bulk-accept exclusion.
+Voice enrollment now keeps the sheet open and explains name-only outcomes with model/sample/retry advice.
+The shipped feedback helper has tests for all non-confirmed states, plain naming and successful enrollment.
+Final validation reports 316 core and 29 app tests, zero failures/errors and two optional core skips.
+Both APK builds, live lint and a lead production firmware compile pass.
+
+The Pixel had 44 saved notes: 38 READY, one TRANSCRIBING and five QUEUED.
+The app process was absent before installation, so these saved states were not evidence of active work.
+Before the in-place update, a readable 310874112-byte backup was verified with all 44 note metadata files.
+The backup is local, gitignored and mode 600 at `build/deployment-validation/pixel-preupdate-data.tar`.
+Its SHA256 is `8b6818d5f6fe5f890c5300b3d7149ee20e496bd3b81a233351927dba788f0be2`.
+The validation APK was installed successfully with `adb install -r`.
+Post-install readback verified all 128 note/received files against the backup: zero missing and zero changed hashes.
+The app launcher was invoked successfully; this is not proof of complete UI acceptance.
+The ESP32 is connected at `/dev/cu.usbmodem1101`, but no flash occurred because active recording safety has not been established.
+PR #15 remains unmerged pending real receiver sharing, speaker/context and recording/standby acceptance.
+
+The sections below record the earlier verification before these repairs and the newly authorized validation install.
+
 ## Decision
 
 NOT ALL TASKS ACCOMPLISHED.

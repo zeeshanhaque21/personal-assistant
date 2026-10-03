@@ -34,6 +34,47 @@ import org.junit.rules.TemporaryFolder
  */
 class ReviewLearningFlowTest {
 
+    @Test fun unnamedAcceptedCorrectionLearnsSharedContextAcrossRestart() = runBlocking {
+        notesDir = tmp.newFolder("shared-notes")
+        val memoryDir = tmp.newFolder("shared-memory")
+        val original = reviewedNote().let { n -> n.copy(transcript = n.transcript!!.copy(
+            speakers = listOf(Speaker(0, "Speaker 1", identity = SpeakerIdentity.UNKNOWN)),
+        )) }
+        NoteStore(notesDir).save(original)
+        val repository = repo(CorrectionMemory(memoryDir))
+        repository.load()
+        assertTrue(repository.reviewCorrection("u1", "c1", true).isSuccess)
+        assertTrue(CorrectionMemory(memoryDir).entries().isEmpty())
+        assertTrue(repository.finishTranscriptReview("u1").isSuccess)
+        val reloaded = CorrectionMemory(memoryDir)
+        assertEquals(listOf("the"), reloaded.entries().map { it.replacement })
+        assertNull(reloaded.entries().single().personId)
+        assertTrue(reloaded.hints("Please send teh report", emptySet()).contains("the"))
+        assertTrue(reloaded.hints("Please send teh report", emptySet()).contains("We need teh report."))
+        assertEquals("[]", reloaded.hints("Put teh wrench in the toolbox", emptySet()))
+        assertTrue(repository.delete("u1", alsoOnDevice = false).isSuccess)
+        assertEquals(listOf("the"), CorrectionMemory(memoryDir).entries().map { it.replacement })
+        assertFalse(File(memoryDir, "correction-memory.json").readText().contains("We need teh report."))
+    }
+
+    @Test fun labelOnlyManualEditLearnsButUnnamedBulkAcceptanceDoesNot() = runBlocking {
+        notesDir = tmp.newFolder("label-notes")
+        val memory = CorrectionMemory(tmp.newFolder("label-memory"))
+        val base = reviewedNote().let { n -> n.copy(transcript = n.transcript!!.copy(
+            speakers = listOf(Speaker(0, "Sam", "not-confirmed", SpeakerIdentity.LABELED)),
+        )) }
+        NoteStore(notesDir).save(base)
+        val repository = repo(memory)
+        repository.load()
+        assertTrue(repository.acceptAllCorrections("u1").isSuccess)
+        assertTrue(repository.finishTranscriptReview("u1").isSuccess)
+        assertTrue(memory.entries().isEmpty())
+        assertTrue(repository.editTranscriptTurn("u1", 0, "We need their report.").isSuccess)
+        assertTrue(repository.finishTranscriptReview("u1").isSuccess)
+        assertTrue(memory.entries().isNotEmpty())
+        assertTrue(memory.entries().all { it.personId == null })
+    }
+
     @get:Rule val tmp = TemporaryFolder()
 
     private lateinit var notesDir: File

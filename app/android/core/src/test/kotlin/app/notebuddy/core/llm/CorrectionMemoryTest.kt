@@ -22,7 +22,7 @@ import org.junit.rules.TemporaryFolder
 
 /**
  * The correction memory is the one place a wrong entry changes later notes, so its gates are tested directly:
- * only approved, individually-accepted or manual, confirmed-speaker changes are learned; bulk acceptance is
+ * only approved, individually-accepted or manual changes are learned; confirmed speakers scope private hints; bulk acceptance is
  * excluded; a deleted note keeps its vocabulary but loses its excerpts; an edit clears conflicting evidence.
  */
 class CorrectionMemoryTest {
@@ -170,10 +170,11 @@ class CorrectionMemoryTest {
         assertEquals(listOf("them"), m.entries().map { it.replacement })
     }
 
-    @Test fun unconfirmedSpeakerIsNotLearned() = runBlocking {
+    @Test fun unconfirmedSpeakerLearnsSharedNotPersonScopedVocabulary() = runBlocking {
         val m = memory()
         m.learn(note(listOf(CorrectionDecision.MANUAL), identity = SpeakerIdentity.UNKNOWN, personId = null), "phone:u1")
-        assertTrue("only confirmed people may scope a learned pattern", m.entries().isEmpty())
+        assertEquals(1, m.entries().size)
+        assertEquals(null, m.entries().single().personId)
     }
 
     @Test fun hintsAreScopedToConfirmedPeople() = runBlocking {
