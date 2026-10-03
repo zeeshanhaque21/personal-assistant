@@ -45,6 +45,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Forward10
@@ -356,7 +357,7 @@ private fun NoteContent(note: Note, progress: ProcessingProgress?) {
                 }
             },
             actions = {
-                if (transcript != null) GlassIconButton(Icons.Rounded.IosShare, "Share as Markdown", onClick = { shareMarkdown(note, services, context, scope, messenger) })
+                if (app.notebuddy.core.store.NoteShareExport.hasStableAudio(note)) GlassIconButton(Icons.Rounded.IosShare, "Share note", onClick = { sheets.show { ShareNoteSheet(note, sheets) } })
                 GlassIconButton(Icons.Rounded.MoreHoriz, "More actions", onClick = { sheets.show { MoreSheet(note, sheets) } })
             },
         )
@@ -781,11 +782,19 @@ private fun MoreSheet(note: Note, sheets: SheetController) {
     val scope = rememberCoroutineScope()
     val c = NoteBuddyTheme.colors
     SheetTitle(note.displayTitle())
+    // Reachable whenever there is stable audio, so explicit audio-only is offered while a transcript is pending.
+    if (app.notebuddy.core.store.NoteShareExport.hasStableAudio(note)) {
+        val complete = app.notebuddy.core.store.NoteShareExport.hasCompleteTranscript(note)
+        app.notebuddy.ui.components.ActionRow(Icons.Rounded.IosShare, "Share note", onClick = {
+            sheets.show { ShareNoteSheet(note, sheets) }
+        }, subtitle = if (complete) "Playable audio and the complete transcript" else "Audio, or the transcript once it is ready", showChevron = false)
+    }
+    // Markdown-only export stays separate and requires a transcript.
     if (note.transcript != null) {
-        app.notebuddy.ui.components.ActionRow(Icons.Rounded.IosShare, "Share as Markdown", onClick = {
+        app.notebuddy.ui.components.ActionRow(Icons.Rounded.Description, "Share as Markdown", onClick = {
             sheets.hide()
             shareMarkdown(note, services, context, scope, messenger)
-        }, subtitle = "Transcript with speakers and tags", showChevron = false)
+        }, subtitle = "Text only: speakers, tags and front matter", showChevron = false)
     }
     app.notebuddy.ui.components.ActionRow(Icons.Rounded.Refresh, "Reprocess", onClick = {
         sheets.hide()

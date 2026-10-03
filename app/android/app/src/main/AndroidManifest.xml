@@ -20,5 +20,21 @@
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
     </activity>
+
+    <!--
+      Read-only provider for combined audio + transcript shares. Not exported (no
+      android:exported / no intent-filter), so only URIs we hand out with an explicit
+      temporary grant are reachable. Paths are scoped to cache/share-exports (see
+      res/xml/file_paths.xml); the private note store is never a root.
+    -->
+    <provider
+      android:name="androidx.core.content.FileProvider"
+      android:authorities="${applicationId}.share.fileprovider"
+      android:exported="false"
+      android:grantUriPermissions="true">
+      <meta-data
+        android:name="android.support.FILE_PROVIDER_PATHS"
+        android:resource="@xml/file_paths" />
+    </provider>
   </application>
 </manifest>
