@@ -18,6 +18,59 @@ import kotlin.coroutines.resume
 data class GeocodedAddress(val address: String, val provider: String)
 
 /**
+ * The address components a geocode produced, before any precision policy is applied. Kept free of Android types so
+ * the approximate / precise split is JVM-testable and the native [Address] is only mapped at the edge.
+ */
+internal data class AddressParts(
+    val addressLine: String? = null,
+    val thoroughfare: String? = null,
+    val subThoroughfare: String? = null,
+    val subLocality: String? = null,
+    val locality: String? = null,
+    val subAdminArea: String? = null,
+    val adminArea: String? = null,
+    val countryName: String? = null,
+)
+
+/**
+ * The narrow lookup seam so the real [NativeReverseGeocoder] can be driven by a fake in tests. Returns null when
+ * no address is available; implementations never throw.
+ */
+internal interface GeocoderBackend {
+    suspend fun lookup(lat: Double, lon: Double): AddressParts?
+}
+
+/**
+ * The precision policy: an APPROXIMATE label must never claim a precise street or building. It uses only
+ * locality-level components, and returns null rather than fall back to a street line when none is available. A
+ * precise label keeps the full address line.
+ */
+internal object GeoAddressPolicy {
+    fun format(parts: AddressParts, approximate: Boolean): String? {
+        val line = if (approximate) {
+            // Locality level only: never the street number, street name or full address line.
+            listOfNotNull(
+                parts.locality?.takeIf { it.isNotBlank() },
+                parts.subAdminArea?.takeIf { it.isNotBlank() && it != parts.locality },
+                parts.adminArea?.takeIf { it.isNotBlank() },
+                parts.countryName?.takeIf { it.isNotBlank() },
+            ).distinct().joinToString(", ")
+        } else {
+            listOfNotNull(
+                parts.addressLine?.takeIf { it.isNotBlank() },
+                parts.locality?.takeIf { it.isNotBlank() },
+                parts.adminArea?.takeIf { it.isNotBlank() },
+            ).distinct().joinToString(", ").ifBlank {
+                listOfNotNull(
+                    parts.thoroughfare, parts.subLocality, parts.locality, parts.adminArea, parts.countryName,
+                ).filter { !it.isNullOrBlank() }.distinct().joinToString(", ")
+            }
+        }
+        return line.ifBlank { null }
+    }
+}
+
+/**
  * Reverse geocoding abstraction so the provider can be substituted in tests and the native path can be exercised
  * without a device. Implementations must never throw: return null when no address is available.
  */
@@ -29,20 +82,24 @@ interface ReverseGeocoder {
  * Native Android [Geocoder] reverse geocoding: asynchronous, cached, with a bounded retry and a hard timeout.
  *
  * No Google API key or external provider is used. A rate-limited or offline device yields null rather than an
- * error, because the caller must never block audio receipt or transcription on a network lookup. Addresses are
- * always an approximation, so the caller labels them approximate.
+ * error, because the caller must never block audio receipt or transcription on a network lookup. An approximate
+ * request returns only a locality-level label; it never presents a street or building as verified.
  */
-internal class NativeReverseGeocoder(private val context: Context) : ReverseGeocoder {
+internal class NativeReverseGeocoder internal constructor(
+    private val backend: GeocoderBackend,
+) : ReverseGeocoder {
 
-    private data class Key(val lat: Double, val lon: Double)
+    constructor(context: Context) : this(AndroidGeocoderBackend(context))
+
+    private data class Key(val lat: Double, val lon: Double, val approximate: Boolean)
 
     /** Bounded cache: the fix does not change often, and geocoding costs a network round trip. */
     private val cache = ConcurrentHashMap<Key, GeocodedAddress>()
 
     override suspend fun reverse(lat: Double, lon: Double, approximate: Boolean): GeocodedAddress? {
-        val key = Key(round(lat), round(lon))
+        val key = Key(round(lat), round(lon), approximate)
         cache[key]?.let { return it }
-        val result = runCatching { lookup(key.lat, key.lon) }.getOrNull()
+        val result = runCatching { lookup(key.lat, key.lon, approximate) }.getOrNull()
         if (result != null) {
             if (cache.size >= MAX_CACHE) cache.clear()
             cache[key] = result
@@ -50,14 +107,14 @@ internal class NativeReverseGeocoder(private val context: Context) : ReverseGeoc
         return result
     }
 
-    private suspend fun lookup(lat: Double, lon: Double): GeocodedAddress? {
-        if (!Geocoder.isPresent()) return null
+    private suspend fun lookup(lat: Double, lon: Double, approximate: Boolean): GeocodedAddress? {
         // Two attempts at most: a transient fail on a slow network should not mean a lost address forever.
         var last: Throwable? = null
         repeat(MAX_ATTEMPTS) { attempt ->
             try {
-                val address = attemptLookup(lat, lon) ?: return null
-                return GeocodedAddress(address, PROVIDER)
+                val parts = backend.lookup(lat, lon) ?: return null
+                val formatted = GeoAddressPolicy.format(parts, approximate) ?: return null
+                return GeocodedAddress(formatted, PROVIDER)
             } catch (t: TimeoutCancellationException) {
                 last = t
             } catch (t: Throwable) {
@@ -69,9 +126,27 @@ internal class NativeReverseGeocoder(private val context: Context) : ReverseGeoc
         return null
     }
 
+    /** ~11 m grid, so nearby updates reuse the same cache entry and do not hammer the geocoder. */
+    private fun round(v: Double): Double = Math.round(v * 10_000.0) / 10_000.0
+
+    companion object {
+        private const val TAG = "NoteBuddyGeocoder"
+        private const val PROVIDER = "android-geocoder"
+        private const val MAX_ATTEMPTS = 2
+        private const val MAX_CACHE = 64
+    }
+}
+
+/**
+ * The native [Geocoder] backend: asynchronous on API 33+, blocking on a background dispatcher below, bounded by a
+ * hard timeout. It maps the Android [Address] to [AddressParts] and applies no precision policy itself.
+ */
+internal class AndroidGeocoderBackend(private val context: Context) : GeocoderBackend {
+
     @Suppress("DEPRECATION")
-    private suspend fun attemptLookup(lat: Double, lon: Double): String? =
-        withTimeout(GEOCODE_TIMEOUT_MS) {
+    override suspend fun lookup(lat: Double, lon: Double): AddressParts? {
+        if (!Geocoder.isPresent()) return null
+        return withTimeout(GEOCODE_TIMEOUT_MS) {
             val results = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 suspendCancellableCoroutine { cont ->
                     geocoder().getFromLocation(
@@ -90,32 +165,24 @@ internal class NativeReverseGeocoder(private val context: Context) : ReverseGeoc
             } else {
                 withContext(Dispatchers.IO) { geocoder().getFromLocation(lat, lon, 1).orEmpty() }
             }
-            results.firstOrNull()?.let(::format)
+            results.firstOrNull()?.let(::toParts)
         }
+    }
 
     private fun geocoder(): Geocoder = Geocoder(context, Locale.getDefault())
 
-    /** A compact, human-readable "street, locality, region" line; never empty when any component is known. */
-    private fun format(a: Address): String {
-        val line = listOfNotNull(
-            a.getAddressLine(0)?.takeIf { it.isNotBlank() },
-            a.locality?.takeIf { it.isNotBlank() },
-            a.adminArea?.takeIf { it.isNotBlank() },
-        ).distinct().joinToString(", ")
-        if (line.isNotBlank()) return line
-        return listOfNotNull(
-            a.thoroughfare, a.subLocality, a.locality, a.adminArea, a.countryName,
-        ).filter { !it.isNullOrBlank() }.distinct().joinToString(", ")
-    }
-
-    /** ~11 m grid, so nearby updates reuse the same cache entry and do not hammer the geocoder. */
-    private fun round(v: Double): Double = Math.round(v * 10_000.0) / 10_000.0
+    private fun toParts(a: Address): AddressParts = AddressParts(
+        addressLine = a.getAddressLine(0),
+        thoroughfare = a.thoroughfare,
+        subThoroughfare = a.subThoroughfare,
+        subLocality = a.subLocality,
+        locality = a.locality,
+        subAdminArea = a.subAdminArea,
+        adminArea = a.adminArea,
+        countryName = a.countryName,
+    )
 
     companion object {
-        private const val TAG = "NoteBuddyGeocoder"
-        private const val PROVIDER = "android-geocoder"
         private const val GEOCODE_TIMEOUT_MS = 5_000L
-        private const val MAX_ATTEMPTS = 2
-        private const val MAX_CACHE = 64
     }
 }

@@ -7,17 +7,152 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
 import android.os.Build
-import android.os.SystemClock
+import android.os.Looper
 import android.util.Log
 import androidx.core.content.ContextCompat
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 import java.util.TimeZone
 import kotlin.coroutines.resume
+
+/**
+ * One raw fix as the platform reports it, before any policy is applied. Kept free of Android types so the policy
+ * and the provider can be exercised on the JVM. [timeMs] is the platform's own timestamp (`0` or less means the
+ * carrier gave no time) and [accuracyMeters] is only meaningful when [hasAccuracy] is true.
+ */
+internal data class RawFix(
+    val lat: Double,
+    val lon: Double,
+    val timeMs: Long,
+    val accuracyMeters: Float,
+    val hasAccuracy: Boolean,
+)
+
+/** A registered update stream. [stop] must be idempotent and is called on every exit path by the provider. */
+internal fun interface LocationUpdates {
+    fun stop()
+}
+
+/**
+ * The narrow platform seam the provider uses to read permission, choose a provider, read a last-known fix and
+ * register one foreground update stream. The Android implementation is [AndroidLocationPlatform]; a fake drives
+ * the real provider in tests, so the listener lifecycle is proven without a device.
+ */
+internal interface LocationPlatform {
+    fun isGranted(permission: String): Boolean
+    fun enabledProvider(): String?
+    fun lastKnown(provider: String): RawFix?
+    fun startUpdates(provider: String, onFix: (RawFix) -> Unit): LocationUpdates
+}
+
+/**
+ * The pure location policy: turning a [RawFix] into a cacheable fix, deciding whether a fix is approximate, and
+ * choosing the latest fix by timestamp. No Android dependency, so the decision rules are unit-tested directly and
+ * the provider delegates to them.
+ */
+internal object RecordingContextPolicy {
+
+    /**
+     * A fix is precise only when the app holds FINE location AND the carrier reported an accuracy. A coarse-only
+     * grant is approximate even when an accuracy is present, because a coarse fix cannot support a precise claim.
+     * An unknown time stays unknown ([CachedFix.fixUtcMs] null) rather than being replaced with "now", and an
+     * absent accuracy stays absent rather than becoming zero.
+     */
+    fun toCachedFix(raw: RawFix, hasFine: Boolean, hasCoarse: Boolean): RecordingContextProvider.CachedFix? {
+        if (!raw.lat.isFinite() || !raw.lon.isFinite()) return null
+        if (raw.lat !in -90.0..90.0 || raw.lon !in -180.0..180.0) return null
+        if (!hasFine && !hasCoarse) return null
+        val fixMs = raw.timeMs.takeIf { it > 0 }
+        val accuracy = raw.accuracyMeters.takeIf { raw.hasAccuracy && it > 0f && it.isFinite() }
+        return RecordingContextProvider.CachedFix(
+            lat = raw.lat,
+            lon = raw.lon,
+            fixUtcMs = fixMs,
+            accuracyMeters = accuracy,
+            approximate = !hasFine || accuracy == null,
+        )
+    }
+
+    /**
+     * The later of two fixes by timestamp. A fix with a known time always beats one with an unknown time, because
+     * "latest" is only meaningful when it can be compared. [fresh] wins when both are unknown: it is the one the
+     * platform just handed back.
+     */
+    fun pickLatest(cached: RecordingContextProvider.CachedFix?, fresh: RecordingContextProvider.CachedFix?): RecordingContextProvider.CachedFix? {
+        if (cached == null) return fresh
+        if (fresh == null) return cached
+        val c = cached.fixUtcMs
+        val f = fresh.fixUtcMs
+        return when {
+            c == null && f == null -> fresh
+            c == null -> fresh
+            f == null -> cached
+            f >= c -> fresh
+            else -> cached
+        }
+    }
+}
+
+/**
+ * The Android [LocationPlatform]: reads foreground permission, picks the best enabled provider and registers one
+ * request. It never requests a background ("always") permission and never mutates cache metadata from a callback.
+ */
+internal class AndroidLocationPlatform(private val context: Context) : LocationPlatform {
+
+    private fun lm(): LocationManager? = context.getSystemService(LocationManager::class.java)
+
+    override fun isGranted(permission: String): Boolean =
+        ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+
+    @SuppressLint("MissingPermission")
+    override fun enabledProvider(): String? {
+        val lm = lm() ?: return null
+        // FUSED_PROVIDER only exists from API 31; asking for it below that throws.
+        val candidates = buildList {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(LocationManager.FUSED_PROVIDER)
+            add(LocationManager.NETWORK_PROVIDER)
+            add(LocationManager.GPS_PROVIDER)
+        }
+        return candidates.firstOrNull { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
+    }
+
+    @SuppressLint("MissingPermission")
+    override fun lastKnown(provider: String): RawFix? =
+        runCatching { lm()?.getLastKnownLocation(provider) }.getOrNull()?.let(::toRaw)
+
+    @SuppressLint("MissingPermission")
+    override fun startUpdates(provider: String, onFix: (RawFix) -> Unit): LocationUpdates {
+        val lm = lm() ?: return LocationUpdates {}
+        val listener = object : android.location.LocationListener {
+            override fun onLocationChanged(location: Location) {
+                onFix(toRaw(location))
+            }
+
+            @Deprecated("Required override; unused.")
+            override fun onStatusChanged(p: String?, s: Int, e: android.os.Bundle?) {}
+            override fun onProviderEnabled(p: String) {}
+            override fun onProviderDisabled(p: String) {}
+        }
+        var live = true
+        lm.requestLocationUpdates(provider, 0L, 0f, listener, Looper.getMainLooper())
+        return LocationUpdates {
+            if (live) {
+                live = false
+                runCatching { lm.removeUpdates(listener) }
+            }
+        }
+    }
+
+    private fun toRaw(loc: Location): RawFix = RawFix(
+        lat = loc.latitude,
+        lon = loc.longitude,
+        timeMs = loc.time,
+        accuracyMeters = loc.accuracy,
+        hasAccuracy = loc.hasAccuracy(),
+    )
+}
 
 /**
  * Collects the phone-supplied recording context (clock + latest permitted location fix) to send to the device.
@@ -41,10 +176,13 @@ internal interface RecordingContextSource {
     suspend fun withNearbyAddress(ctx: JSONObject): JSONObject
 }
 
-internal class RecordingContextProvider(
-    private val context: Context,
+internal class RecordingContextProvider internal constructor(
+    private val platform: LocationPlatform,
     private val geocoder: ReverseGeocoder,
 ) : RecordingContextSource {
+
+    constructor(context: Context, geocoder: ReverseGeocoder) : this(AndroidLocationPlatform(context), geocoder)
+
     /** In-memory only, so no background location ever persists. */
     @Volatile
     private var cached: CachedFix? = null
@@ -52,7 +190,8 @@ internal class RecordingContextProvider(
     internal data class CachedFix(
         val lat: Double,
         val lon: Double,
-        val fixUtcMs: Long,
+        /** Null when the platform gave no usable fix time; never fabricated. */
+        val fixUtcMs: Long?,
         val accuracyMeters: Float?,
         val approximate: Boolean,
     )
@@ -76,7 +215,8 @@ internal class RecordingContextProvider(
         if (fix != null) {
             out.put("latitude", fix.lat)
             out.put("longitude", fix.lon)
-            out.put("locationFixUtcMs", fix.fixUtcMs)
+            // An unknown fix time is omitted rather than replaced with the sync time.
+            fix.fixUtcMs?.let { out.put("locationFixUtcMs", it) }
             out.put("approximate", fix.approximate)
             fix.accuracyMeters?.let { out.put("accuracyMeters", it.toDouble()) }
         }
@@ -91,85 +231,50 @@ internal class RecordingContextProvider(
      * Latest permitted fix: a fresh one from lastKnown/providers, else the in-memory cache. Reads only; never
      * starts an always-on location loop. Returns null when no permission or no provider can answer.
      */
-    @SuppressLint("MissingPermission")
-    private suspend fun latestFix(): CachedFix? {
-        if (!hasLocationPermission()) return cached
-        val lm = context.getSystemService(LocationManager::class.java) ?: return cached
-        val fresh = runCatching { readBestLastKnown(lm) }.getOrNull()
+    private fun latestFix(): CachedFix? {
+        // A revoked permission excludes any previously cached coordinates.
+        if (!hasLocationPermission()) return null
+        val provider = platform.enabledProvider() ?: return cached
+        val raw = platform.lastKnown(provider)
+        val fresh = raw?.let { toCache(it) }
         if (fresh == null) return cached
-        if (cached == null || fresh.fixUtcMs > cached!!.fixUtcMs) cached = fresh
-        return fresh
+        val latest = RecordingContextPolicy.pickLatest(cached, fresh)
+        cached = latest
+        return latest
     }
 
-    @SuppressLint("MissingPermission")
-    private fun readBestLastKnown(lm: LocationManager): CachedFix? {
-        val providers = buildList {
-            if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) add(LocationManager.GPS_PROVIDER)
-            if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) add(LocationManager.NETWORK_PROVIDER)
-            if (lm.isProviderEnabled(LocationManager.FUSED_PROVIDER)) add(LocationManager.FUSED_PROVIDER)
-        }
-        val best = providers.mapNotNull { p ->
-            runCatching { lm.getLastKnownLocation(p) }.getOrNull()
-        }.maxByOrNull { it.time }
-        return best?.let(::toFix)
-    }
-
-    private fun toFix(loc: Location): CachedFix? {
-        if (!loc.latitude.isFinite() || !loc.longitude.isFinite()) return null
-        if (loc.latitude !in -90.0..90.0 || loc.longitude !in -180.0..180.0) return null
-        // A fix with no timestamp is unusable as "when this was taken".
-        val fixMs = if (loc.time > 0) loc.time else System.currentTimeMillis()
-        return CachedFix(
-            lat = loc.latitude,
-            lon = loc.longitude,
-            fixUtcMs = fixMs,
-            accuracyMeters = loc.accuracy.takeIf { it > 0f && it.isFinite() },
-            approximate = !loc.hasAccuracy(),
-        )
-    }
+    private fun toCache(raw: RawFix): CachedFix? = RecordingContextPolicy.toCachedFix(
+        raw = raw,
+        hasFine = granted(Manifest.permission.ACCESS_FINE_LOCATION),
+        hasCoarse = granted(Manifest.permission.ACCESS_COARSE_LOCATION),
+    )
 
     /**
      * Requests one fresh fix, foreground-only, bounded by [timeoutMs]. Returns true when a fix was obtained and
      * cached; false on denial/unavailable/timeout. The caller falls back to the cached or time-only context and
-     * never registers a background request.
+     * never registers a background request. The update stream is stopped exactly once, on success, timeout and
+     * cancellation alike.
      */
-    @SuppressLint("MissingPermission")
     override suspend fun requestFreshFix(timeoutMs: Long): Boolean {
         if (!hasLocationPermission()) return false
-        val lm = context.getSystemService(LocationManager::class.java) ?: return false
-        val provider = when {
-            lm.isProviderEnabled(LocationManager.FUSED_PROVIDER) -> LocationManager.FUSED_PROVIDER
-            lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
-            lm.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
-            else -> return false
-        }
+        val provider = platform.enabledProvider() ?: return false
         return try {
-            withContext(Dispatchers.Main.immediate) {
-                withTimeout(timeoutMs) {
-                    suspendCancellableCoroutine { cont ->
-                        val listener = object : android.location.LocationListener {
-                            override fun onLocationChanged(location: Location) {
-                                val fix = toFix(location)
-                                if (cont.isActive && fix != null) {
-                                    cached = fix
-                                    cont.resume(true)
-                                }
+            withTimeout(timeoutMs) {
+                var updates: LocationUpdates? = null
+                try {
+                    suspendCancellableCoroutine<Boolean> { cont ->
+                        updates = platform.startUpdates(provider) { raw ->
+                            val fix = toCache(raw)
+                            if (fix != null && cont.isActive) {
+                                cached = RecordingContextPolicy.pickLatest(cached, fix)
+                                cont.resume(true)
                             }
-                            @Deprecated("Required override; unused.")
-                            override fun onStatusChanged(p: String?, s: Int, e: android.os.Bundle?) {}
-                            override fun onProviderEnabled(p: String) {}
-                            override fun onProviderDisabled(p: String) {}
-                        }
-                        runCatching {
-                            lm.requestLocationUpdates(provider, 0L, 0f, listener, android.os.Looper.getMainLooper())
-                        }.onFailure {
-                            Log.w(TAG, "location request refused", it)
-                            // Answer from the cache rather than hanging until the timeout.
-                            if (cont.isActive) cont.resume(cached != null)
-                        }.onSuccess {
-                            cont.invokeOnCancellation { runCatching { lm.removeUpdates(listener) } }
                         }
                     }
+                } finally {
+                    // Runs on success, timeout and cancellation: the listener is always removed exactly once
+                    // because LocationUpdates.stop is idempotent.
+                    updates?.stop()
                 }
             }
         } catch (t: TimeoutCancellationException) {
@@ -187,8 +292,7 @@ internal class RecordingContextProvider(
      */
     override suspend fun withNearbyAddress(ctx: JSONObject): JSONObject = reverseGeocodeInto(geocoder, ctx)
 
-    private fun granted(p: String): Boolean =
-        ContextCompat.checkSelfPermission(context, p) == PackageManager.PERMISSION_GRANTED
+    private fun granted(p: String): Boolean = platform.isGranted(p)
 
     companion object {
         private const val TAG = "NoteBuddyCtx"
