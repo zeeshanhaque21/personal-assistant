@@ -1,5 +1,14 @@
 # Correction memory privacy and durability repair
 
+## Independent software acceptance
+
+Round-nine independent review passes the named memory privacy and recovery scope with all six unchanged harnesses green.
+The lead verified the critic's three source hashes match the tested candidate committed in `2ba5f1d`.
+Full lead Gradle validation already passed 386 core tests with two skips and 33 app tests, zero failures/errors and fresh XML.
+Physical review/delete/restart remains open.
+Post-rename readback mismatch is outside executed fault coverage; no universal original-retention claim is made.
+See `MEMORY_PRIVACY_CRITIC_ROUND_9.md` for evidence and limits.
+
 ## Lead selective quarantine-copy failure repair
 
 Round-eight independent review reproduced failed quarantine-copy creation while live atomic replacement remained healthy.

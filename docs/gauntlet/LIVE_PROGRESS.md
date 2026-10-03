@@ -1,5 +1,13 @@
 # Note Buddy gauntlet live progress
 
+## Memory independently accepted software scope
+
+Round-nine independent review passes every named memory falsifier with unchanged compiled-source harnesses: 156, 52, 42, 36, 27 and 59 assertions.
+Lead source-hash verification matches the candidate committed in `2ba5f1d`.
+Integrated Gradle already passed 386 core tests with two skips and 33 app tests, zero failures/errors and fresh XML.
+Memory, date and persistence now have independent software-scope approvals; combined integration and physical acceptance remain open.
+Memory review/delete/restart on a device is unverified, and post-rename readback mismatch is not executed fault coverage.
+
 ## Selective recovery-copy failure repaired
 
 Lead execution reproduced four N4b failures after quarantine-copy creation failed while live replacement stayed healthy.
