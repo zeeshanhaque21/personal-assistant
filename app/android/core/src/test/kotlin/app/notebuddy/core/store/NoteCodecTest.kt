@@ -6,6 +6,7 @@ import app.notebuddy.domain.ActionType
 import app.notebuddy.domain.Note
 import app.notebuddy.domain.NoteOrigin
 import app.notebuddy.domain.NoteStatus
+import app.notebuddy.domain.RecordingContext
 import app.notebuddy.domain.SuggestedAction
 import java.io.File
 import java.time.Instant
@@ -194,5 +195,73 @@ class NoteCodecTest {
         assertTrue(decoded.tagsManuallyAdded.isEmpty())
         assertFalse(decoded.reviewDirty)
         assertEquals(null, decoded.transcript?.review)
+    }
+
+    @Test
+    fun aLegacyNoteHasNoRecordingContext() {
+        val legacy = JSONObject(
+            """
+            {"uid":"1790441374-15","deviceMac":"ac:27:6e:d1:ee:c8","createdAt":1700000000000,
+             "durationMs":5000,"title":null,"tags":[],"status":"READY","audioPath":null,
+             "transcript":null,"error":null}
+            """.trimIndent(),
+        )
+        assertNull(NoteCodec.decode(legacy, missing).recordingContext)
+    }
+
+    @Test
+    fun aFullRecordingContextRoundTrips() {
+        val ctx = RecordingContext(
+            startedAtUtcMs = 1_790_400_000_000,
+            contextSyncedAtUtcMs = 1_790_400_100_000,
+            timezoneId = "America/Los_Angeles",
+            timezoneOffsetMinutes = -420,
+            latitude = 34.052235,
+            longitude = -118.243683,
+            locationFixUtcMs = 1_790_399_700_000,
+            accuracyMeters = 12.5f,
+            approximate = true,
+            timeSynchronized = true,
+            nearbyAddress = "1st St, Los Angeles, CA",
+            geocodingProvider = "android-geocoder",
+            geocodedAtUtcMs = 1_790_400_101_000,
+        )
+        val decoded = NoteCodec.decode(NoteCodec.json(note(NoteOrigin.Phone).copy(recordingContext = ctx)), missing)
+        assertEquals(ctx, decoded.recordingContext)
+    }
+
+    @Test
+    fun timeOnlyAndStaleAndZeroLocationSurviveAsDistinct() {
+        // Time-only context: no location, so hasLocation is false and nothing is invented as (0,0).
+        val timeOnly = RecordingContext(startedAtUtcMs = 1_790_400_000_000, timezoneId = "UTC")
+        val decodedTime = NoteCodec.decode(
+            NoteCodec.json(note(NoteOrigin.Phone).copy(recordingContext = timeOnly)), missing,
+        ).recordingContext!!
+        assertEquals(false, decodedTime.hasLocation)
+        assertNull(decodedTime.latitude)
+        assertNull(decodedTime.longitude)
+
+        // A real (0,0) fix is zero, not absence.
+        val zero = RecordingContext(latitude = 0.0, longitude = 0.0, locationFixUtcMs = 1_790_399_700_000)
+        val decodedZero = NoteCodec.decode(
+            NoteCodec.json(note(NoteOrigin.Phone).copy(recordingContext = zero)), missing,
+        ).recordingContext!!
+        assertTrue(decodedZero.hasLocation)
+        assertEquals(0.0, decodedZero.latitude!!, 0.0)
+
+        // Stale is a function of an old fix time, not of the value.
+        assertTrue(zero.isStale(1_790_399_700_000 + RecordingContext.STALE_FIX_MS))
+        assertEquals(false, zero.isStale(1_790_399_700_000 + 60_000))
+    }
+
+    @Test
+    fun approximateAndAccuracyArePreservedButNeverInvented() {
+        val approxOnly = RecordingContext(latitude = 1.0, longitude = 2.0, approximate = true)
+        val decoded = NoteCodec.decode(
+            NoteCodec.json(note(NoteOrigin.Phone).copy(recordingContext = approxOnly)), missing,
+        ).recordingContext!!
+        assertTrue(decoded.approximate)
+        assertNull(decoded.accuracyMeters)
+        assertNull(decoded.nearbyAddress)
     }
 }

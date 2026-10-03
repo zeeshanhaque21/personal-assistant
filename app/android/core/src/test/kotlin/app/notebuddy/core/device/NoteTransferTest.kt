@@ -92,8 +92,7 @@ class NoteTransferTest {
         } finally { server.stop(0) }
     }
 
-    @Test fun resumeProducesTheOriginalWavAndRejectsWrongRanges() {
-        val root = folder.newFolder()
+    @Test fun resumeProducesTheOriginalWavAndRejectsWrongRanges() {        val root = folder.newFolder()
         val target = File(root, "audio.wav")
         val partial = File(root, "audio.wav.part")
         val audio = wav()
@@ -119,6 +118,76 @@ class NoteTransferTest {
             http.download(host, "1-1", audio.size.toLong(), target)
             assertArrayEquals(audio, target.readBytes())
             assertFalse(partial.exists())
+        } finally { server.stop(0) }
+    }
+
+    /** A note's frozen context travels with the note list and lands on the received Note, not just the audio. */
+    @Test fun aNotesDeviceContextLandsOnTheReceivedNote() = runBlocking {
+        val root = folder.newFolder()
+        val audio = wav()
+        val contextJson = """{"startedAtUtcMs":1790400000000,"timezoneId":"America/Los_Angeles",
+            "latitude":34.052235,"longitude":-118.243683,"locationFixUtcMs":1790399700000,
+            "approximate":true,"timeSynchronized":true}""".trimIndent()
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/api/v1/notes") { exchange ->
+            val path = exchange.requestURI.path
+            when {
+                path.endsWith("/audio") -> {
+                    exchange.sendResponseHeaders(200, audio.size.toLong())
+                    exchange.responseBody.use { it.write(audio) }
+                }
+                path.endsWith("/ack") -> {
+                    exchange.sendResponseHeaders(204, -1)
+                    exchange.responseBody.close()
+                }
+                else -> {
+                    val body = """[{"uid":"1-1","num":1,"created":1790400000,"duration_ms":1000,"bytes":${audio.size},
+                        "transferred":true,"context":$contextJson}]""".toByteArray()
+                    exchange.sendResponseHeaders(200, body.size.toLong())
+                    exchange.responseBody.use { it.write(body) }
+                }
+            }
+            exchange.close()
+        }
+        server.start()
+        try {
+            val host = "127.0.0.1:${server.address.port}"
+            var received: app.notebuddy.domain.Note? = null
+            receiveCompletedNotes(
+                DeviceHttp("test-token"), host, "aa", File(root, "notes"), ReceivedLedger(File(root, "r"), File(root, "notes")),
+                onNoteTransferred = { note, _ -> received = note },
+                deleteAfterTransfer = { false },
+            )
+            val ctx = requireNotNull(received).recordingContext
+            requireNotNull(ctx)
+            assertEquals(34.052235, ctx.latitude!!, 1e-9)
+            assertTrue(ctx.approximate)
+            assertEquals("America/Los_Angeles", ctx.timezoneId)
+        } finally { server.stop(0) }
+    }
+
+    /** The Wi-Fi context POST sends the bounded body; an oversize object is refused locally, never sent. */
+    @Test fun sendContextBoundsTheBodyAndPostsIt() {
+        val seen = java.util.concurrent.atomic.AtomicReference<String>()
+        var status = 0
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/api/v1/context") { exchange ->
+            status = exchange.requestMethod.let { if (it == "POST") 200 else 405 }
+            seen.set(exchange.requestBody.readBytes().toString(Charsets.UTF_8))
+            exchange.sendResponseHeaders(status, """{"ok":true}""".length.toLong())
+            exchange.responseBody.use { it.write("""{"ok":true}""".toByteArray()) }
+            exchange.close()
+        }
+        server.start()
+        try {
+            val host = "127.0.0.1:${server.address.port}"
+            val http = DeviceHttp("test-token")
+            assertTrue(http.sendContext(host, org.json.JSONObject("""{"startedAtUtcMs":1}""")))
+            assertTrue(seen.get().contains("startedAtUtcMs"))
+            val huge = org.json.JSONObject().apply {
+                put("timezoneId", "x".repeat(600))
+            }
+            assertFalse(http.sendContext(host, huge))
         } finally { server.stop(0) }
     }
 

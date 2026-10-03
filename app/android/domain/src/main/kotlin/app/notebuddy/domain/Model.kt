@@ -32,7 +32,65 @@ data class Note(
     val tagsManuallyAdded: List<String> = emptyList(),
     /** A transcript change landed while enrichment was running; refresh once it settles. */
     val reviewDirty: Boolean = false,
+    /**
+     * Time and location captured at recording start. Null for notes that predate this feature or that were
+     * recorded with no context available. Never invented: a null context is "unknown", not midnight at (0,0).
+     */
+    val recordingContext: RecordingContext? = null,
 )
+
+/**
+ * Phone-supplied recording context, frozen at recording start.
+ *
+ * Absence vs stale vs zero is load-bearing. A missing coordinate is not (0,0), a missing time is not epoch 0,
+ * and an old fix is kept with its age rather than replaced by "now". The device has no GPS, so a location here
+ * is where the PHONE was when this note started, never a claim about the device's current position.
+ */
+data class RecordingContext(
+    /** Phone UTC time when the context update was sent, epoch ms, or null when unknown. */
+    val startedAtUtcMs: Long? = null,
+    /** When the phone gathered this update, epoch ms, or null when unknown. */
+    val contextSyncedAtUtcMs: Long? = null,
+    /** IANA id, best-effort (e.g. America/Los_Angeles), or null. */
+    val timezoneId: String? = null,
+    /** UTC offset in minutes in effect at the fix/sync time, or null. */
+    val timezoneOffsetMinutes: Int? = null,
+    /** Latest permitted fix, or null. Present only as a lat/lon pair. */
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    /** When the fix was taken (may be older than the update), epoch ms, or null. */
+    val locationFixUtcMs: Long? = null,
+    /** Horizontal accuracy in metres, or null. */
+    val accuracyMeters: Float? = null,
+    /** Android reported an approximate location; the nearby address must be labelled approximate. */
+    val approximate: Boolean = false,
+    /**
+     * The phone believed its clock was set when this context was gathered (the device's `rctx_time_ok`).
+     * This is the PHONE's own claim, distinct from the device's clock trust (`rctx_clock_ok`): a phone flag
+     * never makes a device clock believable, and a precise start time is only shown when the device trusted it.
+     */
+    val timeSynchronized: Boolean = false,
+    /** A nearby address reverse-geocoded from the fix, or null. Always approximate, never block on it. */
+    val nearbyAddress: String? = null,
+    /** Which reverse-geocoding provider produced [nearbyAddress], or null. */
+    val geocodingProvider: String? = null,
+    /** When [nearbyAddress] was produced, epoch ms, or null. */
+    val geocodedAtUtcMs: Long? = null,
+) {
+    /** True when a usable location fix is present (both coordinates). */
+    val hasLocation: Boolean get() = latitude != null && longitude != null
+
+    /** True when the fix is old enough to be labelled stale rather than a current position. */
+    fun isStale(nowMs: Long): Boolean {
+        val fix = locationFixUtcMs ?: return false
+        return hasLocation && nowMs > fix && nowMs - fix >= STALE_FIX_MS
+    }
+
+    companion object {
+        /** A fix older than this is shown as an old fix, not as "now". */
+        const val STALE_FIX_MS: Long = 30L * 60L * 1000L
+    }
+}
 
 /** Where a note's audio came from. Device notes are keyed by the device MAC; phone notes by "phone". */
 sealed interface NoteOrigin {

@@ -45,6 +45,11 @@ fun JSONObject.strictIntOrNull(key: String): Int? = when (val v = opt(key)) {
     is Long -> v.toInt()
     else -> null
 }
+/** Numeric presence-aware reads: a JSON null or a missing key yields null, never 0. */
+fun JSONObject.optLongOrNull(key: String): Long? = if (isNull(key)) null else optLong(key)
+fun JSONObject.optIntOrNull(key: String): Int? = if (isNull(key)) null else optInt(key)
+fun JSONObject.optDoubleOrNull(key: String): Double? =
+    if (isNull(key)) null else optDouble(key).takeIf { it.isFinite() }
 
 fun JSONArray.toStringList(): List<String> = List(length()) { optString(it) }
 

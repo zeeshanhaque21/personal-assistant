@@ -1,6 +1,9 @@
 package app.notebuddy.core.store
 
 import app.notebuddy.core.util.optStringOrNull
+import app.notebuddy.core.util.optIntOrNull
+import app.notebuddy.core.util.optLongOrNull
+import app.notebuddy.core.util.optDoubleOrNull
 import app.notebuddy.core.util.readText
 import app.notebuddy.core.util.toJsonArray
 import app.notebuddy.core.util.toStringList
@@ -11,6 +14,7 @@ import app.notebuddy.domain.ActionType
 import app.notebuddy.domain.Note
 import app.notebuddy.domain.NoteOrigin
 import app.notebuddy.domain.NoteStatus
+import app.notebuddy.domain.RecordingContext
 import app.notebuddy.domain.Speaker
 import app.notebuddy.domain.SpeakerSegment
 import app.notebuddy.domain.SuggestedAction
@@ -59,7 +63,94 @@ internal object NoteCodec {
         put("error", note.error ?: JSONObject.NULL)
         put("summary", note.summary ?: JSONObject.NULL)
         put("suggestions", JSONArray().apply { for (s in note.suggestions) put(suggestionJson(s)) })
+        put("recordingContext", note.recordingContext?.let(::recordingContextJson) ?: JSONObject.NULL)
     }
+
+    /**
+     * Only present fields are written, so a null field stays absent rather than becoming a zero. Reading a
+     * legacy note (no object) yields null, distinct from an object with all-null fields.
+     */
+    /** The full context object stored on the note and sent over Wi-Fi; also the input to post-persist geocoding. */
+    internal fun recordingContextJson(ctx: RecordingContext): JSONObject = JSONObject().apply {        put("startedAtUtcMs", ctx.startedAtUtcMs ?: JSONObject.NULL)
+        put("contextSyncedAtUtcMs", ctx.contextSyncedAtUtcMs ?: JSONObject.NULL)
+        put("timezoneId", ctx.timezoneId ?: JSONObject.NULL)
+        put("timezoneOffsetMinutes", ctx.timezoneOffsetMinutes ?: JSONObject.NULL)
+        put("latitude", ctx.latitude ?: JSONObject.NULL)
+        put("longitude", ctx.longitude ?: JSONObject.NULL)
+        put("locationFixUtcMs", ctx.locationFixUtcMs ?: JSONObject.NULL)
+        put("accuracyMeters", ctx.accuracyMeters ?: JSONObject.NULL)
+        put("approximate", ctx.approximate)
+        put("timeSynchronized", ctx.timeSynchronized)
+        put("nearbyAddress", ctx.nearbyAddress ?: JSONObject.NULL)
+        put("geocodingProvider", ctx.geocodingProvider ?: JSONObject.NULL)
+        put("geocodedAtUtcMs", ctx.geocodedAtUtcMs ?: JSONObject.NULL)
+    }
+
+    /** Reads a stored recording context; returns null when the note has none (legacy or context-less). */
+    internal fun recordingContextFrom(j: JSONObject): RecordingContext? =
+        j.optJSONObject("recordingContext")?.let(::recordingContextObject)
+
+    /**
+     * The bounded context object for a single BLE ATT write. The device negotiates MTU 247, so one write carries
+     * at most 244 payload bytes; the full context (with a long IANA timezone id and full coordinate precision) is
+     * ~276 bytes and would be silently dropped. This compact form is the SAME field names the device already
+     * validates, with coordinates trimmed to 4 dp (~11 m, matching the geocode cache grid) and the timezone
+     * offset kept but the id dropped. Nothing is fabricated: an omitted field is simply absent for the device.
+     *
+     * Because trimming moves the point, the wire never advertises a finer accuracy than the 4 dp rounding: the
+     * sent accuracy is raised to at least the rounding error (so a "3 m" fix cannot arrive as "3 m" at an ~11 m
+     * grid), and the context is flagged approximate. This is what prevents the device from claiming the phone's
+     * submeter accuracy at coordinates the rounding already moved.
+     *
+     * Returns null when the context has no usable clock or location, so the caller sends nothing rather than an
+     * empty update. The wire byte length is asserted <= [BLE_CONTEXT_MAX_BYTES] by RecordingContextWireTest.
+     */
+    internal fun compactWire(ctx: RecordingContext): JSONObject? {
+        if (ctx.contextSyncedAtUtcMs == null && !ctx.hasLocation) return null
+        return JSONObject().apply {
+            ctx.contextSyncedAtUtcMs?.let { put("contextSyncedAtUtcMs", it) }
+            ctx.timezoneOffsetMinutes?.let { put("timezoneOffsetMinutes", it) }
+            if (ctx.hasLocation) {
+                val lat = round4(ctx.latitude!!)
+                val lon = round4(ctx.longitude!!)
+                // Great-circle displacement introduced by trimming, so accuracy reflects the wire, not the phone.
+                val quantized = quantizeErrorMeters(ctx.latitude!!, ctx.longitude!!, lat, lon)
+                val effectiveAccuracy = maxOf(ctx.accuracyMeters?.toDouble() ?: 0.0, quantized)
+                put("latitude", lat)
+                put("longitude", lon)
+                put("approximate", ctx.approximate || quantized > 0.0)
+                ctx.locationFixUtcMs?.let { put("locationFixUtcMs", it) }
+                put("accuracyMeters", effectiveAccuracy)
+            }
+        }.takeIf { it.length() > 0 }
+    }
+
+    private fun round4(v: Double): Double = Math.round(v * 10_000.0) / 10_000.0
+
+    /** Metres between a coordinate and its 4 dp rounding; ~0 on the grid, up to ~11 m off it. */
+    private fun quantizeErrorMeters(lat: Double, lon: Double, rlat: Double, rlon: Double): Double {
+        val dLat = (lat - rlat) * 111_320.0
+        val dLon = (lon - rlon) * 111_320.0 * Math.cos(Math.toRadians(rlat))
+        return Math.sqrt(dLat * dLat + dLon * dLon)
+    }
+
+    /** Maps a bare context object (the device wire shape) to the domain type, reading only present fields. */
+    internal fun recordingContextObject(o: JSONObject): RecordingContext =
+        RecordingContext(
+            startedAtUtcMs = o.optLongOrNull("startedAtUtcMs"),
+            contextSyncedAtUtcMs = o.optLongOrNull("contextSyncedAtUtcMs"),
+            timezoneId = o.optStringOrNull("timezoneId"),
+            timezoneOffsetMinutes = o.optIntOrNull("timezoneOffsetMinutes"),
+            latitude = o.optDoubleOrNull("latitude"),
+            longitude = o.optDoubleOrNull("longitude"),
+            locationFixUtcMs = o.optLongOrNull("locationFixUtcMs"),
+            accuracyMeters = o.optDoubleOrNull("accuracyMeters")?.toFloat(),
+            approximate = o.optBoolean("approximate", false),
+            timeSynchronized = o.optBoolean("timeSynchronized", false),
+            nearbyAddress = o.optStringOrNull("nearbyAddress"),
+            geocodingProvider = o.optStringOrNull("geocodingProvider"),
+            geocodedAtUtcMs = o.optLongOrNull("geocodedAtUtcMs"),
+        )
 
     private fun originJson(origin: NoteOrigin): JSONObject = when (origin) {
         is NoteOrigin.Device -> JSONObject().put("type", "device").put("mac", origin.mac)
@@ -220,6 +311,7 @@ internal object NoteCodec {
             suggestions = json.optJSONArray("suggestions")?.let { arr ->
                 List(arr.length()) { i -> suggestionFrom(arr.getJSONObject(i)) }
             } ?: emptyList(),
+            recordingContext = recordingContextFrom(json),
         )
     }
 

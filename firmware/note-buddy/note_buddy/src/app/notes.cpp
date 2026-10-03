@@ -293,6 +293,55 @@ String readNoteMetaValue(int num, const char* key) {
   return "";
 }
 
+String readNoteMetaRaw(int num) {
+  File f = SD_MMC.open(noteMetaPath(num).c_str());
+  if (!f) return "";
+  String out;
+  while (f.available()) out += (char)f.read();
+  f.close();
+  return out;
+}
+
+// The set of keys the single writer below owns.  Everything else found in the
+// file (recording-context lines, or a field another feature adds later) is
+// preserved verbatim instead of being dropped on the next rewrite.
+static bool isOwnedMetaKey(const String& line) {
+  static const char* owned[] = {
+    "created_utc=", "tag=", "synced=", "obsidian=", "title=", "uid=",
+    "transferred=", "phone_title=", nullptr
+  };
+  for (int i = 0; owned[i]; i++) if (line.startsWith(owned[i])) return true;
+  return false;
+}
+
+// Recording-context keys are owned by the context writer, not the meta-all
+// writer; a fresh snapshot replaces them rather than accumulating duplicates
+// whose parse order would decide the result.
+static bool isContextMetaKey(const String& line) { return line.startsWith("rctx_"); }
+
+void appendNoteMetaBlock(int num, const char* block) {
+  if (!block || !block[0]) return;
+  // Rewrite the file with existing content preserved (except prior context keys,
+  // which the new block replaces) plus the block, so a partial existing file is
+  // never left inconsistent and old rctx lines cannot shadow the new ones.
+  String raw = readNoteMetaRaw(num);
+  String existing;
+  int start = 0;
+  while (start < (int)raw.length()) {
+    int nl = raw.indexOf('\n', start);
+    String line = (nl < 0) ? raw.substring(start) : raw.substring(start, nl);
+    String trimmed = line; trimmed.trim();
+    if (trimmed.length() && !isContextMetaKey(trimmed)) { existing += line; existing += "\n"; }
+    if (nl < 0) break;
+    start = nl + 1;
+  }
+  File f = SD_MMC.open(noteMetaPath(num).c_str(), FILE_WRITE);
+  if (!f) return;
+  f.print(existing);
+  f.print(block);
+  f.close();
+}
+
 // Single writer for the whole .meta file. ESP32 FILE_WRITE truncates, so every
 // caller reads the fields it isn't changing and passes them straight back.
 // `transferred` and `phone_title` back the phone-link ack (spec v1): the phone
@@ -302,6 +351,21 @@ static void writeMetaAll(int num, const String& created, const String& tag,
                          const String& title, const String& uid,
                          const String& transferred = "",
                          const String& phoneTitle  = "") {
+  // Snapshot the file first: any key this writer does not own (recording-context
+  // lines written at record start) must survive the truncate+rewrite.
+  String preserved;
+  {
+    String raw = readNoteMetaRaw(num);
+    int start = 0;
+    while (start < (int)raw.length()) {
+      int nl = raw.indexOf('\n', start);
+      String line = (nl < 0) ? raw.substring(start) : raw.substring(start, nl);
+      line.trim();
+      if (line.length() && !isOwnedMetaKey(line)) { preserved += line; preserved += "\n"; }
+      if (nl < 0) break;
+      start = nl + 1;
+    }
+  }
   File f = SD_MMC.open(noteMetaPath(num).c_str(), FILE_WRITE);
   if (!f) return;
   f.print("created_utc="); f.println(created);
@@ -312,6 +376,7 @@ static void writeMetaAll(int num, const String& created, const String& tag,
   f.print("uid=");         f.println(uid);
   f.print("transferred="); f.println(transferred == "1" ? "1" : "0");
   f.print("phone_title="); f.println(phoneTitle);
+  if (preserved.length()) f.print(preserved);
   f.close();
 }
 

@@ -472,6 +472,39 @@ internal class NotesRepositoryImpl(
     /** Key for a note's excerpts inside the correction memory. */
     fun sourceKey(note: Note): String =
         "${app.notebuddy.core.store.NoteCodec.originKey(note.origin)}:${note.uid}"
+    /**
+     * Merges a reverse-geocoded address into a note's context WITHOUT clobbering unrelated concurrent edits.
+     *
+     * The geocode is slow (network, bounded retries), so the caller runs it OUTSIDE this lock and passes the note
+     * it started from plus the enriched context. Here, under the lock, the CURRENT retained note is re-read and
+     * the merge is refused unless it is the same context the lookup ran against ([expected] coordinates). This
+     * makes title/tag/speaker/review edits that landed during the lookup, a delete, or a replaced/updated context
+     * all win instead of being overwritten, and never resurrects a deleted note's file.
+     *
+     * Returns true when the address was merged, false when the target is gone or its context changed.
+     */
+    suspend fun applyNearbyAddress(uid: String, expected: app.notebuddy.domain.RecordingContext, enriched: app.notebuddy.domain.RecordingContext): Boolean =
+        mutex.withLock {
+            val i = _notes.value.indexOfFirst { it.uid == uid }
+            if (i < 0) return@withLock false
+            val current = _notes.value[i]
+            val ctx = current.recordingContext ?: return@withLock false
+            // Same frozen fix the lookup ran against, or refuse: a different fix means a different place.
+            if (ctx.latitude != expected.latitude || ctx.longitude != expected.longitude) return@withLock false
+            if (ctx.nearbyAddress != null) return@withLock false
+            val merged = current.copy(
+                recordingContext = ctx.copy(
+                    nearbyAddress = enriched.nearbyAddress ?: return@withLock false,
+                    geocodingProvider = enriched.geocodingProvider,
+                    geocodedAtUtcMs = enriched.geocodedAtUtcMs,
+                ),
+            )
+            store.save(merged)
+            val next = _notes.value.toMutableList()
+            next[i] = merged
+            _notes.value = next
+            true
+        }
 
     suspend fun find(uid: String): Note? = _notes.value.firstOrNull { it.uid == uid }
 

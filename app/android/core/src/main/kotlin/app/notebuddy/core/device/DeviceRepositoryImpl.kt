@@ -64,6 +64,7 @@ internal class DeviceRepositoryImpl(
     private val onNoteTransferred: suspend (note: Note, ackTitle: String?) -> Unit,
     private val deleteAfterTransfer: () -> Boolean,
     private val onBacklogChanged: () -> Unit,
+    private val contextProvider: RecordingContextSource,
 ) : DeviceRepository {
 
     private val _state = MutableStateFlow(
@@ -499,6 +500,10 @@ internal class DeviceRepositoryImpl(
             .build()
             .also { transferClient = it }
         val http = DeviceHttp(token, httpClient)
+        // Refresh the device's context over the supported Wi-Fi path too, so a session that never saw a BLE
+        // handshake still keeps the device current. Best-effort: a rejected or failed update never fails a transfer.
+        runCatching { withContext(Dispatchers.IO) { http.sendContext(ip, contextProvider.build()) } }
+            .onFailure { Log.d(TAG, "context over Wi-Fi failed", it) }
         runCatching { withContext(Dispatchers.IO) { http.info(ip) } }.onSuccess { i ->
             // Name and firmware change with firmware updates (for example the Note Buddy rename), not only at pairing.
             val prev = _state.value
@@ -591,7 +596,13 @@ internal class DeviceRepositoryImpl(
         }
     }
 
-    /** Sets the device clock (UTC plus a fixed-offset POSIX zone) so new notes get real timestamps and uids. */
+    /**
+     * Sets the device clock (UTC plus a fixed-offset POSIX zone) so new notes get real timestamps and uids,
+     * then sends the phone-supplied recording context (time, timezone, and the latest CACHED fix) as a separate
+     * authenticated command. Both are best-effort and never await a location fix: this runs on the pairing and
+     * reconnect handshake, so an 8 s fix timeout must not hold the link or delay the token fetch. A fresh fix is
+     * requested independently, after the handshake, for the NEXT context update.
+     */
     private suspend fun setTime(client: GattClient) {
         val now = System.currentTimeMillis()
         val offsetMin = java.util.TimeZone.getDefault().getOffset(now) / 60_000
@@ -601,6 +612,43 @@ internal class DeviceRepositoryImpl(
             (if (kotlin.math.abs(west) % 60 != 0) ":%02d".format(kotlin.math.abs(west) % 60) else "")
         runCatching { client.command(JSONObject().put("op", "set_time").put("unix", now / 1000).put("tz", tz)) }
             .onFailure { Log.w(TAG, "set_time failed", it) }
+        sendContextOverBle(client, now)
+    }
+
+    /**
+     * Sends the bounded context update over BLE on the handshake path, from the CACHED fix only. It never awaits
+     * a fresh fix: this runs inside pairing (before the token fetch) and on every reconnect, so a location timeout
+     * here would hold the link. After the command is sent, one permitted fresh fix is requested independently so a
+     * LATER update can carry it; that request is bounded and never blocks the handshake. The payload is the compact
+     * wire object the firmware validates, sized for a single ATT write; a full-precision object does not fit and
+     * would be dropped, so it is never sent. A version-mismatched or older device answers "unknown_op", which is
+     * swallowed.
+     */
+    private suspend fun sendContextOverBle(client: GattClient, nowMs: Long) {
+        val ctxJson = runCatching { contextProvider.build(nowMs) }.getOrNull() ?: return
+        val domain = runCatching {
+            app.notebuddy.core.store.NoteCodec.recordingContextObject(ctxJson)
+        }.getOrNull() ?: return
+        val compact = app.notebuddy.core.store.NoteCodec.compactWire(domain) ?: return
+        val bytes = compact.toString().toByteArray(Charsets.UTF_8).size
+        if (bytes > BLE_CONTEXT_MAX_BYTES) {
+            // Should not happen: compactWire is unit-tested to fit. Fail loud rather than silently drop.
+            Log.w(TAG, "context over BLE would exceed $BLE_CONTEXT_MAX_BYTES bytes ($bytes); not sent")
+            return
+        }
+        runCatching { client.command(JSONObject(compact.toString()).put("op", "context")) }
+            .onSuccess { resp ->
+                if (!resp.optBoolean("ok", true)) Log.d(TAG, "device did not accept context: ${resp.optString("err")}")
+            }
+            .onFailure { Log.d(TAG, "context over BLE failed", it) }
+        // Refresh a fresh fix off the handshake path, for the next update; never awaited here.
+        scope.launch {
+            runCatching { contextProvider.requestFreshFix() }
+                .onFailure { t ->
+                    if (t is kotlinx.coroutines.CancellationException) throw t
+                    Log.d(TAG, "background fresh fix failed", t)
+                }
+        }
     }
 
     private suspend fun refreshState() {
@@ -726,6 +774,9 @@ internal class DeviceRepositoryImpl(
         private const val WIFI_TIMEOUT_MS = 30_000L
         private const val AUTO_RETRY_MS = 60_000L
         private const val BOND_START_GRACE_MS = 5_000L
+
+        /** BLE command payload limit is 240 bytes (docs/PHONE_LINK_PROTOCOL.md); stay under it. */
+        private const val BLE_CONTEXT_MAX_BYTES = 240
 
         /** Android 17 local network protection: without it, connects to the device's LAN IP silently time out. */
         const val PERMISSION_LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"

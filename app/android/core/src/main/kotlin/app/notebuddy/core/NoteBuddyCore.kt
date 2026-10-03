@@ -7,6 +7,8 @@ import app.notebuddy.core.actions.SuggestionNotifier
 import app.notebuddy.core.actions.SpeakerNotifier
 import app.notebuddy.core.device.DeviceRepositoryImpl
 import app.notebuddy.core.model.ModelCatalog
+import app.notebuddy.core.device.NativeReverseGeocoder
+import app.notebuddy.core.device.RecordingContextProvider
 import app.notebuddy.core.model.ModelRepositoryImpl
 import app.notebuddy.core.notes.NotesRepositoryImpl
 import app.notebuddy.core.queue.ProcessingQueueImpl
@@ -151,6 +153,26 @@ object NoteBuddyCore {
 
         val models = ModelRepositoryImpl(modelsDir, devModels, scope)
 
+        // One provider shared by the device link and the phone recorder, so the geocode cache and the cached fix
+        // are common. Address enrichment for both note origins goes through the same seam below.
+        val contextProvider = RecordingContextProvider(app, NativeReverseGeocoder(app))
+
+        /**
+         * Reverse-geocodes a note's own frozen fix into a nearby address and persists it, in the background.
+         * Runs AFTER the note is durably stored and off the receipt/ACK path: a slow or offline geocoder never
+         * delays a transfer, a recording, or transcription. The lookup runs outside the repository lock; the merge
+         * re-reads the current note and refuses if it was deleted or its context changed, so a concurrent title,
+         * tag, speaker or review edit is never overwritten and a deleted note is never resurrected. Best-effort.
+         */
+        fun enrichAddressInBackground(note: app.notebuddy.domain.Note) {
+            val frozen = note.recordingContext ?: return
+            if (frozen.nearbyAddress != null || !frozen.hasLocation) return
+            scope.launch {
+                val enriched = runCatching { geocodeContext(contextProvider, frozen) }.getOrNull() ?: return@launch
+                notes.applyNearbyAddress(note.uid, frozen, enriched)
+            }
+        }
+
         queue = ProcessingQueueImpl(
             context = app,
             models = models,
@@ -180,10 +202,13 @@ object NoteBuddyCore {
             received = ReceivedLedger(File(files, "received"), notesDir),
             onNoteTransferred = { note, _ ->
                 notes.upsert(note)
+                // The metadata is durable now; geocode its frozen fix in the background, off this path.
+                enrichAddressInBackground(note)
                 queue.enqueue(note.uid)
             },
             deleteAfterTransfer = { settings.processing.value.deleteFromDeviceAfterTransfer },
             onBacklogChanged = { },
+            contextProvider = contextProvider,
         )
         runBlocking { device.restoreSaved() }
 
@@ -192,7 +217,12 @@ object NoteBuddyCore {
             notes = notes,
             // App-private first (a download), then the sideloaded copy under getExternalFilesDir("models").
             modelDirs = listOfNotNull(modelsDir, devModels),
-            onRecorded = { note -> queue.enqueue(note.uid) },
+            onRecorded = { note ->
+                enrichAddressInBackground(note)
+                queue.enqueue(note.uid)
+            },
+            contextProvider = contextProvider,
+            scope = scope,
         )
 
         return NoteBuddyEngine(
@@ -207,4 +237,19 @@ object NoteBuddyCore {
             recorderImpl = recorder,
         )
     }
+}
+
+/**
+ * Reverse-geocodes a note's own frozen context into a context carrying a nearby, approximate address. Uses only
+ * the coordinates already in [ctx], never a live fix, so a later position can never be attached to an older
+ * recording. Returns null when the lookup produced nothing; the caller then leaves the note unchanged.
+ */
+private suspend fun geocodeContext(
+    provider: app.notebuddy.core.device.RecordingContextSource,
+    ctx: app.notebuddy.domain.RecordingContext,
+): app.notebuddy.domain.RecordingContext? {
+    val json = app.notebuddy.core.store.NoteCodec.recordingContextJson(ctx)
+    val enriched = provider.withNearbyAddress(json)
+    if (enriched.isNull("nearbyAddress")) return null
+    return app.notebuddy.core.store.NoteCodec.recordingContextObject(enriched)
 }
