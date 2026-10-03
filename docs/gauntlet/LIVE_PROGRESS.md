@@ -1,5 +1,20 @@
 # Note Buddy gauntlet live progress
 
+## Selective recovery-copy failure repaired
+
+Lead execution reproduced four N4b failures after quarantine-copy creation failed while live replacement stayed healthy.
+One-line short-circuit repair prevents live replacement unless the recovery copy was verified.
+All six memory harnesses now pass: 156, 52, 42, 36, 27 and 59 assertions.
+Forced integrated Gradle execution passes 386 core tests with zero failures/errors and two skips, plus 33 app tests with zero failures/errors/skips, with fresh XML.
+Independent round-nine review is running; physical gates remain open.
+
+## Memory round-eight lead validation
+
+The universal recovery-ordering candidate passes forced integrated Gradle execution: 386 core tests with zero failures/errors and two skips, plus 33 app tests with zero failures/errors/skips.
+All 45 core and six app XML files are fresh.
+Independent memory review is running; recovery-copy verification and live replacement failures are separate evidence boundaries.
+No device deployment or physical acceptance is claimed.
+
 ## Recovery ordering independent outcome
 
 Memory round-seven criticism confirms all prior assertion sets and both original blocked-write fault shapes pass.

@@ -748,4 +748,79 @@ class CorrectionMemoryPrivacyDurabilityTest {
         reopened.learn(secretNote(secret), "phone:u1")
         assertFalse("after the failed blocked write the excerpt is not resurrected", allBytes(dir).contains(secret))
     }
+
+    /**
+     * Round-8 U2 (executed by the critic as Falsify7): a non-blocked, shape-incompatible snapshot (an
+     * unsupported version) carrying a valid tombstone, with the atomic-write temp path blocked by a NON-EMPTY
+     * directory. The replacement write FAILS via the injectable verifier seam while every other write stays
+     * healthy. The damaged original must stay byte-equal (never unlinked first), the store must refuse learning,
+     * and once the fault clears a reopen must recover the tombstone and a late learn must not resurrect the
+     * deleted excerpt.
+     */
+    @Test fun failedCanonicalReplacementKeepsOriginalAndTombstone() = runBlocking {
+        val dir = memoryDir()
+        val secret = "We need teh report."
+        // A non-blocked unsupported-version snapshot with a valid tombstone for phone:u1.
+        File(dir, "correction-memory.json").writeText(
+            "{\"version\":2,\"entries\":[{\"id\":\"i1\",\"original\":\"teh\",\"replacement\":\"the\"," +
+                "\"personId\":\"\",\"evidence\":[{\"source\":\"phone:u1\",\"context\":\"$secret\"}]}]," +
+                "\"deletedSources\":[\"phone:u1\"]}")
+        val originalBytes = File(dir, "correction-memory.json").readBytes()
+        // Selective failure seam: only the LIVE SNAPSHOT replacement reports failure and does not write; the
+        // quarantine copy and every other write stay healthy. This is the "failed live replacement" seam the
+        // round-7 critic asked for, not an architecture change.
+        var failLiveSnapshot = true
+        val m = CorrectionMemory(dir) { target, text ->
+            if (failLiveSnapshot && target.name == "correction-memory.json") false
+            else {
+                app.notebuddy.core.util.writeTextAtomic(target, text)
+                target.isFile && target.readText() == text
+            }
+        }
+        m.entries()
+        assertTrue("the original is not unlinked before a verified replacement",
+            File(dir, "correction-memory.json").isFile)
+        assertTrue("the original is byte-for-byte intact",
+            File(dir, "correction-memory.json").readBytes().contentEquals(originalBytes))
+        m.learn(secretNote(secret), "phone:u2-late")
+        assertFalse("learning is refused while the replacement is unverified", allBytes(dir).contains("phone:u2-late"))
+        // The original is preserved by design in the fail-closed state, so its excerpt remains on disk there;
+        // the store must simply never ADOPT new learning or rewrite it.
+        assertTrue("the original is still byte-equal after the refused learn",
+            File(dir, "correction-memory.json").readBytes().contentEquals(originalBytes))
+        // Clear the fault: a fresh store replaces the original atomically and recovers the tombstone, so a late
+        // learn for the deleted source STILL cannot re-add the excerpt.
+        failLiveSnapshot = false
+        val reopened = CorrectionMemory(dir)
+        reopened.entries()
+        val tombstoneSurvives = File(dir, "correction-memory.json").readText().contains("phone:u1")
+        reopened.learn(secretNote(secret), "phone:u1")
+        assertTrue("the recovered tombstone survives the retried replacement", tombstoneSurvives)
+        assertFalse("the late learn is still refused after recovery", allBytes(dir).contains(secret))
+    }
+
+    /**
+     * Round-8 N4b: a failed sanitized-copy verification must NOT let the live overwrite proceed. The injectable
+     * verifier fails the live replacement, so the store fails closed: the original is preserved byte-equal, the
+     * store is unwritable, and learning is refused. A later healthy reopen retries and succeeds.
+     */
+    @Test fun unverifiedLiveReplacementNeverOverwritesOriginal() = runBlocking {
+        val dir = memoryDir()
+        val secret = "We need teh report."
+        File(dir, "correction-memory.json").writeText(
+            "{\"version\":2,\"entries\":[{\"id\":\"i1\",\"original\":\"teh\",\"replacement\":\"the\"," +
+                "\"personId\":\"\",\"evidence\":[{\"source\":\"phone:u1\",\"context\":\"$secret\"}]}]}")
+        val originalBytes = File(dir, "correction-memory.json").readBytes()
+        val failing = CorrectionMemory(dir) { _, _ -> false }
+        failing.entries()
+        assertTrue("the original is untouched when the replacement cannot be verified",
+            File(dir, "correction-memory.json").readBytes().contentEquals(originalBytes))
+        failing.learn(secretNote(secret), "phone:u1-fail")
+        assertFalse("an unverified store never adopts new learning", allBytes(dir).contains("phone:u1-fail"))
+        // A healthy reopen retries the replacement and succeeds.
+        val healthy = CorrectionMemory(dir)
+        healthy.entries()
+        assertTrue("a later healthy start replaces the snapshot",
+            File(dir, "correction-memory.json").readText().contains("\"version\":1"))
+    }
 }

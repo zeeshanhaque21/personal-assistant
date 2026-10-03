@@ -1,5 +1,23 @@
 # Correction memory privacy and durability repair
 
+## Lead selective quarantine-copy failure repair
+
+Round-eight independent review reproduced failed quarantine-copy creation while live atomic replacement remained healthy.
+The lead reproduced all four assertions failing in the unchanged Falsify8 harness before applying the one-line replacement short circuit.
+After repair, Falsify8 passes 59/59; previous assertion sets of 156, 52, 42, 36 and 27 remain passing.
+Forced full Gradle execution passes 386 core tests with zero failures/errors and two skips, plus 33 app tests with zero failures/errors/skips, with all XML files fresh.
+Independent round-nine confirmation is running.
+This closes the lead reproduction, not physical acceptance or proof of every post-rename I/O fault.
+
+## Lead round-eight integrated validation
+
+Forced full Gradle execution completed successfully on the round-eight memory candidate.
+Core results: 386 tests, zero failures/errors and two skips, with all 45 result XML files fresh.
+App results: 33 tests, zero failures/errors/skips, with all six result XML files fresh.
+Independent round-eight review is running against the prior failed canonical rewrite and recovery-copy verification ordering.
+The writeLive failure seam tests live replacement failure; selective quarantine-copy verification failure must be distinguished from that case in the independent evidence.
+Physical review/delete/restart remains unverified.
+
 ## Lead forced validation of atomic recovery repair
 
 The initial Gradle check was up to date, so the lead forced both full test tasks to execute with rerun-tasks.
@@ -525,3 +543,35 @@ Prior suites re-run against the repair with no regression: full harness, critic 
 The real N4 fault is repaired and proven by live fault injection. N1, N2 and N3 remain repaired and independently passing. `Journal.kt` needed no change (byte-identical to HEAD); the shared atomic-write helper in `Json.kt` was not modified (the verification is done at the call site), and no file outside this worker's ownership was touched.
 Remaining outside this worker's ownership: lead runs the real Gradle core and app suites, performs the device learn/damage/delete/restart confirmation, and commits the owned files (currently uncommitted in the shared tree).
 This is evidence from an isolated local source harness, distinct from device acceptance, and is not a self-approval.
+
+## Critic round 8 (N4b and N5/U2)
+
+Round 7 fixed the BLOCKED transition but left two related removals-before-replacement windows. Both are now closed by one universal rule.
+
+### Defects
+
+- N4b (inspection): the `!preserved` escalation could still write the blocked document in place of an original whose sanitized copy was never verified, so "failed copy verification" was not actually fail-closed against overwriting the only copy.
+- N5/U2 (executed, `build/gauntlet-memory-critic-round7/Falsify7.kt`): the NON-blocked quarantine branch ran `snapshotFile.delete()` and only then relied on `load`'s later `save` to write the canonical snapshot. When that canonical rewrite failed (a NON-EMPTY `correction-memory.json.tmp` directory blocks the atomic rename), the recovered tombstone was lost: `snapshot still present=false`, `tombstone survived restart=false`, and a late `learn` for the deleted source re-added the excerpt.
+
+### Fix (universal rule)
+
+The live snapshot is now ONLY ever replaced by an atomic, verified write, never unlinked first, on either branch.
+- `readSnapshot` no longer contains any `snapshotFile.delete()`: the non-blocked `snapshotFile.delete()` branch is deleted entirely.
+- A single `writeVerified(snapshotFile, replacement)` performs the atomic replacement: `blockedDocument` for the blocked path, `canonicalDocument` (version 1, tombstones, no marker) for the non-blocked quarantine path. The quarantined snapshot is superseded by that atomic write, not by an unlink.
+- Fail closed on ANY un-verified state: `if (!preserved || !replaced)` returns `loaded=false`, `recoveryBlocked=true`, `persisted=false`, `journalTrusted=false`. The original stays on disk byte-equal, the store is neither writable nor able to adopt learning, and a later start retries and recovers the tombstone.
+- `quarantineSnapshot` lost its `unlinkOriginal` parameter (no other caller and no legitimate deletion remained); it only writes a verified sanitized copy aside. The `load`-path `save()` is left as the ordinary mutation writer, reachable only when `writable` is true.
+- Journal privacy cleanup (`quarantineJournalFile`) now runs regardless of the replacement outcome and returns true only when the live journal is actually removed, so the raw excerpt never lingers on the live path even in the fail-closed state.
+
+### Selective failure seam
+
+`CorrectionMemory`'s constructor takes one injectable seam, `writeLive: suspend (File, String) -> Boolean`, defaulting to `writeVerifiedOnDisk` (atomic write plus read-back equality). A test can force exactly the live-snapshot replacement to report failure without touching disk while every other write stays healthy. This is the smallest exposed hook that exercises the real recovery path, not a comments-only claim and not a generic IO framework.
+
+### Round 8 differential evidence
+
+Reproduce U2 first, then repair:
+- `Falsify7` against the production tree before this change (`34e1104`): `SUMMARY7 pass=26 fail=1`, the FAIL being `U2 recovered tombstone survives a failed canonical rewrite (non-blocked quarantine)` with `tombstone survived restart=false`.
+- `Falsify7` against the repair: `SUMMARY7 pass=27 fail=0`.
+- `Falsify3` 156/0, `Falsify4` 52/0, `Falsify5` 42/0, `Falsify6` 36/0 retained against the repair.
+- JUnit `CorrectionMemoryPrivacyDurabilityTest`: two new tests, `failedCanonicalReplacementKeepsOriginalAndTombstone` (U2, recovers the tombstone after a failed replacement) and `unverifiedLiveReplacementNeverOverwritesOriginal` (N4b, the original survives the failed replacement). Against the pre-change baseline `34e1104` the suite reports 35 run / 2 failures (both new tests); against the repair it reports OK, 35 of 35.
+
+`Journal.kt` and `Json.kt` remain byte-identical to HEAD; the atomic-write helper is unchanged and the verification lives at the `CorrectionMemory` call site. This is isolated local-harness evidence, distinct from device acceptance, and is not a self-approval.
