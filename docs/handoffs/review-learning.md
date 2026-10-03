@@ -58,8 +58,8 @@ ANDROID_HOME=/Users/zeeshanhaque/Library/Android/sdk \
 
 Always pass `--project-dir`; otherwise the build resolves to a different worktree.
 
-Result (after the gauntlet fix): core 173 tests, app 12 tests, 0 failures, 0 errors; `app-live-debug.apk`
-builds. The `--rerun-tasks` pass was used to confirm real execution, not a cached result.
+Result (after the V2 gauntlet fix): core 180 tests (2 skipped), app 12 tests, 0 failures, 0 errors;
+`app-live-debug.apk` builds. The `--rerun-tasks` pass was used to confirm real execution, not a cached result.
 
 New tests: `ReviewLearningFlowTest` (end-to-end review to approval to learn to next-note hints, bulk exclusion,
 edit-then-revoke, delete keeps vocabulary, long-transcript timings, enrichment race, malformed-correction
@@ -114,6 +114,69 @@ forget UI, and approved vocabulary is never silently rewritten or wiped.
   reload sees no leaked entry.
 
 Fixed SHAs: latest on `feat/note-review-learning` (see `git log -1`); scoped WIP pushed before the long suite.
+
+## Gauntlet V2 fix: malformed snapshot root bricked the whole memory
+
+The V2 independent critic (docs commit `015645e`) confirmed the prior anchor/range, Unicode, bulk-exclusion,
+zero-length insertion, mixed-row and journal fixes PASS, and reported one remaining HIGH defect: the row-level
+tolerance was defeated by a strict **root loader**. The prior failure **threw**; it did not physically erase
+bytes. That distinction is stated accurately here.
+
+### Debug spike (reproduced before the fix)
+
+Per the mandated discipline, a debug spike was built first under `build/gauntlet` (gitignored) that persists
+real snapshot bytes and drives the **real compiled** `CorrectionMemory` (compiled against
+`core/build/intermediates/runtime_library_classes_jar/.../classes.jar` via
+`build/gauntlet/run-spike.init.gradle`, task `:core:runGauntletSpike`). Pre-fix result: **9 FAIL** -
+`entries()` and `hints()` threw on a mixed entries array, a string version, a missing `entries` key, a
+non-object root, a `null` root, truncated JSON, a future version and a `null` element; a valid neighbouring
+row was lost. Post-fix result: **25 PASS / 0 FAIL** on the identical falsifiers.
+
+### Defect 3 (HIGH): `readSnapshot()` strict root parsing
+
+Repro (real persisted bytes, pre-fix): `{"version":1,"entries":["not-an-object",{"id":"valid","original":"aa",
+"replacement":"bb",...}]}` - `entries.getJSONObject(0)` throws, so `entries`, `hints`, `learn`, `edit`,
+`forget` and `removeSource` all throw and the valid `aa -> bb` neighbour is never returned. Also
+`{"version":"abc",...}` (string version), `{"version":1}` (missing entries), `[ ... ]` (array root), `null`
+root and truncated bytes all threw.
+
+Fix (`CorrectionMemory.readSnapshot`), with an explicit corruption policy:
+
+- Parses tolerantly: `optInt("version", -1)`, `optJSONArray("entries")`, `optJSONObject(i)`. A `null`/non-object
+  element becomes an inert placeholder that the read paths already skip and `save` drops (it is never
+  re-persisted as a blank row).
+- File absent is a normal first run (empty state).
+- Unsupported/absent/future version, a non-object or `null` root, or unparseable JSON is **never interpreted
+  as empty**: the exact bytes are moved aside to `correction-memory.corrupt-<ts>.json` before continuing
+  empty, so a later mutation cannot overwrite the user's recoverable data. Quarantine is best effort and
+  additive; if the rename fails the original is left untouched.
+- A valid root whose `entries` is missing or an empty array is a normal empty state, not corruption.
+- No recovery is claimed for an unparseable root; the inspect and forget UI still works for any recoverable
+  rows.
+
+Before/after bytes (from the spike work dir):
+
+```
+# invalid string version, one recoverable row, before any mutation
+correction-memory.json = {"version":"abc","entries":[{"id":"valid","original":"aa","replacement":"bb","personId":"p1","evidence":[]}]}
+
+# after load: bytes moved aside unchanged, then a later learn writes a fresh valid snapshot
+correction-memory.corrupt-1790986499123.json = {"version":"abc","entries":[{"id":"valid","original":"aa","replacement":"bb","personId":"p1","evidence":[]}]}
+correction-memory.json = {"entries":[{"original":"cc",...,"replacement":"dd"}],"version":1}
+```
+
+### Tests added
+
+- `CorrectionMemoryTest`: `mixedEntriesArraySkipsNonObjectAndKeepsValidNeighbour`,
+  `unsupportedAndMalformedRootsDegradeWithoutThrowing` (six root shapes),
+  `aValidEmptyEntriesRootIsNotCorruption`,
+  `damagedRootBytesAreQuarantinedAndSurviveALaterMutation` (bytes preserved under `corrupt-*`, no fabricated
+  recovery), `nonObjectPlaceholderIsNotRepersistedOnSave`.
+
+### Regressions confirmed intact
+
+`ReviewLearningFlowTest`, `TranscriptReviewEditorTest`, `TranscriptEnricherTest`, `NoteCodecTest` and the
+`CorrectionMemoryTest` anchor/range/Unicode/bulk-exclusion/journal cases all pass alongside the new tests.
 
 ## Physical gates still pending (lead owns)
 
