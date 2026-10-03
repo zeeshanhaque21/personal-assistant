@@ -174,3 +174,82 @@ ANDROID_HOME=$HOME/Library/Android/sdk \
 - D9 calibration and all physical device/transfer/UI proof remain unperformed; no synthetic accuracy
   claim. Fresh-context critic must retest `2cb8178` to clear D1/D2/D8.
 
+## V3 critic fix - corrected candidate `2b8fa5d` (was `0b5cf27`)
+
+Critic V3 (`b161fce:docs/gauntlet/SPEAKER_CANDIDATE_REVIEW_V3.md`) wrote an independent falsifier and
+found **CRITIC-C5 (HIGH)**: a note deleted while consent was in flight was resurrected in the index and
+on disk, and the caller was told consent succeeded. Per debug-spike discipline, the exact race was
+reproduced with controlled barriers against the real `NotesRepositoryImpl` + `NoteStore` + `SpeakerLibrary`
+before any patch.
+
+### Reproduction (before fix) - `SpeakerConsentRaceSpikeTest`, instrumented boundary
+Two barriers: delete lands (a) before recompute returns, (b) before the commit. Same input two ways
+(control = no delete).
+```
+control  inIndex=true  onDisk=true  evidence=1  ok=true     (consent works)
+c5 pre-resume  inIndex=false onDisk=false evidence=0        (the delete landed)
+c5 post-consent inIndex=true onDisk=true evidence=0 ok=true  <-- note RESURRECTED, success reported
+c5b post-consent inIndex=true onDisk=true evidence=0 ok=true <-- same
+```
+Honest blast radius, as the critic stated: the audio was gone in the repro (`contentHash=null`), so
+`evidence=0` - no biometric example was resurrected, only the note record + identity claim. With audio
+still present at a later interleaving the same window would re-persist the example, so the defect is on
+the biometric path too.
+
+### Diagnosis
+`rememberSpeakerVoice` captured `note`, suspended on `Dispatchers.IO` for recompute + hashing, then
+unconditionally `upsert(note.copy(...))`. `upsert` re-added a uid missing from `_notes`. The library
+`enroll` at line 222 also ran *before* any post-suspend check, so a mere null-check after `enroll` would
+still have inserted evidence for a deleted note.
+
+### Fix (minimal, existing seams)
+- Expensive work (native extraction, WAV hashing) stays **outside** the repository mutex; only the commit
+  is inside it (`commitSpeakerConsent`). `delete()` takes the same mutex, so lookup-plus-write is atomic
+  relative to deletion, not a TOCTOU check before another suspension.
+- The commit re-reads the note after every suspension and aborts (throws `NoteGoneDuringConsentException`)
+  if it was deleted, its `audioPath`/`status` changed, or the target speaker is gone. `enroll` runs **inside**
+  the guarded section, so no evidence is inserted for a note that no longer exists.
+- The commit merges only the identity into the **latest** note object (concurrent title/text preserved).
+- `SpeakerLibrary` gained a monotonic `revision` bumped on every `save`; consent snapshots it before
+  recompute and aborts if it changed, so a concurrent `forget`/`clear` is never undone by an in-flight
+  enrollment.
+- `forgetPerson`/`forgetPersonVoices`/`clearSpeakerLibrary`/`identifySpeaker` serialize their library
+  mutation + note reconciliation under the same lock. Lock order is always repository -> library (no cycle).
+- Abort returns a truthful failure result, never a false success.
+
+### After fix - same spike, instrumented
+```
+control   inIndex=true  onDisk=true  evidence=1  ok=true     (unchanged)
+c5  post-consent inIndex=false onDisk=false evidence=0 ok=false   (deletion sticks, truthful failure)
+c5b post-consent inIndex=false onDisk=false evidence=0 ok=false
+c5c concurrent title edit: title='Renamed during consent' identity=CONFIRMED evidence=1 (edit preserved)
+c5d concurrent clear while consent suspended: evidence=0 identity=UNKNOWN (forget not undone)
+```
+Critic's own falsifier `CriticV3FalsifierTest` now: **5/5 PASS**, c5 reports
+`CRITIC-C5 noteGoneAfterConsent=true people=0 examples=0 resultOk=false`.
+Note: the copied critic helper had `voiceRecompute = recompute ?: fixture`, which made c1 substitute the
+fixture where it intended the production default seam (c1 passed for the wrong reason). It was corrected to
+`useProductionDefault = true`; c1 then genuinely exercises the real default seam and passes.
+
+### Verification at `2b8fa5d`
+- `:core` suite: **190 tests, 0 failures, 0 errors, 2 skipped** (31 suites; was 180).
+- `:app:assembleLiveDebug`: **BUILD SUCCESSFUL**.
+- Re-run the race spike + critic falsifier:
+```
+JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home \
+ANDROID_HOME=$HOME/Library/Android/sdk \
+./gradlew :core:testDebugUnitTest \
+  --tests 'app.notebuddy.core.notes.SpeakerConsentRaceSpikeTest' \
+  --tests 'app.notebuddy.core.notes.CriticV3FalsifierTest' \
+  --console=plain --max-workers=1 --rerun-tasks
+```
+
+### Follow-up filed
+- #21 (LOW, non-blocking): `IdentifySpeakerSheet` gives no signal when "remember this voice" degrades to
+  a label (silent no-op on a privacy action) - surface `EnrollResult.remembered = false`.
+
+### Still PENDING (V3)
+- D9 calibration, physical native-extractor accuracy, on-device UI and device-hotspot transfer all remain
+  unperformed; no fixture result is claimed as native accuracy. Fresh-context critic must retest `2b8fa5d`.
+
+
