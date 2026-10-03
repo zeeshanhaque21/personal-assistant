@@ -358,26 +358,23 @@ internal class NotesRepositoryImpl(
 
     override suspend fun reviewCorrection(uid: String, correctionId: String, accept: Boolean): Result<Unit> = runCatching {
         reviewLock.withLock {
-            val note = requireNote(uid)
-            val transcript = note.transcript ?: error("No transcript yet")
-            apply(note, TranscriptReviewEditor.decide(transcript, correctionId, accept), edited = false)
+            val transcript = requireNote(uid).transcript ?: error("No transcript yet")
+            apply(uid, TranscriptReviewEditor.decide(transcript, correctionId, accept), edited = false)
         }
     }
 
     override suspend fun acceptAllCorrections(uid: String): Result<Unit> = runCatching {
         reviewLock.withLock {
-            val note = requireNote(uid)
-            val transcript = note.transcript ?: error("No transcript yet")
-            apply(note, TranscriptReviewEditor.acceptAll(transcript), edited = false)
+            val transcript = requireNote(uid).transcript ?: error("No transcript yet")
+            apply(uid, TranscriptReviewEditor.acceptAll(transcript), edited = false)
         }
     }
 
     override suspend fun editTranscriptTurn(uid: String, segment: Int, text: String): Result<Unit> = runCatching {
         reviewLock.withLock {
-            val note = requireNote(uid)
-            val transcript = note.transcript ?: error("No transcript yet")
+            val transcript = requireNote(uid).transcript ?: error("No transcript yet")
             require(segment in transcript.segments.indices) { "That turn no longer exists" }
-            apply(note, TranscriptReviewEditor.edit(transcript, segment, text), edited = true)
+            apply(uid, TranscriptReviewEditor.edit(transcript, segment, text), edited = true)
         }
     }
 
@@ -388,10 +385,20 @@ internal class NotesRepositoryImpl(
      */
     override suspend fun finishTranscriptReview(uid: String): Result<Unit> = runCatching {
         reviewLock.withLock {
-            val note = requireNote(uid)
-            val transcript = note.transcript ?: error("No transcript yet")
+            val transcript = requireNote(uid).transcript ?: error("No transcript yet")
             val approved = TranscriptReviewEditor.approve(transcript)
-            val saved = upsert(note.copy(transcript = approved, reviewDirty = true))
+            // The approval is merged into the CURRENT note under the lock. Every write-side field is owned by
+            // the transform (not a whole snapshot), so a context address or another edit that landed between the
+            // read above and this write is preserved rather than erased.
+            val saved = upsertStatus(uid) { current ->
+                current.copy(
+                    transcript = approved,
+                    reviewDirty = true,
+                    titleProvisional = false,
+                    summaryStale = false,
+                    actionsStale = false,
+                )
+            } ?: error("note $uid not found")
             // Malformed corrections are rejected inside `learn` (offset and anchor checks), so an approved
             // review always reaches this point and no unreviewed entry can be persisted. A real IO failure is
             // still surfaced through the Result rather than hidden.
@@ -417,12 +424,15 @@ internal class NotesRepositoryImpl(
     suspend fun endEnrichment(uid: String) = mutex.withLock { enriching.remove(uid) }
     suspend fun isEnriching(uid: String): Boolean = mutex.withLock { uid in enriching }
 
-    /** Enrichment folded in the changes it missed; nothing is left to refresh. Returns true when it did. */
-    suspend fun markReviewRefreshed(uid: String): Boolean = mutex.withLock {
-        val note = find(uid) ?: return@withLock false
-        upsert(note.copy(reviewDirty = false, titleProvisional = false))
-        true
-    }
+    /**
+     * Enrichment folded in the changes it missed; nothing is left to refresh. Returns true when it did.
+     *
+     * Uses [upsertStatus] (which takes the mutex itself) rather than a nested `mutex.withLock { upsert(...) }`:
+     * `Mutex` is not reentrant, so a lock held across an `upsert` call would self-deadlock. A note deleted while
+     * enrichment ran returns null and is reported as not refreshed rather than resurrected.
+     */
+    suspend fun markReviewRefreshed(uid: String): Boolean =
+        upsertStatus(uid) { it.copy(reviewDirty = false, titleProvisional = false) } != null
 
     /**
      * Marks a note as read in the review accounting only. Deliberately does not touch review state: opening a
@@ -468,21 +478,27 @@ internal class NotesRepositoryImpl(
     }
 
     /**
-     * Applies a review edit while enrichment may be running. The edit always persists; if enrichment is
-     * in flight it only marks the note dirty instead of racing a refresh, and the queue picks the change up
-     * after it settles (see [ProcessingQueueImpl]).
+     * Applies a review edit while enrichment may be running. The edit always persists against the CURRENT note
+     * under the repository lock (a whole snapshot captured by the caller is never written back), and
+     * [onNoteChanged] is notified with the stored note.
+     *
+     * Unlike the old shape, `reviewDirty` is not what protects a mid-run edit here: whether the edit is newer
+     * than a running enrichment pass is decided by comparing transcript revisions (see
+     * [transcriptRevision]/[ProcessingQueueImpl]), so a rename/identify or accept/reject that does not set the
+     * flag is still preserved. `reviewDirty` is only set so the queue knows to refresh once the run settles.
      */
-    private suspend fun apply(note: Note, transcript: Transcript, edited: Boolean) {
-        val stale = edited && (note.summary != null || note.suggestions.isNotEmpty() || note.title != null)
-        val updated = note.copy(
-            transcript = transcript,
-            reviewDirty = note.reviewDirty || (edited && isEnriching(note.uid)),
-            titleProvisional = edited || note.titleProvisional,
-            summaryStale = stale || note.summaryStale,
-            actionsStale = stale || note.actionsStale,
-            titleIsUserEdited = note.titleIsUserEdited,
-        )
-        upsert(updated)
+    private suspend fun apply(uid: String, transcript: Transcript, edited: Boolean) {
+        val updated = upsertStatus(uid) { current ->
+            val stale = edited && (current.summary != null || current.suggestions.isNotEmpty() || current.title != null)
+            current.copy(
+                transcript = transcript,
+                reviewDirty = current.reviewDirty || (edited && uid in enriching),
+                titleProvisional = edited || current.titleProvisional,
+                summaryStale = stale || current.summaryStale,
+                actionsStale = stale || current.actionsStale,
+                titleIsUserEdited = current.titleIsUserEdited,
+            )
+        } ?: return
         onNoteChanged(updated)
     }
 
@@ -543,13 +559,44 @@ internal class NotesRepositoryImpl(
         return runCatching { sha256Hex(audio) }.getOrNull()?.takeIf { it.isNotBlank() }
     }
 
+    /**
+     * Applies [block] to the CURRENT retained note under the repository lock and persists the result. A caller
+     * that read the note outside the lock must not write a whole snapshot back: a geocode merge or another edit
+     * that landed in between would be erased. Returns failure when the note is gone, so a late write can never
+     * resurrect a deleted note.
+     */
     private suspend fun mutate(uid: String, block: (Note) -> Note): Result<Unit> = runCatching {
-        val updated = block(requireNote(uid))
-        upsert(updated)
+        val updated = upsertStatus(uid, block) ?: throw IllegalArgumentException("note $uid not found")
         onNoteChanged(updated)
     }
 
     companion object {
+        /**
+         * A cheap structural revision of a transcript, used to decide whether a note's transcript changed while
+         * an enrichment pass was running. It covers text, review decisions, approval and every speaker field
+         * (label, person, identity, excerpt) without hashing audio or embeddings, so a rename/identify or an
+         * accept/reject that does not set any dirty flag is still detected as a change.
+         */
+        fun transcriptRevision(t: Transcript?): String {
+            t ?: return "none"
+            val review = t.review
+            return buildString {
+                append(t.text.hashCode()).append('|')
+                append(t.rawText?.hashCode() ?: 0).append('|')
+                append(review?.approved).append('|')
+                append(review?.approvedText?.hashCode() ?: 0).append('|')
+                t.segments.forEach { append(it.speakerId).append(':').append(it.text.hashCode()).append(';') }
+                t.speakers.forEach {
+                    append(it.id).append(':').append(it.label.hashCode()).append(':')
+                        .append(it.personId?.hashCode() ?: 0).append(':').append(it.identity).append(';')
+                }
+                review?.corrections?.forEach {
+                    append(it.id.hashCode()).append(':').append(it.decision).append(':')
+                        .append(it.replacement.hashCode()).append(';')
+                }
+            }
+        }
+
         /**
          * Production recompute: runs the real on-device [app.notebuddy.core.speaker.SpeakerVoices] extractor,
          * which validates silence/short/overlap, the pinned model size + SHA256, and embedding finiteness, and

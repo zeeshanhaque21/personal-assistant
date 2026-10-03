@@ -221,8 +221,12 @@ class ContextPersistenceRegressionTest {
         )
         val wire = requireNotNull(NoteCodec.compactWire(ctx))
         val sent = wire.getDouble("accuracyMeters")
-        assertTrue("a 3 m fix cannot arrive as 3 m at an ~11 m grid", sent >= 3.0)
-        assertTrue("accuracy is never claimed below the measured value", sent >= 3.0)
+        // The 4 dp trim moves this point off the grid, so the sent accuracy must be strictly above the measured
+        // 3 m (a ">= 3 twice" tautology would not catch a regression that sent the raw 3 m) and stay within the
+        // bounded 4 dp quantization error (< 12 m). This pins the documented behaviour without hardcoding a
+        // platform-dependent rounding digit.
+        assertTrue("a 3 m fix cannot arrive as 3 m once the coordinate is trimmed to 4 dp; got $sent", sent > 3.0)
+        assertTrue("the sent accuracy is the bounded quantization floor, not an invented figure; got $sent", sent < 12.0)
         assertTrue(wire.getBoolean("approximate"))
     }
 

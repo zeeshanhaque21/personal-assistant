@@ -43,7 +43,8 @@ import java.io.File
  * FAILED with the exact message and leaves the WAV on disk so [NotesRepository.reprocess] can retry.
  */
 internal class ProcessingQueueImpl(
-    private val context: Context,
+    /** Android Context for the real STT/suggester backends; null only when tests inject both seams. */
+    private val context: Context?,
     private val models: ModelRepositoryImpl,
     private val notes: NotesRepositoryImpl,
     private val scope: CoroutineScope,
@@ -56,6 +57,25 @@ internal class ProcessingQueueImpl(
     private val onSuggestions: (Note) -> Unit = {},
     private val speakerLibrary: app.notebuddy.core.speaker.SpeakerLibrary? = null,
     private val correctionMemory: app.notebuddy.core.llm.CorrectionMemory? = null,
+    /**
+     * Test seam: replaces the on-device STT engine so a JVM test can drive the real queue loop end to end
+     * without an Android Context or model files. Production leaves this null and [ensureStt] builds the engine
+     * named by the settings.
+     */
+    private val sttFactory: ((SttEngine) -> SttTranscriber)? = null,
+    /**
+     * Test seam: replaces the guarded diarization pass. Production leaves this null and uses [DiarizerGuard]
+     * against the real model; a JVM test injects a deterministic result so the queue loop runs without a Context,
+     * model files or a GPU. Returning null is the "diarizer unavailable" case.
+     */
+    private val diarize: ((WindowedWavReader, Boolean) -> GuardedDiarization?)? = null,
+    /**
+     * Test seam: replaces the SUGGEST stage's LLM call so the merge path can be exercised with a deterministic
+     * result. Production leaves this null and [ActionSuggester] runs against the real backend.
+     */
+    private val suggester: ((Note, Boolean) -> app.notebuddy.core.llm.ActionSuggester.Result)? = null,
+    /** Test seam: replaces the on-device speaker-voice extraction used after SUGGEST. */
+    private val voiceExtract: ((File, File, app.notebuddy.domain.Transcript) -> app.notebuddy.domain.Transcript)? = null,
 ) : ProcessingQueue {
 
     private val _active = MutableStateFlow<ProcessingProgress?>(null)
@@ -70,8 +90,28 @@ internal class ProcessingQueueImpl(
 
     private var stt: SttTranscriber? = null
     private var sttEngine: SttEngine? = null
-    private val diar = DiarizerGuard(context, models)
+    // Lazy so a JVM test that injects the STT, diarize and SUGGEST seams never needs a real Android Context or
+    // model files; production touches it on the first DIARIZE stage exactly as before.
+    private val diar by lazy { DiarizerGuard(requireNotNull(context), models) }
     private var workerStarted = false
+
+    /**
+     * The transcript revision each in-flight run was launched against, keyed by uid. Used by
+     * [seedTranscriptRevisions] / [clearTranscriptRevision] so a user edit made before enrichment even began is
+     * still comparable. Guarded by [lock]; bounded to the notes that actually have a run in flight.
+     */
+    private val runRevisions = HashMap<String, String>()
+
+    private suspend fun seedTranscriptRevisions(uid: String, note: Note, revision: String) {
+        lock.withLock { runRevisions[uid] = revision }
+    }
+
+    private suspend fun clearTranscriptRevision(uid: String) {
+        lock.withLock { runRevisions.remove(uid) }
+    }
+
+    /** A pipeline failure that carries a caller-safe message; the raw cause is never persisted or surfaced. */
+    internal class PipelineFailure(val userMessage: String, cause: Throwable? = null) : Exception(userMessage, cause)
 
     fun start() {
         if (workerStarted) return
@@ -112,11 +152,22 @@ internal class ProcessingQueueImpl(
             return
         }
 
+        // One pipeline run. The revision pinned here is the note's transcript BEFORE the STT/SUGGEST pass; the
+        // merge later refuses to overwrite a transcript the user changed during the run. A fixed revision
+        // captured at the very start (rather than a dirty flag checked at merge time) also covers a rename,
+        // identify or accept/reject that lands between SUGGESTING and beginEnrichment without setting a flag.
+        val runRevision = NotesRepositoryImpl.transcriptRevision(note.transcript)
+        seedTranscriptRevisions(uid, note, runRevision)
+
         // Checkpoint lives beside the audio, inside the note's own directory; the store owns that directory and
         // deletes it with the note, so a checkpoint can never outlive the audio it describes.
         val ckptFile = PipelineCheckpoint.file(audioDir)
         val audioBytes = audio.length()
         val audioModified = audio.lastModified()
+
+        // The FULL input transcript the enrichment pass is judged against: captured at the same instant as
+        // runRevision, so a transcript edited mid-run compares as different and the edit wins.
+        val runInputTranscript = note.transcript
 
         try {
             val engine = ensureStt()
@@ -166,8 +217,14 @@ internal class ProcessingQueueImpl(
                 // Guard: if ASR produced speech but diarization produced nothing usable, rerun on a safer config
                 // rather than shipping a transcript with no speaker labels and no explanation. See DiarizerGuard.
                 val guarded = withContext(Dispatchers.IO) {
-                    diar.runStream(reader, sttResult.words.isNotEmpty()) { f ->
-                        _active.value = ProcessingProgress(uid, ProcessingStage.DIARIZE, f)
+                    val injected = diarize
+                    if (injected != null) {
+                        injected(reader, sttResult.words.isNotEmpty())
+                            ?: GuardedDiarization(null, "diarizer unavailable")
+                    } else {
+                        diar.runStream(reader, sttResult.words.isNotEmpty()) { f ->
+                            _active.value = ProcessingProgress(uid, ProcessingStage.DIARIZE, f)
+                        }
                     }
                 }
                 val diarResult = guarded.result
@@ -193,12 +250,21 @@ internal class ProcessingQueueImpl(
                     diarizationModel = guarded.diarizationModelLabel,
                     processingMs = totalMs,
                 )
+                // Gate on the transcript actually changing: if the user edited the transcript while STT ran, the
+                // stale machine transcript must not replace the edit. The signal is a revision compare, not a
+                // flag, so an edit made before beginEnrichment is caught too.
+                val transcriptEditedDuringRun =
+                    notes.find(uid)?.transcript?.let { NotesRepositoryImpl.transcriptRevision(it) != runRevision } == true
                 val ready = notes.upsertStatus(uid) { current ->
-                    current.copy(
-                        status = NoteStatus.READY,
-                        transcript = transcript,
-                        error = null,
-                    )
+                    if (transcriptEditedDuringRun) {
+                        current.copy(status = NoteStatus.READY, error = null, reviewDirty = true)
+                    } else {
+                        current.copy(
+                            status = NoteStatus.READY,
+                            transcript = transcript,
+                            error = null,
+                        )
+                    }
                 } ?: return
                 // READY means the transcript is durable; the checkpoint has no further use.
                 withContext(Dispatchers.IO) { ckptFile.delete() }
@@ -210,18 +276,23 @@ internal class ProcessingQueueImpl(
                 )
                 // SUGGEST runs after the transcript is durable, and is best-effort: a missing model or a bad
                 // remote URL must leave a READY note, not a FAILED one (plan Q2).
-                suggestNow(ready, forceRemote = false)
+                suggestNow(notes.find(uid) ?: ready, runRevision, runInputTranscript, forceRemote = false)
             } finally {
                 withContext(Dispatchers.IO) { runCatching { reader.close() } }
             }
         } catch (t: Throwable) {
             // The checkpoint is deliberately left in place: a process kill or a transient failure resumes from it.
             Log.w(TAG, "processing $uid failed", t)
-            fail(note, t.message ?: t.javaClass.simpleName)
+            fail(note, failureMessage(t))
         } finally {
             _active.value = null
+            clearTranscriptRevision(uid)
         }
     }
+
+    /** A user-facing message for an unexpected pipeline failure that never leaks the raw exception text. */
+    private fun failureMessage(t: Throwable): String =
+        if (t is PipelineFailure) t.userMessage else "Processing failed. Try again."
 
     private suspend fun fail(note: Note, message: String) {
         notes.upsertStatus(note.uid) { it.copy(status = NoteStatus.FAILED, error = message) }
@@ -232,15 +303,32 @@ internal class ProcessingQueueImpl(
      * the summary and the deduped actions, then notifies. A failure is logged and the note stays READY: a
      * suggestion is an addition to a note, never a reason for the note to be unusable.
      */
-    private suspend fun suggestNow(note: Note, forceRemote: Boolean) {
+    private suspend fun suggestNow(
+        note: Note,
+        runRevision: String,
+        runInputTranscript: app.notebuddy.domain.Transcript?,
+        forceRemote: Boolean,
+        /**
+         * True for the internal refresh pass after a mid-run user edit: enrichment runs to fold the edit into the
+         * title/summary/actions, but the note's OWN transcript is authoritative and must never be replaced by the
+         * fresh machine transcript (which predates the user's edit). Without this the refresh loop would silently
+         * undo the very edit that triggered it.
+         */
+        preserveTranscript: Boolean = false,
+    ) {
         if (note.transcript == null) return
         _active.value = ProcessingProgress(note.uid, ProcessingStage.SUGGEST, null)
         notes.upsertStatus(note.uid) { it.copy(status = NoteStatus.SUGGESTING) } ?: return
         notes.beginEnrichment(note.uid)
+        // The input transcript this pass is enriching. If the note's transcript differs from this at merge time,
+        // the user changed it during the run (via any edit path, with or without a flag) and the edit wins.
+        val enrichmentInput = runInputTranscript ?: note.transcript
         try {
             val result = withContext(Dispatchers.IO) {
+                val fake = suggester
+                if (fake != null) return@withContext fake(note, forceRemote)
                 ActionSuggester(
-                    context = context,
+                    context = requireNotNull(context) { "no Android Context for the real suggester" },
                     settings = settings,
                     secrets = secrets,
                     correctionHints = {
@@ -269,6 +357,9 @@ internal class ProcessingQueueImpl(
             // transcript still gets voices and a pending-identification prompt.
             val identifiedTranscript = withContext(Dispatchers.IO) {
                 val base = requireNotNull(enrichedTranscript)
+                val extract = voiceExtract
+                if (extract != null) return@withContext extract(File(requireNotNull(note.audioPath)),
+                    models.path(ModelCatalog.SPEAKER_VOICE.files.single().name), base)
                 try {
                     val voices = SpeakerVoices().extract(
                         File(requireNotNull(note.audioPath)),
@@ -295,7 +386,7 @@ internal class ProcessingQueueImpl(
                 }
             }
             val updated = notes.upsertStatus(note.uid) { current ->
-                merge(current, result, identifiedTranscript)
+                merge(current, result, identifiedTranscript, enrichmentInput, preserveTranscript)
             } ?: run {
                 Log.i(TAG, "note ${note.uid} removed before suggestions; nothing to persist")
                 notes.endEnrichment(note.uid)
@@ -314,10 +405,11 @@ internal class ProcessingQueueImpl(
             // a suspend call in a cancelled scope throws before it persists anything. Without this the note stays
             // SUGGESTING for good - the note list shows it as still transcribing, with no Re-suggest button to
             // recover from, and only "Reprocess" clears it. Applied to the CURRENT note so a status write never
-            // erases a context address or concurrent edit that landed during the run.
+            // erases a context address or concurrent edit that landed during the run. The reason is a fixed
+            // message, never the raw throwable text, so no transcript key or arbitrary upstream string persists.
             withContext(NonCancellable) {
                 notes.upsertStatus(note.uid) { it.copy(status = NoteStatus.READY, error = null,
-                    enrichmentError = "Transcript enrichment failed: ${t.message ?: t.javaClass.simpleName}") }
+                    enrichmentError = "Transcript enrichment failed: ${failureMessage(t)}") }
             }
         } finally {
             notes.endEnrichment(note.uid)
@@ -325,9 +417,22 @@ internal class ProcessingQueueImpl(
         }
         // A transcript change landed while enrichment ran: refresh once, now that the edit is settled.
         val settled = notes.find(note.uid)
-        if (settled?.reviewDirty == true && settled.transcript?.review?.approved == true) {
-            notes.markReviewRefreshed(note.uid)
-            resuggest(note.uid, remote = false)
+        val settledChanged = settled?.transcript?.let {
+            NotesRepositoryImpl.transcriptRevision(it) != runRevision
+        } == true
+        if (settled != null && settledChanged && settled.transcript?.review?.approved == true) {
+            if (notes.markReviewRefreshed(note.uid)) {
+                // Re-run enrichment on the settled (user) transcript to fold the missed edit into the title,
+                // summary and actions, while never replacing that transcript with the stale machine one.
+                val refreshed = notes.find(note.uid) ?: return
+                val rev = NotesRepositoryImpl.transcriptRevision(refreshed.transcript)
+                seedTranscriptRevisions(note.uid, refreshed, rev)
+                try {
+                    suggestNow(refreshed, rev, refreshed.transcript, forceRemote = false, preserveTranscript = true)
+                } finally {
+                    clearTranscriptRevision(note.uid)
+                }
+            }
         }
     }
     /**
@@ -335,14 +440,27 @@ internal class ProcessingQueueImpl(
      * manual tags win; completed or dismissed action states survive a refresh; correction memory is fed from
      * an approved review and its hints are attached to the enrichment result for future passes.
      *
-     * [current] is the note as it stands NOW (read under the repository lock). All input-side decisions (user
-     * title/tags, keep-transcript, action state) are judged against [current], so an edit or a merged address
-     * that landed during the run is never overwritten; the run's own outputs (transcript, summary, suggestions)
-     * are applied on top.
+     * [current] is the note as it stands NOW (read under the repository lock). Whether the transcript changed
+     * during the run is decided by comparing [current]'s transcript revision to the run's [runInputTranscript],
+     * NOT by a dirty flag: a speaker rename/identify or a correction accept/reject that lands mid-run (and sets
+     * no flag) still makes the user's transcript win over the model's. All other input-side decisions (user
+     * title/tags, action state) are judged against [current] too, so an edit or a merged address that landed
+     * during the run is never overwritten; the run's own outputs are applied on top.
      */
-    private fun merge(current: Note, result: ActionSuggester.Result, transcript: app.notebuddy.domain.Transcript?): Note {
-        // Changes made while enrichment ran are newer than the run's input; keep the note's transcript in that case.
-        val keepNoteTranscript = current.reviewDirty
+    private fun merge(
+        current: Note,
+        result: ActionSuggester.Result,
+        transcript: app.notebuddy.domain.Transcript?,
+        runInputTranscript: app.notebuddy.domain.Transcript?,
+        preserveTranscript: Boolean = false,
+    ): Note {
+        // A user edit newer than the run's input: keep the note's transcript and any settled review state. The
+        // refresh pass additionally always preserves the note's own transcript: it re-runs enrichment only to fold
+        // a mid-run edit into the surrounding fields, and the fresh machine transcript it produces predates that
+        // edit.
+        val keepNoteTranscript = preserveTranscript ||
+            NotesRepositoryImpl.transcriptRevision(current.transcript) !=
+            NotesRepositoryImpl.transcriptRevision(runInputTranscript)
         return current.copy(
             status = NoteStatus.READY,
             title = if (current.titleIsUserEdited) current.title else result.enrichment?.title ?: current.title,
@@ -382,7 +500,13 @@ internal class ProcessingQueueImpl(
     suspend fun resuggest(uid: String, remote: Boolean) {
         val note = notes.find(uid) ?: return
         if (note.transcript == null) return
-        suggestNow(note, forceRemote = remote)
+        val revision = NotesRepositoryImpl.transcriptRevision(note.transcript)
+        seedTranscriptRevisions(uid, note, revision)
+        try {
+            suggestNow(note, revision, note.transcript, forceRemote = remote)
+        } finally {
+            clearTranscriptRevision(uid)
+        }
     }
 
     /**
@@ -393,7 +517,9 @@ internal class ProcessingQueueImpl(
         val want = settings().sttEngine
         stt?.let { if (sttEngine == want) return it else it.close() }
         return withContext(Dispatchers.IO) {
-            SttTranscribers.create(context, context.assets, models.dir, want).also {
+            val created = sttFactory?.invoke(want)
+                ?: SttTranscribers.create(requireNotNull(context), requireNotNull(context).assets, models.dir, want)
+            created.also {
                 stt = it
                 sttEngine = want
             }
