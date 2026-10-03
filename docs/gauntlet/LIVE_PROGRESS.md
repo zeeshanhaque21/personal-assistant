@@ -1,5 +1,11 @@
 # Note Buddy gauntlet live progress
 
+## Atomic memory recovery candidate validation
+
+The memory builder completed the no-prior-unlink ordering and verified blocked-document readback, with a real failed temporary-path write reproduced before repair.
+Lead forced full Gradle rerun passes 383 core tests with zero failures/errors and two skips, plus 33 app tests with zero failures/errors/skips; all XML results are fresh.
+Independent round-seven memory review is running; this candidate is not physical acceptance.
+
 ## Shifted-DST repair validation
 
 The date builder completed atomic endpoint fallback and typed local grounding-failure evidence for the remaining shifted-DST warning case.

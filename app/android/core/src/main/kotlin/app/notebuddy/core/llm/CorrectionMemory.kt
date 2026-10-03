@@ -423,16 +423,15 @@ internal class CorrectionMemory(private val dir: File) {
         val tombstones = linkedSetOf<String>()
         // N2: a present marker of ANY value other than boolean false or JSON null blocks. Coercion
         // (`optBoolean`) would silently lift the block for a damaged marker such as 1, "yes", an object or an
-        // array. Presence is what matters, not the value's type.
-        var markerPresent = false
+        // array. Presence is what matters, not the value's type. Only boolean `false` and JSON `null` leave the
+        // store unblocked, matching the documented contract and the round-6 critic matrix.
         var recoveryBlocked = false
         if (root != null && root.has("recoveryBlocked")) {
             when (val marker = root.opt("recoveryBlocked")) {
                 is Boolean -> recoveryBlocked = marker
                 null -> recoveryBlocked = false
-                else -> { recoveryBlocked = true; markerPresent = true }
+                else -> recoveryBlocked = true
             }
-            markerPresent = markerPresent || recoveryBlocked
         }
         if (root != null && root.has("deletedSources")) {
             when (val tombValue = root.opt("deletedSources")) {
@@ -464,32 +463,53 @@ internal class CorrectionMemory(private val dir: File) {
                 persisted = true, journalTrusted = false)
         }
         if (shapeIncompatible || recoveryBlocked) {
-            // The transition into a blocked store: verify the sanitized quarantine FIRST, then atomically replace
-            // the live snapshot with the durable content-free blocked document. The original is never unlinked
-            // before its replacement exists, so a crash here cannot leave a fresh, unblocked store (critic N4).
-            val preserved = quarantineSnapshot()
-            val block = recoveryBlocked || unparseable || !preserved
+            // The transition into a blocked store. Ordering is privacy-critical (critic N4): when a blocked
+            // document will be written, it is made durable BEFORE the damaged original is unlinked, and the
+            // original is unlinked only once that marker is durable. A removal followed by a failed write (a
+            // swallowed exception, a pre-existing `.tmp` directory) would otherwise leave no live snapshot, so a
+            // restart would read a fresh, unblocked store and replay the excerpt back in.
+            //
+            // `block` is decided before the unlink: an unparseable or malformed-deletion-metadata document is
+            // blocked; a merely shape-incompatible one is not (it is only quarantined), matching round 4.
+            var block = recoveryBlocked || unparseable
+            // Capture the damaged bytes and take the sanitized quarantine copy WITHOUT unlinking the original.
+            // The unlink is deferred and performed only on the non-blocked path, after a verified sanitized copy,
+            // or never on the blocked path because the blocked document (or the preserved original) is the live
+            // file. Unlinking here would delete the marker we are about to write (critic N4, and the B1/N1
+            // snapshot-integrity assertions).
+            val damaged = runCatching { snapshotFile.readBytes() }.getOrNull()
+            val preserved = damaged != null && quarantineSnapshot(unlinkOriginal = false)
+            var markerDurable = if (block) writeBlockedDoc(blockedDocument(tombstones)) else false
+            // A sanitized copy that could not be preserved is itself unrecoverable: escalate to blocked. The
+            // original is still present (the unlink was deferred), so the marker write supersedes it in place.
+            if (!preserved && !block) {
+                block = true
+                markerDurable = writeBlockedDoc(blockedDocument(tombstones))
+            }
+            // Supersede the damaged original only when a durable live file exists that is NOT the original
+            // itself. On the blocked path the verified blocked document IS the live file, so nothing is
+            // unlinked. On the non-blocked quarantine path the sanitized `.corrupt-` copy stands in for the
+            // original, so the damaged original is removed. Only an un-preservable, un-blockable store keeps the
+            // original in place (fail closed).
+            if (!block && preserved) {
+                runCatching { snapshotFile.delete() }
+            } else if (!block) {
+                block = true
+            }
             // The journal of a damaged or blocked snapshot is not replayed on the next start (critic N1).
             var quarantineJournal = false
             if (block) {
-                // A blocked store must re-arm the refusal on the next start. The quarantined copy is not on the
-                // live path, so write a clean canonical snapshot carrying the recovered tombstones and the
-                // content-free block marker to `snapshotFile` itself. It holds no transcript text, so it is safe
-                // to be the live file, and it makes the block durable without any in-memory-only state (M3).
-                val blockedDoc = JSONObject().put("version", 1)
-                    .put("entries", JSONArray())
-                    .put("deletedSources", JSONArray().also { arr -> tombstones.forEach { arr.put(it) } })
-                    .put("recoveryBlocked", true)
-                runCatching { writeTextAtomic(snapshotFile, blockedDoc.toString()) }
                 // Quarantine the journal so its stale excerpt bytes are removed from the live path and never
                 // replayed (critic N1). Best effort; a failure leaves the bytes but they are never trusted.
                 quarantineJournal = quarantineJournalFile()
             }
-            // `loaded = !block` stops writes only for a genuinely un-preservable snapshot. A canonical blocked
-            // store is `loaded = true`; it refuses learning but still allows deletion cleanup and a stable
-            // re-open (critic N1, N3).
-            return Snapshot(rows = mutableListOf(), loaded = !block, deletedSources = tombstones,
-                recoveryBlocked = block, persisted = block, journalTrusted = !quarantineJournal && !block)
+            val loaded = !block || markerDurable
+            // `persisted` means the live snapshot already carries the canonical blocked document, so `load` need
+            // not rewrite it (critic M2/TB2, N3). For a non-blocked quarantine the tombstones still need a
+            // durable rewrite; only a verified blocked marker is persisted.
+            return Snapshot(rows = mutableListOf(), loaded = loaded, deletedSources = tombstones,
+                recoveryBlocked = block, persisted = block && markerDurable,
+                journalTrusted = !quarantineJournal && !block)
         }
         val array = entries as? JSONArray ?: return Snapshot(mutableListOf(), true, tombstones, false, persisted = false)
         val rows = MutableList(array.length()) { array.optJSONObject(it) ?: JSONObject() }
@@ -556,8 +576,14 @@ internal class CorrectionMemory(private val dir: File) {
      * every `context` excerpt stripped: parseable JSON has its `evidence` arrays removed, and unparseable bytes
      * have their `"context":"..."` values textually blanked. The approved vocabulary, ids and person scope are
      * kept, so the quarantined file is still a useful recovery record without the transcript text.
+     *
+     * [unlinkOriginal] controls whether the live snapshot is removed once the sanitized copy is durable. It is
+     * true for the pure preservation path. The blocked-transition caller passes false when its own durable
+     * replacement could not be written, so the operator's only copy is never unlinked before a replacement
+     * exists: a removal followed by a failed blocked write would leave a fresh, unblocked store whose journal
+     * replay resurrects the excerpt (critic N4).
      */
-    private fun quarantineSnapshot(): Boolean {
+    private fun quarantineSnapshot(unlinkOriginal: Boolean = true): Boolean {
         val bytes = runCatching { snapshotFile.readBytes() }.getOrNull() ?: return false
         val quarantineBytes = stripExcerpts(bytes)
         for (attempt in 0 until 1000) {
@@ -568,8 +594,9 @@ internal class CorrectionMemory(private val dir: File) {
             val wrote = runCatching { target.writeBytes(quarantineBytes) }.isSuccess &&
                 runCatching { target.isFile && target.readBytes().contentEquals(quarantineBytes) }.getOrDefault(false)
             if (wrote) {
-                // Drop the original once a sanitized copy is durably on disk. If the delete fails the original
-                // remains; it is not a second unsanitized copy, so nothing leaks either way.
+                // Drop the original once a sanitized copy is durably on disk, unless the caller has already
+                // superseded it with a durable blocked document and asked to keep the original in place.
+                if (!unlinkOriginal) return true
                 if (runCatching { snapshotFile.delete() }.getOrDefault(false)) return true
                 // The copy exists; leave it and let the caller fail closed on the un-deletable original.
                 return true
@@ -577,6 +604,30 @@ internal class CorrectionMemory(private val dir: File) {
             runCatching { target.delete() }
         }
         return false
+    }
+
+    /**
+     * The canonical content-free blocked document: version 1, an empty `entries` array, the recovered tombstones
+     * and the `recoveryBlocked` marker. It carries no transcript text, so it is safe to be the live snapshot.
+     */
+    private fun blockedDocument(tombstones: Set<String>) = JSONObject().put("version", 1)
+        .put("entries", JSONArray())
+        .put("deletedSources", JSONArray().also { arr -> tombstones.forEach { arr.put(it) } })
+        .put("recoveryBlocked", true)
+        .toString()
+
+    /**
+     * Writes the content-free blocked document to the live snapshot path and verifies the bytes landed. Returns
+     * true only when the live file exists and its content is exactly [blockedText], so the caller never treats a
+     * swallowed write failure as a durable marker (critic N4). The generic atomic-write helper is used
+     * unchanged; the verification is what makes its failure observable instead of silent.
+     */
+    private suspend fun writeBlockedDoc(blockedText: String): Boolean {
+        val wrote = runCatching { writeTextAtomic(snapshotFile, blockedText) }.isSuccess
+        if (!wrote) return false
+        // Verify by content, not by "no exception": a rename that did not land, or a stale file, would
+        // otherwise pass. The blocked document is tiny, so a full read is cheap.
+        return runCatching { snapshotFile.isFile && snapshotFile.readText() == blockedText }.getOrDefault(false)
     }
 
     /**

@@ -713,4 +713,39 @@ class CorrectionMemoryPrivacyDurabilityTest {
         restarted.learn(secretNote(secret), "phone:u1")
         assertFalse("a mutation-free restart still refuses the late learn", allBytes(dir).contains(secret))
     }
+
+    /**
+     * Round-7 N4: the blocked transition must not unlink the damaged original before a durable replacement
+     * exists. A pre-existing NON-EMPTY directory at the atomic-write temp path (`correction-memory.json.tmp`)
+     * makes `writeTextAtomic` throw, so the blocked document cannot be written. The original must survive byte
+     * for byte, and once the fault is cleared a reopen must re-read it and STILL refuse learning: the excerpt
+     * must never be replayed back in. This fails on the round-5 baseline, which unlinked the original inside
+     * `quarantineSnapshot` before the blocked write, leaving a fresh unblocked store.
+     */
+    @Test fun blockedWriteFailureKeepsOriginalAndStaysRefused() = runBlocking {
+        val dir = memoryDir()
+        val secret = "We need teh report."
+        File(dir, "correction-memory.json").writeText(
+            "{\"version\":1,\"entries\":[{\"id\":\"i1\",\"original\":\"teh\",\"replacement\":\"the\"," +
+                "\"personId\":\"\",\"evidence\":[{\"source\":\"phone:u1\",\"context\":\"$secret\"}]}]," +
+                "\"deletedSources\":5}")
+        val originalBytes = File(dir, "correction-memory.json").readBytes()
+        // Fault: the atomic-write temp path is a non-empty directory, so the rename/copy cannot land.
+        val blocker = File(dir, "correction-memory.json.tmp")
+        blocker.mkdirs()
+        File(blocker, "x").writeText("x")
+        val m = CorrectionMemory(dir)
+        runCatching { m.entries() }
+        assertTrue("the damaged original is not unlinked before the blocked document is durable",
+            File(dir, "correction-memory.json").isFile)
+        assertTrue("the original is byte-for-byte intact",
+            File(dir, "correction-memory.json").readBytes().contentEquals(originalBytes))
+        // Clear the fault and reopen: the store must re-read the original, re-block, and refuse learning.
+        File(blocker, "x").delete()
+        blocker.delete()
+        val reopened = CorrectionMemory(dir)
+        reopened.entries()
+        reopened.learn(secretNote(secret), "phone:u1")
+        assertFalse("after the failed blocked write the excerpt is not resurrected", allBytes(dir).contains(secret))
+    }
 }

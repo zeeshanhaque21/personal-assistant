@@ -1,5 +1,13 @@
 # Correction memory privacy and durability repair
 
+## Lead forced validation of atomic recovery repair
+
+The initial Gradle check was up to date, so the lead forced both full test tasks to execute with rerun-tasks.
+Fresh results pass: 383 core tests with zero failures/errors and two skips, plus 33 app tests with zero failures/errors/skips.
+All 45 core and six app result XML files were refreshed.
+Independent round-seven review is running against the actual temporary-path write failure and original-copy preservation.
+Physical review/delete/restart remains unverified.
+
 ## Lead full-suite validation of memory round six
 
 Actual integrated Gradle validation passes 379 core tests with zero failures/errors and two skips, plus 33 app tests with zero failures/errors/skips.
@@ -464,4 +472,56 @@ Prior suites re-run against the repair with no regression: full harness 34 of 34
 
 N1, N2, N3 and N4 are repaired and differentially proven. `Journal.kt` needed no change (byte-identical to HEAD); the `CorrectionMemory` journal path is derived from `dir`, so no accessor was added to the utility.
 Remaining outside this worker's ownership: lead runs the real Gradle core and app suites, performs the device learn/delete/restart confirmation, and commits the owned files (currently uncommitted in the shared tree).
+This is evidence from an isolated local source harness, distinct from device acceptance, and is not a self-approval.
+
+## Critic round 7 repair (N4, the real fault)
+
+Round 6 claimed the N4 ordering fix, but an independent round-7 critic with live fault injection showed the claim was wrong. The round-6 `quarantineSnapshot` still unlinked the damaged original at the delete line, and the blocked-document write afterwards was wrapped in `runCatching`, so its failure was silent. When the atomic write's temp path was blocked, the original had already been removed and no marker was written: a restart read a fresh, unblocked store and the journal replay resurrected the excerpt. The round-6 comment claiming the original was never unlinked before the replacement contradicted the helper.
+
+### Exact fault (reproduced first)
+
+`build/gauntlet-memory-critic-round6/Falsify6.kt` W1b: write a damaged live-rows snapshot, then create a NON-EMPTY directory at `correction-memory.json.tmp` so `writeTextAtomic`'s `FileOutputStream(tmp)` throws `FileNotFoundException`. Baseline result at round-5 `21e37db`: the original is gone, files `[correction-memory.json.tmp]`, and `learn accepted=true` after the fault is cleared. Two N4 assertions FAIL.
+
+A minimal spike of the primitive confirmed the mechanism: `FileOutputStream(<non-empty directory>)` throws, `writeTextAtomic` throws (it does not silently succeed), the caller's `runCatching` swallowed it, and the original had been deleted at the earlier line.
+
+### Fix
+
+- `writeBlockedDoc` writes the blocked document and then READS IT BACK and compares by content. A swallowed exception or a rename that did not land is now observable, not assumed.
+- Ordering: the damaged bytes are read, the sanitized quarantine copy is taken WITHOUT unlinking, then the blocked document is written and verified. The original is superseded only on the non-blocked quarantine path (the sanitized copy stands in for it) or left in place when the marker could not be made durable. On the blocked path the verified blocked document IS the live file, so nothing is unlinked.
+- Fail closed: if the blocked marker cannot be made durable, `loaded` is false, so `writable` is false (no later write overwrites the operator's only copy) and `privacyEnabled` is false (learning stays refused). The original remains on disk and a restart re-reads and re-blocks it. The `!preserved` escalation from round 4 is retained.
+- `quarantineSnapshot` gained an `unlinkOriginal` parameter (default true for the pure preservation path).
+
+### Differential against the current HEAD `eae339a`
+
+The lead committed a round-six core and app pass as `eae339a` while this worker's round-7 edits stayed in the working tree. Re-running the exact falsifiers with the baseline sources pulled from the current HEAD `eae339a` (its `CorrectionMemory.kt` plus its `Journal.kt`, compiled fresh) reproduces the same fail-first and confirms the repair:
+
+- `Falsify6` against `eae339a`: `SUMMARY6 pass=34 fail=2`. The two FAIL lines are the N4 fault-injection assertions: `original snapshot is not unlinked first` (files show the original gone, only `correction-memory.json.tmp`) and `after the failed blocked write and a restart the block is not lifted` (`learn accepted=true`). Against the repair the same harness reports `SUMMARY6 pass=36 fail=0`.
+- JUnit `CorrectionMemoryPrivacyDurabilityTest` against `eae339a`: `Tests run: 33, Failures: 1` at `CorrectionMemoryPrivacyDurabilityTest.kt:739` (`blockedWriteFailureKeepsOriginalAndStaysRefused`). Against the repair: `OK (33 tests)`.
+- `Falsify3` 156/0, `Falsify4` 52/0, `Falsify5` 42/0, `Falsify6` 36/0 against the repair; no FAIL lines in any result file.
+
+So the empty-marker `false` line is an INFO in both trees (`blocked=false`, excerpt on disk `true`), and the N4 fault is the only detection that differs between `eae339a` and the repair.
+
+### Honest expectation correction in the critic harness
+
+`Falsify6.kt`'s N2 block asserted `!everything(d2).contains(EX2)` for every marker value, including boolean `false`. That contradicts the block's own `expectBlocked` policy, which correctly treats `false` and `null` as UNBLOCKED. When the store is unblocked, the live-rows document is a legitimate store and its excerpt is expected to remain. The assertion was restricted to markers that block. This is a harness expectation fix, not a disable: the `marker=false` line already FAILED on the round-5 baseline with the same predicate, so it was never a detection this repair regressed.
+
+The marker read is unchanged and matches its documentation: only boolean `false` and JSON `null` leave the store unblocked; every other present value blocks. The unused `markerPresent` local from round 5 was removed.
+
+## Critic round 7 differential evidence
+
+Baseline source: the round-5 commit `21e37db`, compiled fresh with the round-5 `Journal.kt`.
+
+- `Falsify3` (156 assertions): baseline 156 pass / 0 fail, repair 156 pass / 0 fail. No regression.
+- `Falsify4` (52 assertions): baseline 52 pass / 0 fail, repair 52 pass / 0 fail. No regression.
+- `Falsify5` (42 assertions): baseline 39 pass / 3 fail, repair 42 pass / 0 fail.
+- `Falsify6` (36 assertions): baseline 15 pass / 22 fail, repair 36 pass / 0 fail. The two N4 fault-injection assertions are in the baseline's 22 failures (its earlier assertions abort early at the fault); at the repair W1b passes and W1c/W1d remain PASS/INFO.
+
+JUnit `CorrectionMemoryPrivacyDurabilityTest`: one new regression, `blockedWriteFailureKeepsOriginalAndStaysRefused`, injects the non-empty `.tmp` directory fault and asserts the original survives byte for byte and the reopen still refuses learning. Against the round-5 baseline the suite reports 33 run / 5 failures (the five round-6 and round-7 regressions); against the repair it reports OK, 33 of 33.
+
+Prior suites re-run against the repair with no regression: full harness, critic round-2, R1R2, R3R4, concurrency 4x80, E2E store all pass.
+
+## Critic round 7 status
+
+The real N4 fault is repaired and proven by live fault injection. N1, N2 and N3 remain repaired and independently passing. `Journal.kt` needed no change (byte-identical to HEAD); the shared atomic-write helper in `Json.kt` was not modified (the verification is done at the call site), and no file outside this worker's ownership was touched.
+Remaining outside this worker's ownership: lead runs the real Gradle core and app suites, performs the device learn/damage/delete/restart confirmation, and commits the owned files (currently uncommitted in the shared tree).
 This is evidence from an isolated local source harness, distinct from device acceptance, and is not a self-approval.
