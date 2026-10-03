@@ -237,6 +237,7 @@ private fun MainShell(debugLink: DebugLink?) {
                             Route.Settings -> SettingsScreen()
                             Route.About -> AboutScreen()
                             Route.LearnedCorrections -> LearnedCorrectionsScreen()
+                            Route.SpeakerLibrary -> app.notebuddy.ui.settings.SpeakerLibraryScreen()
                             Route.Pair -> PairScreen(onDone = { nav.pop() })
                             is Route.Note -> NoteDetailScreen(route.uid)
                         }

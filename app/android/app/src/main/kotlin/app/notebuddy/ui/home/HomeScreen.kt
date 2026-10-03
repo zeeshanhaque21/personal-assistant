@@ -39,6 +39,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FilterListOff
 import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.CircularProgressIndicator
@@ -87,6 +88,7 @@ import app.notebuddy.domain.ModelStatus
 import app.notebuddy.domain.Note
 import app.notebuddy.domain.NoteStatus
 import app.notebuddy.domain.ProcessingProgress
+import app.notebuddy.domain.needsIdentification
 import app.notebuddy.ui.Format
 import app.notebuddy.ui.LocalServices
 import app.notebuddy.ui.components.NoteBuddyProgressBar
@@ -227,6 +229,12 @@ fun HomeScreen() {
     val statusCounts = remember(notes) { StatusFilter.entries.associateWith { f -> notes.count(f::matches) } }
     val groups = remember(filtered) { Format.groupByDay(filtered) { it.createdAt } }
     val today = rememberToday()
+    // Voices still awaiting a decision, surfaced once per note in a single banner.
+    val pendingVoiceNotes = remember(notes) {
+        notes.filter { it.transcript?.speakers?.any { s -> s.needsIdentification } == true }
+    }
+    val pendingVoicesCount = pendingVoiceNotes.size
+    val pendingVoicesFirst = pendingVoiceNotes.firstOrNull()?.uid
 
     var refreshing by remember { mutableStateOf(false) }
     val refresh = rememberDeviceSync(
@@ -278,6 +286,15 @@ fun HomeScreen() {
                 if (!modelsReady) {
                     item(key = "models") {
                         ModelsBanner(models, onDownload = { scope.launch { services.models.downloadAll() } }, modifier = Modifier.animateItem().padding(horizontal = Space.gutter))
+                    }
+                }
+                if (pendingVoicesCount > 0) {
+                    item(key = "voices") {
+                        PendingVoicesBanner(
+                            count = pendingVoicesCount,
+                            onOpen = { pendingVoicesFirst?.let { nav.push(Route.Note(it)) } },
+                            modifier = Modifier.animateItem().padding(horizontal = Space.gutter),
+                        )
                     }
                 }
                 if (current != null) {
@@ -613,6 +630,33 @@ private fun ModelsBanner(models: List<ModelStatus>, onDownload: () -> Unit, modi
         } else {
             PrimaryButton(if (failed != null) "Try again" else "Download ${Format.bytes(total)}", onClick = onDownload, modifier = Modifier.fillMaxWidth())
         }
+    }
+}
+
+@Composable
+private fun PendingVoicesBanner(count: Int, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val c = NoteBuddyTheme.colors
+    GlassCard(modifier.fillMaxWidth(), contentPadding = PaddingValues(Space.m)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(40.dp).clip(CircleShape).background(c.info.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.RecordVoiceOver, null, tint = c.info, modifier = Modifier.size(20.dp))
+            }
+            Spacer(Modifier.width(Space.s))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    if (count == 1) "1 note has voices to identify" else "$count notes have voices to identify",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = c.textPrimary,
+                )
+                Text(
+                    "Name them once to recognize them in future recordings. Recording and transcripts are unaffected.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = c.textSecondary,
+                )
+            }
+        }
+        Spacer(Modifier.height(Space.s))
+        SecondaryButton("Review voices", onClick = onOpen, modifier = Modifier.fillMaxWidth())
     }
 }
 

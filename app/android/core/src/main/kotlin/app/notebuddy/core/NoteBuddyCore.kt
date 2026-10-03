@@ -4,7 +4,9 @@ import android.content.Context
 import app.notebuddy.core.actions.ActionRunnerImpl
 import app.notebuddy.core.actions.ReviewNotifier
 import app.notebuddy.core.actions.SuggestionNotifier
+import app.notebuddy.core.actions.SpeakerNotifier
 import app.notebuddy.core.device.DeviceRepositoryImpl
+import app.notebuddy.core.model.ModelCatalog
 import app.notebuddy.core.model.ModelRepositoryImpl
 import app.notebuddy.core.notes.NotesRepositoryImpl
 import app.notebuddy.core.queue.ProcessingQueueImpl
@@ -143,6 +145,8 @@ object NoteBuddyCore {
             onResuggest = { uid, remote -> queue.resuggest(uid, remote) },
             speakerLibrary = speakerLibrary,
             correctionMemory = correctionMemory,
+            // Consent-time recompute uses the real on-device extractor and the pinned model file.
+            voiceModelFile = { File(modelsDir, ModelCatalog.SPEAKER_VOICE.files.single().name) },
         )
 
         val models = ModelRepositoryImpl(modelsDir, devModels, scope)
@@ -158,10 +162,12 @@ object NoteBuddyCore {
             correctionMemory = correctionMemory,
             onSuggestions = { note ->
                 // One completion notification per note (plan step 11). When the transcript has reviewable
-                // corrections that is the message; otherwise it points at the suggested actions.
+                // corrections that is the message; otherwise it points at the suggested actions. The speaker
+                // notification is a separate channel for the identity prompt and never doubles the review one.
                 if (!ReviewNotifier.notify(app, note)) {
                     SuggestionNotifier.notify(app, note, "Suggestions ready: " + (note.title ?: note.summary?.take(40) ?: "note"))
                 }
+                SpeakerNotifier.notify(app, note)
             },
         )
 

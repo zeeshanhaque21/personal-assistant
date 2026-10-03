@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Legacy auto-backup exclusions (Android 11 and below fullBackupContent).
+  Mirrors data_extraction_rules.xml: the voice library, correction memory and credentials are never
+  auto-backed up, and the notes directory (which embeds voice embeddings) is excluded from cloud backup.
+-->
+<full-backup-content>
+  <exclude domain="file" path="speaker-library.json" />
+  <exclude domain="file" path="correction-memory.json" />
+  <exclude domain="file" path="secrets" />
+  <exclude domain="file" path="notes" />
+</full-backup-content>

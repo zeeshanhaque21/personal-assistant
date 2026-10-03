@@ -167,7 +167,11 @@ internal object NoteCodec {
                 put("personId", s.personId ?: JSONObject.NULL)
                 put("identity", s.identity.name)
                 put("embeddingModel", s.embeddingModel ?: JSONObject.NULL)
-                put("voiceEmbedding", JSONArray(s.voiceEmbedding))
+                // The voice embedding is deliberately NOT serialized into the note record: it is derived
+                // biometric data and lives only in the excluded speaker-library file. Older encoders wrote it,
+                // so decode still reads it for backward compatibility.
+                put("excerptStartMs", s.excerptStartMs ?: JSONObject.NULL)
+                put("excerptEndMs", s.excerptEndMs ?: JSONObject.NULL)
             })
         })
     }
@@ -260,10 +264,15 @@ internal object NoteCodec {
                         identity = runCatching { app.notebuddy.domain.SpeakerIdentity.valueOf(s.optString("identity")) }
                             .getOrDefault(app.notebuddy.domain.SpeakerIdentity.UNKNOWN),
                         embeddingModel = s.optStringOrNull("embeddingModel"),
+                        // The voice embedding is deliberately NOT serialized into the note record: it is derived
+                        // biometric data and lives only in the excluded speaker-library file. Older encoders wrote
+                        // it, so decode still reads it for backward compatibility.
                         voiceEmbedding = s.optJSONArray("voiceEmbedding")?.let { values ->
                             List(values.length()) { values.getDouble(it).toFloat() }
                                 .takeIf { it.size <= 1024 && it.all(Float::isFinite) }
                         }.orEmpty(),
+                        excerptStartMs = if (s.isNull("excerptStartMs")) null else s.getLong("excerptStartMs"),
+                        excerptEndMs = if (s.isNull("excerptEndMs")) null else s.getLong("excerptEndMs"),
                     )
                 }
             } ?: emptyList(),
