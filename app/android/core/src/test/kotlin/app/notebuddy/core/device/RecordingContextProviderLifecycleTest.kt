@@ -28,6 +28,38 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class RecordingContextProviderLifecycleTest {
 
+    @Test fun laterFixWinsAcrossLongGapsInBothDirections() = runBlocking {
+        val now = System.currentTimeMillis()
+        for (gap in listOf(30 * 60_000L, 2 * 86_400_000L)) {
+            val platform = FakePlatform(lastKnown = fix(lat = 1.0, timeMs = now - gap))
+            val p = provider(platform)
+            p.build(now)
+            platform.lastKnown = fix(lat = 2.0, timeMs = now)
+            assertEquals(2.0, p.build(now).getDouble("latitude"), 0.0)
+            platform.lastKnown = fix(lat = 3.0, timeMs = now - gap)
+            assertEquals(2.0, p.build(now).getDouble("latitude"), 0.0)
+        }
+    }
+
+    @Test fun authorizedCoarseCallbackReplacesUnauthorizedFineCache() = runBlocking {
+        withTimeout(5_000L) {
+            val now = System.currentTimeMillis()
+            val platform = FakePlatform(lastKnown = fix(lat = 1.0, timeMs = now))
+            val p = provider(platform)
+            p.build(now)
+            platform.fine = false
+            platform.lastKnown = null
+            val job = async { p.requestFreshFix(2_000L) }
+            while (platform.started.get() == 0) delay(5)
+            platform.lastOnFix!!.invoke(fix(lat = 2.0, timeMs = now - 60_000L))
+            assertTrue(job.await())
+            val context = p.build(now)
+            assertEquals(2.0, context.getDouble("latitude"), 0.0)
+            assertTrue(context.getBoolean("approximate"))
+            assertFalse(context.optBoolean("clearLocation"))
+        }
+    }
+
     /** A scripted platform: it hands out whatever the test set up, and records every start/stop. */
     private class FakePlatform(
         var fine: Boolean = true,
@@ -615,4 +647,3 @@ class RecordingContextProviderLifecycleTest {
         assertFalse("a mid-read callback is not a clear", b.optBoolean("clearLocation", false))
     }
 }
-

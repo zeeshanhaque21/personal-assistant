@@ -125,7 +125,11 @@ data class RecordingContext(
 
         /** A fix older than this is shown as an old fix, not as "now". */
         const val STALE_FIX_MS: Long = 30L * 60L * 1000L
+
     }
+
+    /** True when this context was written by a build that predates versioning. */
+    val isLegacy: Boolean get() = contextVersion == 0
 }
 
 /** Where a note's audio came from. Device notes are keyed by the device MAC; phone notes by "phone". */

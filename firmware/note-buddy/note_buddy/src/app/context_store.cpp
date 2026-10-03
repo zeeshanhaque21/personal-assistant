@@ -2,146 +2,164 @@
 #include "../../config.h"
 #include "../../globals.h"
 #include "context_store.h"
+#include "context_update_parse.h"
+#include "context_blob.h"
+#include "context_persistence.h"
 #include "notes.h"
 #include "rtc.h"
 #include <Preferences.h>
 #include <ArduinoJson.h>
 
-// Every NVS key here is under the shared "notebuddy" namespace.  The context
-// block is versioned (rcv) so a future shape can migrate without guessing.
+// The real NVS adapter.  All store LOGIC (blob write, verified readback, legacy
+// purge, state classification) lives in context_persistence.h behind the INvs
+// seam, so it is the exact shipped code the host fault-injection test drives.  It
+// lives under the shared "notebuddy" namespace.
+//
+// The canonical store is ONE blob under BLOB_KEY written with a single
+// Preferences::putBytes, which NVS commits atomically: there is no window where
+// a new latitude sits beside an old longitude.  The OLD per-field keys
+// (rcv, rclat, ...) are read ONLY when the canonical blob is absent, so an
+// already-flashed device keeps its context until the next update writes the
+// canonical blob; after that the per-field keys are dead and removed.
 namespace {
-Preferences prefs;
+
+class PreferencesNvs : public recctx::INvs {
+ public:
+  // begin() returns false when the namespace cannot be opened; the caller sees
+  // this through ready() and never treats an unopened store as an empty one.
+  bool beginOk() override { return prefs.begin(NVS_NAMESPACE, false); }
+
+  bool isKey(const char* key) override { return prefs.isKey(key); }
+  bool remove(const char* key) override { return prefs.remove(key); }
+
+  size_t putBytes(const char* key, const void* v, size_t n) override {
+    return prefs.putBytes(key, v, n);
+  }
+  size_t getBytes(const char* key, void* buf, size_t maxLen) override {
+    return prefs.getBytes(key, buf, maxLen);
+  }
+  size_t getBytesLength(const char* key) override { return prefs.getBytesLength(key); }
+
+  uint8_t  getUChar(const char* key, uint8_t d) override { return prefs.getUChar(key, d); }
+  uint64_t getULong64(const char* key, uint64_t d) override { return prefs.getULong64(key, d); }
+  int32_t  getInt(const char* key, int32_t d) override { return prefs.getInt(key, d); }
+  double   getDouble(const char* key, double d) override { return prefs.getDouble(key, d); }
+  float    getFloat(const char* key, float d) override { return prefs.getFloat(key, d); }
+  bool     getBool(const char* key, bool d) override { return prefs.getBool(key, d); }
+
+  bool getStr(const char* key, char* dst, size_t cap) override {
+    if (!dst || cap == 0) return false;
+    dst[0] = 0;
+    if (!prefs.isKey(key)) return false;
+    String s = prefs.getString(key, "");
+    if (s.length() == 0 || s.length() + 1 > cap) return false;
+    memcpy(dst, s.c_str(), s.length());
+    dst[s.length()] = 0;
+    return true;
+  }
+
+ private:
+  Preferences prefs;
+};
+
+PreferencesNvs g_nvs;   // the one adapter instance, shared by the whole store
 bool inited = false;
 
-// Rebuild a Context from NVS.  Absence is preserved: a key that is not present
-// reads back as "no field", never as a zero.  The presence booleans are the
-// source of truth, so an old fix is identifiable as an old fix.
-recctx::Context loadFromNvs() {
-  recctx::Context c;
-  if (!prefs.isKey("rcv")) return c;          // nothing stored yet
-  c.present = true;
-  if (prefs.isKey("rctime"))  { c.hasTime = true; c.startedAtUtcMs = (uint64_t)prefs.getULong64("rctime", 0); }
-  if (prefs.isKey("rcsync"))  { c.hasContextSync = true; c.contextSyncedAtUtcMs = (uint64_t)prefs.getULong64("rcsync", 0); }
-  if (prefs.isKey("rctz")) {
-    String tz = prefs.getString("rctz", "");
-    if (tz.length()) { c.hasTz = true; recctx::copyBounded(c.timezoneId, sizeof(c.timezoneId), tz.c_str(), recctx::MAX_TZ_LEN); }
-  }
-  if (prefs.isKey("rctzoff")) { c.hasTzOffset = true; c.timezoneOffsetMinutes = (int32_t)prefs.getInt("rctzoff", 0); }
-  if (prefs.isKey("rclat"))   {
-    c.latitude = prefs.getDouble("rclat", 0.0);
-    c.longitude = prefs.getDouble("rclon", 0.0);
-    // A stored coordinate is only a location when it is still in range, so a
-    // corrupted NVS entry degrades to "no location" instead of a bogus fix.
-    c.hasLocation = recctx::latOk(c.latitude) && recctx::lonOk(c.longitude);
-  }
-  if (prefs.isKey("rcfix"))   { c.hasFixTime = true; c.locationFixUtcMs = (uint64_t)prefs.getULong64("rcfix", 0); }
-  if (prefs.isKey("rcacc"))   { c.hasAccuracy = true; c.accuracyMeters = prefs.getFloat("rcacc", 0.0f); }
-  c.approximate = prefs.getBool("rcapprox", false);
-  c.timeSynchronized = prefs.getBool("rctok", false);
-  return c;
+recctx::Context loadFromNvs(recctx::StoreState* state = nullptr) {
+  return recctx::loadFromNvs(g_nvs, state);
 }
+bool saveToNvs(const recctx::Context& c) { return recctx::saveToNvs(g_nvs, c); }
 
-void saveToNvs(const recctx::Context& c) {
-  prefs.putUChar("rcv", recctx::CONTEXT_VERSION);
-  // Only write keys for present fields; erase the others so a later update that
-  // drops a field (for example location revoked) does not leave a stale value.
-  if (c.hasTime) prefs.putULong64("rctime", c.startedAtUtcMs); else prefs.remove("rctime");
-  if (c.hasContextSync) prefs.putULong64("rcsync", c.contextSyncedAtUtcMs); else prefs.remove("rcsync");
-  if (c.hasTz) prefs.putString("rctz", c.timezoneId); else prefs.remove("rctz");
-  if (c.hasTzOffset) prefs.putInt("rctzoff", c.timezoneOffsetMinutes); else prefs.remove("rctzoff");
-  if (c.hasLocation) {
-    prefs.putDouble("rclat", c.latitude);
-    prefs.putDouble("rclon", c.longitude);
-  } else { prefs.remove("rclat"); prefs.remove("rclon"); }
-  if (c.hasFixTime) prefs.putULong64("rcfix", c.locationFixUtcMs); else prefs.remove("rcfix");
-  if (c.hasAccuracy) prefs.putFloat("rcacc", c.accuracyMeters); else prefs.remove("rcacc");
-  prefs.putBool("rcapprox", c.approximate);
-  prefs.putBool("rctok", c.timeSynchronized);
-}
 }  // namespace
 
 namespace ctxstore {
 
+// The store state enum lives with the persistence seam; alias it here so the
+// public functions read naturally without a recctx:: prefix on every use.
+using recctx::StoreState;
+
 static void ensureInit() {
   if (inited) return;
-  prefs.begin(NVS_NAMESPACE, false);
-  inited = true;
+  // begin() returns false when the namespace cannot be opened; leave `inited`
+  // false so a later attempt retries, and let the callers see failures.
+  inited = g_nvs.beginOk();
+}
+
+bool ready() {
+  ensureInit();
+  return inited;
 }
 
 recctx::Context current() {
   ensureInit();
+  if (!inited) return recctx::Context();
   return loadFromNvs();
 }
 
 bool hasContext() {
   ensureInit();
-  return recctx::usable(loadFromNvs());
+  if (!inited) return false;
+  StoreState st = StoreState::Absent;
+  recctx::Context c = loadFromNvs(&st);
+  if (st == StoreState::Ok || st == StoreState::Legacy) return recctx::usable(c);
+  return false;
 }
 
 // Parse one phone context update.  Every field is optional; validation rejects
 // out-of-range and non-finite values individually so one bad coordinate does
 // not discard an otherwise usable time update.
+//
+// The update is parsed into its OWN Context and merged via recctx::mergeUpdate,
+// never applied field-by-field onto the stored one.  Two hazards that caused:
+//   * a time-only update retained whatever coordinates were stored before,
+//     including ones the phone had explicitly revoked;
+//   * a replacement fix inherited the previous fix's accuracy and fix time.
+// mergeUpdate makes a mentioned group replace wholesale, an omitted group stay,
+// and `clearLocation` an explicit revocation that wins over both.
 bool applyUpdate(const String& jsonBody) {
   ensureInit();
+  if (!inited) return false;
   JsonDocument doc;
   if (deserializeJson(doc, jsonBody)) return false;
 
-  recctx::Context c = loadFromNvs();   // start from what we have, then overwrite
-  c.present = true;
-  bool any = false;
+  // The parse is delegated to the pure seam in context_update_parse.h so the
+  // EXACT runtime decisions - the strict typed version gate, strict booleans,
+  // presence flags and per-field bounds - are what the host test exercises.
+  // The previous round tested a copy and missed H1/H2/H5.
+  recctx::ParsedUpdate parsed;
+  if (!recctx::parseContextUpdate(doc, parsed)) return false;   // malformed whole: reject
+  if (!parsed.hasAnyField) return false;                        // nothing usable in the payload
+  const recctx::Context& update = parsed.update;
 
-  // Bounded timestamps. ArduinoJson stores 64-bit ints; ms values exceed 2^31.
-  if (doc["startedAtUtcMs"].is<uint64_t>()) {
-    uint64_t v = doc["startedAtUtcMs"].as<uint64_t>();
-    if (recctx::tsInRange(v)) { c.hasTime = true; c.startedAtUtcMs = v; any = true; }
-  }
-  if (doc["contextSyncedAtUtcMs"].is<uint64_t>()) {
-    uint64_t v = doc["contextSyncedAtUtcMs"].as<uint64_t>();
-    if (recctx::tsInRange(v)) { c.hasContextSync = true; c.contextSyncedAtUtcMs = v; any = true; }
-  }
-  if (doc["timezoneId"].is<const char*>()) {
-    if (recctx::copyBounded(c.timezoneId, sizeof(c.timezoneId), doc["timezoneId"].as<const char*>(), recctx::MAX_TZ_LEN)) {
-      c.hasTz = true; any = true;
-    }
-  }
-  if (doc["timezoneOffsetMinutes"].is<int32_t>()) {
-    int32_t v = doc["timezoneOffsetMinutes"].as<int32_t>();
-    if (v >= -recctx::MAX_TZ_OFFSET_MIN && v <= recctx::MAX_TZ_OFFSET_MIN) {
-      c.hasTzOffset = true; c.timezoneOffsetMinutes = v; any = true;
-    }
-  }
+  // Refuse to merge onto a store we cannot read safely:
+  //   ProtectedFuture - merging would half-read it and restamp it as v1,
+  //     destroying a store written by newer firmware: never touch it;
+  //   DamagedKnown - a corrupt known-version blob; a valid new update is
+  //     allowed to overwrite it (bounded recovery), so it is not refused here.
+  StoreState st = StoreState::Absent;
+  recctx::Context base = loadFromNvs(&st);
+  // A protected future store is never written: a valid new update is refused
+  // whole.  A damaged known-version blob IS writable (bounded recovery).
+  if (!recctx::mayWrite(st)) return false;
 
-  // Location is only accepted as a pair, both finite and in range.
-  bool hasLat = doc["latitude"].is<double>();
-  bool hasLon = doc["longitude"].is<double>();
-  if (hasLat && hasLon) {
-    double lat = doc["latitude"].as<double>();
-    double lon = doc["longitude"].as<double>();
-    if (recctx::latOk(lat) && recctx::lonOk(lon)) {
-      c.hasLocation = true; c.latitude = lat; c.longitude = lon; any = true;
-      if (doc["approximate"].is<bool>()) c.approximate = doc["approximate"].as<bool>();
-      else c.approximate = false;
-    }
-  }
-  if (doc["locationFixUtcMs"].is<uint64_t>()) {
-    uint64_t v = doc["locationFixUtcMs"].as<uint64_t>();
-    // A fix time is only meaningful alongside a fix; a stale-but-known fix is
-    // kept with its time rather than dropped.
-    if (recctx::tsInRange(v)) { c.hasFixTime = true; c.locationFixUtcMs = v; any = true; }
-  }
-  if (doc["accuracyMeters"].is<float>()) {
-    float v = doc["accuracyMeters"].as<float>();
-    if (recctx::finiteF(v) && v >= 0.0f && v <= recctx::MAX_ACCURACY_M) { c.hasAccuracy = true; c.accuracyMeters = v; any = true; }
-  }
-  if (doc["timeSynchronized"].is<bool>()) { c.timeSynchronized = doc["timeSynchronized"].as<bool>(); any = true; }
+  recctx::Context c = recctx::mergeUpdate(base, update);
 
-  if (!any || !recctx::usable(c)) return false;
-  saveToNvs(c);
+  // H1: persist on an explicit clear even when the merge left no field, so a
+  // revoked fix is actually erased from NVS.  The old `usable(c)` gate dropped
+  // exactly that write and left the revoked coordinates live.
+  if (!recctx::shouldPersist(c, update)) return false;
+
+  // The write is CHECKED: saveToNvs only returns true after the blob reads back
+  // byte-for-byte and the legacy keys are confirmed removed.  A failed or
+  // half-finished write must NOT be reported as an applied update, or the phone
+  // (and the HTTP endpoint) would ACK context that is not durable.
+  if (!saveToNvs(c)) return false;
 
   // Keep the device clock aligned with the phone anchor when it looks sane, so
   // new notes get real timestamps even when NTP was never reachable.
-  if (c.hasTime && !timeReady) {
-    time_t now = (time_t)(c.startedAtUtcMs / 1000ULL);
+  const uint64_t freshAnchor = recctx::clockAnchorFromUpdate(update);
+  if (freshAnchor != 0 && !timeReady) {
+    time_t now = (time_t)(freshAnchor / 1000ULL);
     if (now > 1700000000) {
       timeval tv; tv.tv_sec = now; tv.tv_usec = 0;
       settimeofday(&tv, nullptr);
@@ -154,7 +172,10 @@ bool applyUpdate(const String& jsonBody) {
 
 uint32_t lastSyncUnix() {
   ensureInit();
-  recctx::Context c = loadFromNvs();
+  if (!inited) return 0;
+  StoreState st = StoreState::Absent;
+  recctx::Context c = loadFromNvs(&st);
+  if (st != StoreState::Ok && st != StoreState::Legacy) return 0;
   if (!c.hasContextSync) return 0;
   uint64_t sec = c.contextSyncedAtUtcMs / 1000ULL;
   if (sec < 1700000000ULL || sec > 4102444800ULL) return 0;
@@ -163,7 +184,13 @@ uint32_t lastSyncUnix() {
 
 void snapshotToNote(int num, uint32_t startUnix, bool clockTrusted) {
   ensureInit();
-  recctx::Context c = loadFromNvs();
+  if (!inited) return;
+  StoreState st = StoreState::Absent;
+  recctx::Context c = loadFromNvs(&st);
+  // Only a good canonical blob or the legacy per-field store may be frozen into
+  // a note.  A protected future store or a damaged known-version store must not
+  // be read as if understood, and must not be rewritten: leave it untouched.
+  if (st != StoreState::Ok && st != StoreState::Legacy) return;
   if (!recctx::usable(c)) return;
 
   // Encode the device's own clock trust at snapshot time.  This is distinct

@@ -180,10 +180,6 @@ internal object RecordingContextPolicy {
             c == null && f == null -> fresh
             c == null -> fresh
             f == null -> cached
-            // A fix that leaps far ahead of the other is a suspect forward clock jump for ordering; the smaller,
-            // already-observed fix wins rather than being shadowed by a future timestamp.
-            f - c > MAX_FORWARD_JUMP_MS -> cached
-            c - f > MAX_FORWARD_JUMP_MS -> fresh
             f >= c -> fresh
             else -> cached
         }
@@ -427,7 +423,11 @@ internal class RecordingContextProvider internal constructor(
                         updates = platform.startUpdates(provider) { raw ->
                             val fix = toCache(raw, System.currentTimeMillis())
                             if (fix != null && cont.isActive) {
-                                cached.updateAndGet { current -> RecordingContextPolicy.pickLatest(current, fix) }
+                                val fine = granted(Manifest.permission.ACCESS_FINE_LOCATION)
+                                cached.updateAndGet { current ->
+                                    RecordingContextPolicy.pickLatest(
+                                        current?.takeIf { RecordingContextPolicy.mayServeCached(it, fine) }, fix)
+                                }
                                 cont.resume(true)
                             }
                         }
