@@ -1,6 +1,9 @@
 package app.notebuddy.core.device
 
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -77,5 +80,65 @@ class NativeReverseGeocoderApproximateTest {
         // An approximate label with no locality still falls back rather than inventing a street.
         val noLocality = AddressParts(thoroughfare = "Mystery Road", subThoroughfare = "9")
         assertEquals(null, GeoAddressPolicy.format(noLocality, approximate = true))
+    }
+
+    // ── Critic round 2 ──────────────────────────────────────────────────────────────────────────────────────
+
+    /**
+     * D2: a parent cancellation must propagate out of the geocoder, not be swallowed by the broad catch and
+     * retried. A backend that counts calls on a slow first attempt lets us cancel mid-lookup deterministically.
+     */
+    @Test
+    fun aParentCancellationStopsTheGeocoderAttempts() = runBlocking {
+        val attempts = java.util.concurrent.atomic.AtomicInteger()
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val backend = object : GeocoderBackend {
+            override suspend fun lookup(lat: Double, lon: Double): AddressParts? {
+                attempts.incrementAndGet()
+                gate.await() // blocks until the test cancels; a real slow network looks the same
+                return preciseParts()
+            }
+        }
+        val geocoder = NativeReverseGeocoder(backend)
+        val job = launch { geocoder.reverse(37.4220, -122.0841, approximate = false) }
+        withTimeoutOrNull(2_000L) { while (attempts.get() == 0) delay(5) }
+        job.cancel()
+        gate.complete(Unit)
+        job.join()
+        assertEquals("a cancelled geocode must not retry", 1, attempts.get())
+    }
+
+    /**
+     * D5: a context with coordinates but NO explicit approximate flag must default conservatively to approximate,
+     * so reverseGeocodeInto never asks for a precise street label.
+     */
+    @Test
+    fun aMissingApproximateFlagDefaultsToApproximate() = runBlocking {
+        val seen = java.util.concurrent.atomic.AtomicReference<Boolean?>(null)
+        val geocoder = object : ReverseGeocoder {
+            override suspend fun reverse(lat: Double, lon: Double, approximate: Boolean): GeocodedAddress? {
+                seen.set(approximate)
+                return GeocodedAddress("Mountain View, CA", "android-geocoder")
+            }
+        }
+        val ctx = org.json.JSONObject("""{"latitude":37.4220,"longitude":-122.0841}""")
+        val out = reverseGeocodeInto(geocoder, ctx)
+        assertEquals("a missing approximate flag is treated as uncertain", true, seen.get())
+        assertEquals("Mountain View, CA", out.getString("nearbyAddress"))
+    }
+
+    /** D5b: an explicit approximate=false is still honoured (a precise request is not silently downgraded). */
+    @Test
+    fun anExplicitPreciseFlagIsHonoured() = runBlocking {
+        val seen = java.util.concurrent.atomic.AtomicReference<Boolean?>(null)
+        val geocoder = object : ReverseGeocoder {
+            override suspend fun reverse(lat: Double, lon: Double, approximate: Boolean): GeocodedAddress? {
+                seen.set(approximate)
+                return GeocodedAddress("1600 Amphitheatre Parkway", "android-geocoder")
+            }
+        }
+        val ctx = org.json.JSONObject("""{"latitude":37.4220,"longitude":-122.0841,"approximate":false}""")
+        reverseGeocodeInto(geocoder, ctx)
+        assertEquals(false, seen.get())
     }
 }

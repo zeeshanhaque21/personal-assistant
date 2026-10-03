@@ -6,7 +6,8 @@ import android.location.Geocoder
 import android.os.Build
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -99,7 +100,15 @@ internal class NativeReverseGeocoder internal constructor(
     override suspend fun reverse(lat: Double, lon: Double, approximate: Boolean): GeocodedAddress? {
         val key = Key(round(lat), round(lon), approximate)
         cache[key]?.let { return it }
-        val result = runCatching { lookup(key.lat, key.lon, approximate) }.getOrNull()
+        // A parent cancellation must propagate; only a genuine lookup failure yields null.
+        val result = try {
+            lookup(key.lat, key.lon, approximate)
+        } catch (c: kotlinx.coroutines.CancellationException) {
+            throw c
+        } catch (t: Throwable) {
+            Log.d(TAG, "reverse geocode failed", t)
+            null
+        }
         if (result != null) {
             if (cache.size >= MAX_CACHE) cache.clear()
             cache[key] = result
@@ -115,8 +124,11 @@ internal class NativeReverseGeocoder internal constructor(
                 val parts = backend.lookup(lat, lon) ?: return null
                 val formatted = GeoAddressPolicy.format(parts, approximate) ?: return null
                 return GeocodedAddress(formatted, PROVIDER)
-            } catch (t: TimeoutCancellationException) {
-                last = t
+            } catch (c: kotlinx.coroutines.CancellationException) {
+                // A parent cancellation (or this coroutine no longer being active) must not be retried as a
+                // transient failure. Our own per-attempt timeout just retries; a dead parent propagates.
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                last = c
             } catch (t: Throwable) {
                 last = t
                 Log.d(TAG, "reverse geocode attempt ${attempt + 1} failed", t)

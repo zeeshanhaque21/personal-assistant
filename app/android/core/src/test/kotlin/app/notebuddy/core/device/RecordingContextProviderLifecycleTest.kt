@@ -213,6 +213,207 @@ class RecordingContextProviderLifecycleTest {
         assertEquals(500L, json.getLong("locationFixUtcMs"))
     }
 
+    // ── Critic round 2 ──────────────────────────────────────────────────────────────────────────────────────
+
+    /**
+     * D1: a fine fix cached while FINE was held must not be relabelled as coarse and served after the user
+     * downgrades to coarse-only with no new last-known. The precise cached fix is dropped (clearLocation), not
+     * rewritten as an approximate coarse fix.
+     */
+    @Test
+    fun aFineCachedFixIsDroppedAfterADowngradeToCoarseWithNoLastKnown() = runBlocking {
+        val platform = FakePlatform(fine = true, coarse = true, lastKnown = fix(lat = 34.0522, lon = -118.2437))
+        val p = provider(platform)
+        val whileFine = p.build(nowUtcMs = 1_790_400_000_000)
+        assertTrue(whileFine.has("latitude"))
+        assertFalse("a fine + accuracy fix is precise", whileFine.getBoolean("approximate"))
+
+        // The user downgrades to coarse-only and the platform now has no last-known fix.
+        platform.fine = false
+        platform.lastKnown = null
+        val afterDowngrade = p.build(nowUtcMs = 1_790_400_000_000)
+        assertFalse("a precise cached fix must not be relabelled as coarse", afterDowngrade.has("latitude"))
+        assertFalse(afterDowngrade.has("longitude"))
+        assertTrue("the sender must actively clear the stale device location", afterDowngrade.getBoolean("clearLocation"))
+    }
+
+    /** D1b: a coarse cached fix may survive a coarse-only grant (it is already approximate, not relabelled). */
+    @Test
+    fun aCoarseCachedFixSurvivesACoarseOnlyGrant() = runBlocking {
+        val platform = FakePlatform(fine = false, coarse = true, lastKnown = fix(lat = 1.0, lon = 2.0))
+        val p = provider(platform)
+        p.build(nowUtcMs = 1_790_400_000_000)
+        platform.lastKnown = null
+        val again = p.build(nowUtcMs = 1_790_400_000_000)
+        assertTrue(again.has("latitude"))
+        assertTrue(again.getBoolean("approximate"))
+    }
+
+    /** D1c: the sender advertises the supported context version and clears location when permission is revoked. */
+    @Test
+    fun theSenderAdvertisesContextVersion1AndClearsLocationWhenRevoked() = runBlocking {
+        val platform = FakePlatform(fine = true, coarse = true, lastKnown = fix())
+        val p = provider(platform)
+        val withFix = p.build(nowUtcMs = 1_790_400_000_000)
+        assertEquals(1, withFix.getInt("contextVersion"))
+        assertFalse("a live fix is not cleared", withFix.optBoolean("clearLocation", false))
+
+        platform.fine = false
+        platform.coarse = false
+        platform.lastKnown = null
+        val revoked = p.build(nowUtcMs = 1_790_400_000_000)
+        assertEquals(1, revoked.getInt("contextVersion"))
+        assertTrue("revoked permission must clear the device location", revoked.getBoolean("clearLocation"))
+    }
+
+    /**
+     * D2: a parent cancellation must propagate, not be swallowed by the broad catch. The fix arrives only if the
+     * provider is still active; after cancellation the flag must stay unset and the call must rethrow.
+     */
+    @Test
+    fun aParentCancellationPropagatesOutOfRequestFreshFix() = runBlocking {
+        val platform = FakePlatform()
+        val p = provider(platform)
+        val job = async { p.requestFreshFix(timeoutMs = 60_000L) }
+        withTimeoutOrNull(2_000L) { while (platform.started.get() == 0) delay(5) }
+        job.cancelAndJoin()
+        assertTrue("cancellation must surface as a cancellation, not a false result", job.isCancelled)
+        assertEquals(1, platform.stopped.get())
+    }
+
+    /** D2b: an own budget timeout is still reported as a plain false, not a thrown cancellation. */
+    @Test
+    fun anOwnBudgetTimeoutStillReturnsFalse() = runBlocking {
+        val platform = FakePlatform()
+        val p = provider(platform)
+        var thrown: Throwable? = null
+        val result = try {
+            p.requestFreshFix(timeoutMs = 120L)
+        } catch (t: Throwable) {
+            thrown = t
+            null
+        }
+        assertNull("an own timeout must not throw", thrown)
+        assertFalse(result!!)
+    }
+
+    /** D3: a newer callback fix must not be clobbered by an older last-known (no lost update). */
+    @Test
+    fun aNewerCallbackFixIsNotClobberedByAnOlderLastKnown() = runBlocking {
+        val platform = FakePlatform(lastKnown = fix(lat = 1.0, timeMs = 100L))
+        val p = provider(platform)
+        val job = async { p.requestFreshFix(timeoutMs = 5_000L) }
+        withTimeoutOrNull(2_000L) { while (platform.started.get() == 0) delay(5) }
+        // A newer fix arrives from the callback.
+        platform.lastOnFix!!.invoke(fix(lat = 9.0, timeMs = 9_000L))
+        assertTrue(job.await())
+        // A subsequent build that reads an OLDER last-known must not regress the cached newer fix.
+        platform.lastKnown = fix(lat = 2.0, timeMs = 200L)
+        val json = p.build(nowUtcMs = 1_790_400_000_000)
+        assertEquals(9.0, json.getDouble("latitude"), 1e-9)
+        assertEquals(9_000L, json.getLong("locationFixUtcMs"))
+    }
+
+    /** D4: a far-future fix timestamp is not trusted as the latest; it is classified unknown. */
+    @Test
+    fun aFarFutureFixTimestampIsClassifiedUnknown() {
+        val now = 1_790_400_000_000L
+        val future = RecordingContextPolicy.toCachedFix(
+            raw = fix(timeMs = now + 86_400_000L * 365L),
+            hasFine = true,
+            hasCoarse = true,
+            nowUtcMs = now,
+        )
+        assertNull("a far-future fix time is not a believable anchor", future!!.fixUtcMs)
+    }
+
+    @Test
+    fun aSmallClockSkewInsideTheBoundIsAccepted() {
+        val now = 1_790_400_000_000L
+        val slight = RecordingContextPolicy.toCachedFix(
+            raw = fix(timeMs = now + 5_000L),
+            hasFine = true,
+            hasCoarse = true,
+            nowUtcMs = now,
+        )
+        assertEquals(now + 5_000L, slight!!.fixUtcMs)
+    }
+
+    /** D7: a non-existent (implausible) phone clock is not advertised as synchronized. */
+    @Test
+    fun anImplausiblePhoneClockIsNotAdvertisedAsSynchronized() = runBlocking {
+        val platform = FakePlatform()
+        val p = provider(platform)
+        // Epoch 0: the clock plainly is not set.
+        val bogus = p.build(nowUtcMs = 0L)
+        assertFalse("an unset clock must not claim to be synchronized", bogus.getBoolean("timeSynchronized"))
+        val plausible = p.build(nowUtcMs = 1_790_400_000_000L)
+        assertTrue("a plausible clock is the conservative positive claim", plausible.getBoolean("timeSynchronized"))
+    }
+
+    // ── D6: synchronous callback / start-throws / double callback / revoke-mid-request, no poll-timeout hangs ──
+
+    /** A platform that delivers the fix synchronously inside startUpdates (before the continuation is registered). */
+    private class ImmediatePlatform(private val raw: RawFix) : LocationPlatform {
+        val stopped = java.util.concurrent.atomic.AtomicInteger()
+        override fun isGranted(permission: String) = true
+        override fun enabledProvider(): String? = "network"
+        override fun lastKnown(provider: String): RawFix? = null
+        override fun startUpdates(provider: String, onFix: (RawFix) -> Unit): LocationUpdates {
+            onFix(raw)
+            return LocationUpdates { stopped.incrementAndGet() }
+        }
+    }
+
+    @Test
+    fun aSynchronousFixInsideStartUpdatesIsHandledAndStopped() = runBlocking {
+        val platform = ImmediatePlatform(fix(lat = 7.0, timeMs = 7_000L))
+        val p = RecordingContextProvider(platform, FakeGeocoder)
+        assertTrue(withTimeoutOrNull(2_000L) { p.requestFreshFix(timeoutMs = 5_000L) }!!)
+        assertEquals("the listener is still removed after a synchronous fix", 1, platform.stopped.get())
+        val json = p.build(nowUtcMs = 1_790_400_000_000)
+        assertEquals(7.0, json.getDouble("latitude"), 1e-9)
+    }
+
+    /** A platform whose startUpdates throws must be handled as a plain false, with no leak and no hang. */
+    private class StartThrowsPlatform : LocationPlatform {
+        override fun isGranted(permission: String) = true
+        override fun enabledProvider(): String? = "network"
+        override fun lastKnown(provider: String): RawFix? = null
+        override fun startUpdates(provider: String, onFix: (RawFix) -> Unit): LocationUpdates =
+            throw IllegalStateException("registration refused")
+    }
+
+    @Test
+    fun aStartUpdatesThrowIsAPlainFalseWithNoHang() = runBlocking {
+        val platform = StartThrowsPlatform()
+        val p = RecordingContextProvider(platform, FakeGeocoder)
+        assertFalse(withTimeoutOrNull(2_000L) { p.requestFreshFix(timeoutMs = 5_000L) }!!)
+    }
+
+    /** A duplicate callback after a successful fix must not double-resume or leak. */
+    @Test
+    fun aDuplicateCallbackAfterAFixIsIgnored() = runBlocking {
+        val platform = FakePlatform()
+        val p = provider(platform)
+        val job = async { runCatching { p.requestFreshFix(timeoutMs = 5_000L) } }
+        withTimeoutOrNull(2_000L) { while (platform.started.get() == 0) delay(5) }
+        platform.lastOnFix!!.invoke(fix(lat = 1.0, timeMs = 1_000L))
+        // A second, later callback must be ignored (the continuation is already resolved).
+        platform.lastOnFix!!.invoke(fix(lat = 2.0, timeMs = 2_000L))
+        assertTrue(job.await().getOrDefault(false))
+        assertEquals(1, platform.stopped.get())
+    }
+
+    /** A revocation observed as the request runs returns false and does not register or leak a stream. */
+    @Test
+    fun aRevocationBeforeTheRequestReturnsFalseWithNoStream() = runBlocking {
+        val platform = FakePlatform(fine = false, coarse = false)
+        val p = provider(platform)
+        assertFalse(p.requestFreshFix(timeoutMs = 200L))
+        assertEquals("no stream for a revoked grant", 0, platform.started.get())
+    }
+
     // ── Representative E2E production seam: build -> wire -> approximate geocode ────────────────────────────
 
     /**
