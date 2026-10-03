@@ -38,6 +38,28 @@ The inspected current-PID log window had no matching progress/error lines, so fo
 Note `0-38` still has an enrichment warning and no summary.
 No app restart, replacement or batch retry was performed.
 
+## Candidate handoffs
+
+Export/backup independent critic returned F5 PASS at policy level and F7 PASS at renderer level, with non-blocking coverage/uncertainty follow-ups.
+Its report is preserved in `EXPORT_BACKUP_CRITIC.md`; no independent Gradle execution or actual backup is claimed.
+
+Provider candidate `27ebbcb` is pushed on `fix/gauntlet-context-provider`.
+Builder reports fail-first lifecycle/coarse/unknown-fix regressions and 337 core tests with zero failures and two skips; independent critic is running.
+Persistence candidate `963fcf0` is pushed on `fix/gauntlet-context-persistence`.
+Builder reports six focused tests, 326 core tests with zero failures/errors and two skips, and app Kotlin compilation; independent critic is running.
+Neither candidate is integrated yet.
+
+Firmware worker could write but could not execute or commit because shell was denied.
+Lead compiled and ran the new merge/version host test (28 checks pass), existing context host suite and serializer/clock host smoke successfully.
+Firmware WIP candidate `3d1a85a` is pushed on `fix/gauntlet-firmware-context` for independent review, not integrated or flashed.
+Production Arduino compile exceeded 300 seconds with no retained compiler output, so production compilation remains unverified.
+Focused Android version test also timed out before producing a test report.
+Explicit `clearLocation` and `contextVersion` require phone sender/persistence integration before the protocol candidate can close any whole-system gate.
+
+Enrichment worker delivered source and local HTTP integration tests but shell was denied, so no tests or commit were performed by that worker.
+Lead's focused test attempt also timed out without a result; independent privacy/parser critique is running on the written candidate.
+No real Pixel enrichment success is claimed.
+
 ## New independent context findings
 
 The context critic found suspected address loss through stale queue upserts, successful-fix listener leaks, missing offline geocode backfill and incorrect approximate/freshness semantics.
