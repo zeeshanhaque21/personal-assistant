@@ -1,0 +1,54 @@
+# Note Buddy gauntlet live progress
+
+## Current exit condition
+
+Every required gate in the approved full plan and acceptance contracts must pass independent verification before PR #15 merges.
+Blocked physical gates remain blocked, not waived.
+This page is updated by the lead as evidence arrives.
+
+## Active work
+
+| Piece | Builder | Independent critic | State |
+| --- | --- | --- | --- |
+| Shared learning, sharing, dates, native packaging and remote streaming | Integrated candidates | Native Sonnet fresh-context software critic | Review running |
+| Recording context capture, provider, persistence, transport | Repair tasks being assigned | Native Sonnet fresh-context context critic | FAIL from source inspection; reproduction required |
+| Real Pixel transcription and remote enrichment | Lead owns device; isolated backend worker being assigned | Independent software critic and physical readback | 52 Ready, one long note transcribing; enrichment still warns |
+| Firmware deployment | Lead | Hash verification and serial evidence | Uploaded, hashes verified, BLE boot observed; functional gates pending |
+| Receiver sharing, speaker calibration, permission/clock/sleep/endurance | Lead serial device validation | Actual artifacts required | Pending |
+
+## Latest software round
+
+Independent software critique failed with deleted correction evidence resurrecting, same-process contextual gating loss and timezone-dependent action times.
+Issue #26 tracks these software/privacy gaps; issue #27 tracks recording-context gaps.
+Isolated provider, persistence, firmware and enrichment builders are active.
+Memory and date builders have disjoint ownership in the integration tree and cannot run shared Gradle or mutate git.
+Treehouse timed out allocating a fifth tree and left an existing path not listed as a lease; the lead did not delete or overwrite it.
+
+The lead reproduced both export honesty failures with the actual renderer: legacy creation time masqueraded as Recorded, and missing fix age omitted freshness uncertainty.
+Both regression tests failed before the patch and passed afterward.
+The export now distinguishes unknown recording start from note creation and explicitly labels unknown location freshness.
+The voiceprint quarantine policy regression also failed before the patch and passed afterward.
+All file-domain data is excluded from automatic cloud backup and device transfer, covering both existing and future variable quarantine filenames; preferences outside that domain retain their policy.
+Latest focused run: 27 export tests and two backup-policy tests, zero failures/errors/skips.
+This is software policy/renderer proof, not an actual Android backup or recipient playback test.
+
+Latest read-only Pixel observation: 53 notes, 52 Ready, one Transcribing, no Failed.
+The 61-minute note `0-36` still reports Transcribing without a persisted error; active PID is 3704.
+The inspected current-PID log window had no matching progress/error lines, so forward progress is unproven.
+Note `0-38` still has an enrichment warning and no summary.
+No app restart, replacement or batch retry was performed.
+
+## New independent context findings
+
+The context critic found suspected address loss through stale queue upserts, successful-fix listener leaks, missing offline geocode backfill and incorrect approximate/freshness semantics.
+It also found missing context versioning, guessed time synchronization, revoked-location retention and mixing of stale location fields on the firmware.
+These findings are source-inspection failures, not newly executed reproductions.
+Builders must reproduce each responsible boundary and repair it before a new independent review.
+The critic could not write its report because its tool permissions denied editing; the lead preserves its findings in `CONTEXT_FINAL_CRITIC.md`.
+
+## Device safety
+
+No process restart, reinstall or firmware flash while a real transcription is active without an explicit loss decision.
+Existing phone data and preupdate ESP32 flash backups are gitignored, local and mode 600.
+No screenshot, transcript, voice sample or credential is published without explicit approval.
+Builders do not control either physical device.

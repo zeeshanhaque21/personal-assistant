@@ -5,6 +5,9 @@
   auto-backed up, and the notes directory (which embeds voice embeddings) is excluded from cloud backup.
 -->
 <full-backup-content>
+  <!-- Quarantine filenames vary; exclude the private file root, including existing copies.
+       Preferences outside the file domain retain their existing backup policy. -->
+  <exclude domain="file" path="." />
   <exclude domain="file" path="speaker-library.json" />
   <exclude domain="file" path="correction-memory.json" />
   <exclude domain="file" path="learned-corrections" />

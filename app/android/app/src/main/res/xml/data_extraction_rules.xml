@@ -7,6 +7,8 @@
 -->
 <data-extraction-rules>
   <cloud-backup>
+    <!-- Cover all private file-domain data, including variable voiceprint quarantine names. -->
+    <exclude domain="file" path="." />
     <exclude domain="file" path="speaker-library.json" />
     <exclude domain="file" path="correction-memory.json" />
     <exclude domain="file" path="learned-corrections" />
@@ -14,6 +16,7 @@
     <exclude domain="file" path="notes" />
   </cloud-backup>
   <device-transfer>
+    <exclude domain="file" path="." />
     <exclude domain="file" path="speaker-library.json" />
     <exclude domain="file" path="correction-memory.json" />
     <exclude domain="file" path="learned-corrections" />

@@ -351,6 +351,22 @@ class NoteShareExportTest {
     }
 
     @Test
+    fun legacyCreationTimeIsNotClaimedAsRecordingTime() {
+        val text = NoteShareExport.renderTranscript(note()).text
+        assertTrue(text.contains("Recorded: unknown"))
+        assertTrue(text.contains("Note created:"))
+        assertTrue(text.contains("recording start was not captured"))
+    }
+
+    @Test
+    fun coordinatesWithoutFixTimeExplicitlyHaveUnknownFreshness() {
+        val text = NoteShareExport.renderTranscript(
+            note(), context = ShareContext(latitude = 34.0, longitude = -118.0),
+        ).text
+        assertTrue(text.contains("Location fix age at recording start: unknown"))
+    }
+
+    @Test
     fun unknownRecordingTimeIsNotFabricated() {
         val n = note(createdAt = Instant.EPOCH)
         val doc = NoteShareExport.renderTranscript(n)
