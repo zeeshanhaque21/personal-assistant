@@ -18,9 +18,10 @@ not epoch 0, and an old fix stays identifiable as an old fix.
 
 ## Verification (run on this worktree)
 
-Firmware host test:
+Firmware host test (from `firmware/note-buddy`):
 ```
-c++ -std=c++11 -Wall -Wextra -Werror firmware/note-buddy/tools/recording_context_test.cpp -o build/recording-context-test && ./build/recording-context-test
+c++ -std=c++11 -Wall -Wextra -Werror tools/recording_context_test.cpp -o /tmp/ctx-test && /tmp/ctx-test
+c++ -std=c++11 -Wall -Wextra -Werror tools/recording_context_e2e_smoke.cpp -o /tmp/ctx-e2e && /tmp/ctx-e2e
 ```
 Firmware compile:
 ```
@@ -33,7 +34,28 @@ JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home \
 ANDROID_HOME=/Users/zeeshanhaque/Library/Android/sdk \
 ./gradlew :core:testDebugUnitTest :app:assembleLiveDebug --console=plain --max-workers=1
 ```
-Result: firmware compiles, android unit tests 152/0 failures, app assembles.
+Result: firmware compiles clean (sketch 1,826,498 B / 10%, globals 99,992 B / 30%); android unit tests
+162 tests / 0 failures / 0 errors; app assembles.
+
+## Gauntlet fix pass (harsh-critic FAIL on `a4eaabc`)
+
+A fresh-context critic failed the first candidate on four blockers; each is fixed at its responsible seam
+with end-to-end host tests, not helper-only tests:
+
+1. **Fresh fix / geocode had no production callers.** The BLE handshake and phone-record start now request
+   one bounded fresh fix; `NoteBuddyCore.enrichAddressInBackground` reverse-geocodes each note's own frozen
+   fix after durable persistence and off the receipt/ACK path.
+2. **BLE context never fit and was silently skipped.** A full context with a location is ~265-277 B against
+   the 240-byte single ATT write. `NoteCodec.compactWire` now sends a bounded form (~180 B typical, 186
+   worst) using the field names the firmware already validates.
+3. **Strict `.meta` parse.** `inf`/`nan`/garbage/exponent/trailing-garbage numbers are absent, never coerced
+   to `0` or truncated; a malformed coordinate is not a fix.
+4. **Cold-boot precise time without trust.** The snapshot encodes the device's own clock trust
+   (`rctx_clock_ok`) and the real segment start (`rctx_seg_ms`); a precise start is written only when the
+   clock is anchored, otherwise it is omitted, never substituted from the last sync time.
+
+The single payload budget set is now documented consistently (240 BLE / 512 queue / 480 HTTP) in
+`docs/PHONE_LINK_PROTOCOL.md`.
 
 ## Not yet proven
 
