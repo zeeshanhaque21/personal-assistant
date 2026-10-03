@@ -15,10 +15,10 @@ Every spawn carries explicit context-mode, codebase-memory-mcp, rtk, caveman ult
 
 | Track | Branch | State | Owned outcome |
 | --- | --- | --- | --- |
-| Review and learning | `feat/note-review-learning` | Corrected memory candidate under fresh critique | Required review, inline correction decisions, raw preservation, local correction memory and its UI |
+| Review and learning | `feat/note-review-learning` | Snapshot-loader corruption spike and fix active | Required review, inline correction decisions, raw preservation, local correction memory and its UI |
 | Combined sharing | `feat/note-share-audio-transcript` | Hardening complete; focused independent retest running | Audio plus complete transcript/metadata, safe URI grants, unreviewed warning and explicit ZIP fallback |
 | Recording context | `feat/note-recording-context` | Delivery, freshness and clock-trust fix loop active | Firmware/phone recording-start time/location snapshots, transfer metadata and native reverse geocoding |
-| Global speakers | `feat/note-speaker-library-ui` | Persisted-lifecycle spike and repair active | Local enrollment, provisional identity matching, unknown-speaker prompts, forget/deletion lifecycle |
+| Global speakers | `feat/note-speaker-library-ui` | Persisted-lifecycle repair under fresh critique | Local enrollment, provisional identity matching, unknown-speaker prompts, forget/deletion lifecycle |
 | Independent gates | `docs/notebuddy-gauntlet-gates` | Initial critique complete | Concrete pass/fail acceptance matrix and immutable-scaffold critique |
 | Sharing candidate critique | `docs/share-candidate-gauntlet` | Initial candidate rejected; findings routed | Independently inspect actual exports, grants, lifecycle and review warnings against track B |
 | Speaker candidate critique | `docs/speaker-candidate-gauntlet` | Candidate rejected; findings routed | Independently verify enrollment, identity lifecycle, privacy and unknown fallback against track D |
@@ -26,7 +26,8 @@ Every spawn carries explicit context-mode, codebase-memory-mcp, rtk, caveman ult
 | Recording-context candidate critique | `docs/context-candidate-gauntlet` | Candidate rejected; findings routed | Independently test snapshot timing, protocol agreement, freshness and durable transfer metadata |
 | Speaker corrected-candidate critique | `docs/speaker-candidate-gauntlet-v2` | Candidate rejected; reload/deletion regressions routed | Retest consent, privacy, content identity and enrollment after note reload |
 | Sharing hardening critique | `docs/share-candidate-gauntlet-v3` | Fresh focused critic launched | Verify file-validation races, nonempty plans and actual shipped confirmation seam |
-| Review/learning corrected-candidate critique | `docs/review-learning-gauntlet-v2` | Fresh focused critic launched | Verify malformed-anchor isolation, persisted evidence and damaged-row tolerance |
+| Review/learning corrected-candidate critique | `docs/review-learning-gauntlet-v2` | Candidate rejected; snapshot-loader failure routed | Verify malformed-anchor isolation, persisted evidence and damaged-row tolerance |
+| Speaker persisted-lifecycle critique | `docs/speaker-candidate-gauntlet-v3` | Fresh focused critic launched | Verify restart enrollment, consenting-source provenance and actual local recompute wiring |
 | Review/learning candidate critique | `docs/review-learning-candidate-gauntlet` | Candidate rejected; findings routed | Independently verify approval gates, persistence, learning eligibility, metadata refresh and concurrent-edit safety |
 
 ## Review and learning candidate
@@ -40,6 +41,9 @@ The original builder is adding pre-mutation range validation and per-row parsing
 Corrected candidate `d1c8b8b`, fix `75fc222`, validates anchors before mutation, filters invalid persisted corrections and isolates damaged memory rows across read/edit/delete paths.
 The builder reports 173 core tests and 12 app tests with zero failures plus a live build.
 A fresh critic is independently testing malformed anchors, mixed valid evidence, real repository approval and cold reload before integration.
+The [learning retest](REVIEW_LEARNING_CANDIDATE_REVIEW_V2.md) confirmed the previous fixes but found strict snapshot-root parsing still throws before tolerant row decoding can run.
+Malformed version fields, missing arrays and non-object array entries reproduced the failure in actual compiled classes.
+The builder must reproduce a snapshot-loader spike, preserve corrupt original bytes and recover valid neighboring rows without silently overwriting the store with empty data.
 Actual Pixel rendering, badge/notification persistence and Finish-review behavior remain pending.
 
 ## Sharing candidate
@@ -79,6 +83,9 @@ The [speaker retest](SPEAKER_CANDIDATE_REVIEW_V2.md) confirmed consent and priva
 The builder must first reproduce a small persisted-lifecycle spike comparing same-session and reloaded consent, and first-versus-last duplicate deletion.
 The repair must recompute voiceprints locally only at explicit consent and track consenting note provenance separately from content-based independence.
 Unconfirmed duplicates must not retain deleted biometric evidence, and unavailable enrollment must not return a false remembered-voice claim.
+Persisted-lifecycle candidate `0b5cf27`, fix `2cb8178`, now recomputes embeddings locally at explicit consent after reload and tracks consenting note provenance separately from content/model independence.
+The builder reproduced the original failure first, then reports nine passing lifecycle scenarios, 180 core tests with zero failures and two optional skips, plus a successful live build.
+A fresh critic is checking actual repository reload, first/last consenting-source deletion, production extractor wiring and truthful unavailable-state handling.
 No speaker candidate has passed the software gates yet.
 Similarity thresholds remain uncalibrated, and no real speaker-identification accuracy or physical UI acceptance is claimed.
 
