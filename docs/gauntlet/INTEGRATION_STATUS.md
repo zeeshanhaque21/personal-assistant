@@ -18,7 +18,12 @@ This is software integration proof, not physical native-speaker accuracy, notifi
 ## Remaining scope
 
 PR #12 is merged into `dev`; PRs #19, #18 and #17 are merged into PR #15's integration branch.
-PR #20 remains separate pending independent review of its latest capture-latency and context-only merge fixes, then shared-file integration.
+PR #20 was merged into the integration branch as `2d91ecf` after resolving seven shared-file conflicts and passing representative context, codec, review and consent-race tests.
+The merge preserves strict correction-memory decoding, review metadata flags, speaker/UI routes and consent guards while adding context-only address updates and frozen recording context.
+After this merge, the combined Android build passed with 309 core tests and 27 app tests, zero failures/errors and two optional skips.
+The firmware context validation and roundtrip smoke both compiled and passed from project-local build outputs.
+An initial host-test link attempt failed because its output directory did not exist; rerunning with an explicitly created project build directory passed.
+The latest context latency/merge fixes still require final independent review and physical acceptance; conflict resolution and passing existing suites are not represented as those proofs.
 PR #15 remains draft; recording-context export wiring, action-date grounding and integrated physical acceptance remain pending.
 Issue #21 remains open for the disclosed silent label-only enrollment degradation.
 No new app install, firmware flash or device permission change was performed during this takeover.
