@@ -101,3 +101,76 @@ ANDROID_HOME=$HOME/Library/Android/sdk \
   synthetic accuracy claim.
 - Separate critic must retest this candidate to clear D1/D2/D8.
 - Device/emulator UI + real transfer/restore run not performed.
+
+## V2 critic fixes - corrected candidate `2cb8178` (was `c14ce80`)
+
+Critic V2 (`58b459d:docs/gauntlet/SPEAKER_CANDIDATE_REVIEW_V2.md`) re-ran the compiled candidate on a
+plain JVM and kept D1/D2/D8 at issue with two runtime repros: NEW-F2 (restart consent dead) and
+NEW-F3 (delete one duplicate drops retained evidence). Per the debug-spike rule, a falsifiable
+persisted-lifecycle spike was built **before** any production fix and reproduced both.
+
+### Spike (falsifier)
+`core/src/test/.../notes/SpeakerLifecycleSpikeTest.kt` - same input two ways, real lifecycle:
+`NoteStore.save` writes `note.json`; every in-memory object is discarded; a fresh `NoteStore.loadAll`
++ `SpeakerLibrary` + `NotesRepositoryImpl` is reconstructed as a process restart would. Instruments
+embedding size, audio hash, note source/provenance, example count/model, resulting identity.
+
+Reproduced before the fix (same input two ways):
+- same-session consent (embedding still in RAM): `people=1 examples=1 identity=CONFIRMED`
+- post-reload consent (embedding gone from disk): `people=0 identity=LABELED` - enrollment dead. NEW-F2.
+
+After the fix (all 9 scenarios green):
+- post-reload consent: `people=1 examples=1 identity=CONFIRMED`
+- NEW-F3: `delete(dup1)` while confirmed `dup2` remains -> `examples=1 sources=1`; delete last ->
+  `examples=0`; unconfirmed duplicate control -> keeps nothing (`examples=0`).
+- model isolation: cross-model evidence never auto-suggests a name (`label=Speaker 1 identity=UNKNOWN`).
+- forget-voice non-reenroll: reload -> `identity=LABELED label=Ada examples=0`.
+- note JSON carries no voiceprint: `hasVoiceEmbeddingKey=false hasPersonId=true`.
+- repeated same-note confirmation -> `people=1 examples=1` (no duplicate person). `rename` keeps one example.
+- stale CONFIRMED with wiped library evidence -> re-derived `LABELED` on load.
+
+### NEW-F2 fix (HIGH) - recompute at consent, honest when unavailable
+- `NotesRepositoryImpl` gained a `voiceRecompute: (audio, model, transcript, speakerId) -> Speaker?`
+  seam. Production default `defaultVoiceRecompute` constructs the **real on-device
+  `SpeakerVoices()`** extractor, validates the pinned model (`campplus-en-voxceleb-16k`, size+SHA256
+  inside `SpeakerVoices.extract`), silence/overlap/short-sample checks, and returns the embedding for
+  **only the requested speaker turn** - not the full mixed recording.
+- `NoteBuddyCore` wires `voiceModelFile` to `File(modelsDir, ModelCatalog.SPEAKER_VOICE.files.single().name)`.
+- No embedding produced -> **no example, no person, honest `LABELED`**; never a false `CONFIRMED`.
+  Asserted by `f2b_consentWithNoModelHonestlyDoesNotPretendRemembered` (default real seam, no model).
+- `load()` now re-derives: a note claiming `CONFIRMED` whose person no longer has stored evidence is
+  downgraded to `LABELED` (`reconcileIdentities`); it never invents a remembered voice nor re-enrolls.
+
+### NEW-F3 fix (MEDIUM) - content independence decoupled from provenance
+- `SpeakerLibrary.Example` now carries `sources: Set<String>` (explicit confirmers) plus
+  `contentHash` + `model`. Independence key is `(contentHash, model)`; the note source is provenance
+  only. `sourceCount` counts distinct `(hash, model)`.
+- `removeSource(source)` removes **only that note's** provenance; the example drops only when no
+  confirming source remains, so deleting one duplicate keeps a retained duplicate's evidence. An
+  unconfirmed duplicate contributes no provenance and keeps nothing. `match`'s ≥2-distinct-content
+  gate is model-scoped.
+- Legacy records (single `source`, no hash) migrate the source into the provenance set and use it as
+  the content key; conservative, explicit, no `origin:uid`-only false independence.
+- Re-confirming an already-remembered speaker reuses its `personId` (no duplicate person).
+
+### Verification at `2cb8178`
+- `:core` suite: **180 tests, 0 failures, 0 errors, 2 skipped** (29 suites; was 170).
+- `:app:assembleLiveDebug`: **BUILD SUCCESSFUL**.
+- Re-run just the spike:
+```
+JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home \
+ANDROID_HOME=$HOME/Library/Android/sdk \
+./gradlew :core:testDebugUnitTest \
+  --tests 'app.notebuddy.core.notes.SpeakerLifecycleSpikeTest' \
+  --console=plain --max-workers=1
+```
+
+### Production-interface changes (V2)
+- `NotesRepositoryImpl` ctor gained `voiceRecompute` (default: real extractor) and `voiceModelFile`.
+- `SpeakerLibrary.Example.source: String` -> `sources: MutableSet<String>`; enroll/removeSource/match
+  now model-scoped on `(contentHash, model)`.
+
+### Still PENDING
+- D9 calibration and all physical device/transfer/UI proof remain unperformed; no synthetic accuracy
+  claim. Fresh-context critic must retest `2cb8178` to clear D1/D2/D8.
+
