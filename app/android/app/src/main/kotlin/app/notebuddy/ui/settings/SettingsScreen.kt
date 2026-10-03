@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Article
+import androidx.compose.material.icons.rounded.RateReview
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -85,6 +86,10 @@ fun SettingsScreen() {
             AssistantCard()
             SectionLabel("Speech models", Modifier.padding(start = Space.xxs, top = Space.m))
             ModelsCard()
+            SectionLabel("Corrections", Modifier.padding(start = Space.xxs, top = Space.m))
+            GlassCard(Modifier.fillMaxWidth()) {
+                ActionRow(Icons.Rounded.RateReview, "Learned corrections", onClick = { nav.push(Route.LearnedCorrections) }, subtitle = "Wording the assistant learned from your reviews")
+            }
             SectionLabel("About", Modifier.padding(start = Space.xxs, top = Space.m))
             GlassCard(Modifier.fillMaxWidth()) {
                 ActionRow(Icons.AutoMirrored.Rounded.Article, "About and licenses", onClick = { nav.push(Route.About) }, subtitle = "Models, libraries and attributions")

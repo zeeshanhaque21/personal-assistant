@@ -32,6 +32,20 @@ suspend fun writeTextAtomic(file: File, text: String) = withContext(Dispatchers.
 fun JSONObject.optStringOrNull(key: String): String? =
     if (isNull(key)) null else optString(key).takeIf { it.isNotEmpty() }
 
+/**
+ * The value at [key] only when it is an actual JSON string. Numbers, booleans and null are not strings and
+ * must not be coerced into a rule, an id or a person: that would launder a damaged record into a usable one.
+ */
+fun JSONObject.strictString(key: String): String? =
+    opt(key) as? String
+
+/** The value at [key] only when it is an actual JSON integer (Int or Long), never a Double or a String. */
+fun JSONObject.strictIntOrNull(key: String): Int? = when (val v = opt(key)) {
+    is Int -> v
+    is Long -> v.toInt()
+    else -> null
+}
+
 fun JSONArray.toStringList(): List<String> = List(length()) { optString(it) }
 
 fun Iterable<String>.toJsonArray(): JSONArray {

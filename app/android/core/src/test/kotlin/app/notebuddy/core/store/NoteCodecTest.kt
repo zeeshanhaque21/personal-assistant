@@ -11,6 +11,7 @@ import java.io.File
 import java.time.Instant
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -131,5 +132,67 @@ class NoteCodecTest {
         val legacy = NoteCodec.json(note(NoteOrigin.Phone).copy(title = "User title"))
         legacy.remove("titleIsUserEdited")
         assertTrue(NoteCodec.decode(legacy, missing).titleIsUserEdited)
+    }
+
+    @Test
+    fun reviewStateAndApprovedTextRoundTrip() {
+        val withReview = note(NoteOrigin.Phone).copy(
+            transcript = app.notebuddy.domain.Transcript(
+                text = "We need the report", rawText = "We need teh report",
+                words = listOf(app.notebuddy.domain.Word("teh", 100, 200, 0)),
+                segments = listOf(app.notebuddy.domain.SpeakerSegment(0, 0, 1000, "We need the report", "We need teh report")),
+                speakers = emptyList(), asrModel = "t", diarizationModel = "t", processingMs = 1,
+                review = app.notebuddy.domain.TranscriptReview(
+                    approved = true,
+                    approvedText = "We need the report",
+                    corrections = listOf(
+                        app.notebuddy.domain.TranscriptCorrection(
+                            "c1", 0, 8, 11, "teh", "the", app.notebuddy.domain.CorrectionDecision.ACCEPTED,
+                        ),
+                    ),
+                ),
+            ),
+        )
+        val decoded = NoteCodec.decode(NoteCodec.json(withReview), missing)
+        assertEquals(withReview, decoded)
+        val review = requireNotNull(decoded.transcript?.review)
+        assertTrue(review.approved)
+        assertEquals("We need the report", review.approvedText)
+        assertEquals(app.notebuddy.domain.CorrectionDecision.ACCEPTED, review.corrections.single().decision)
+    }
+
+    @Test
+    fun staleAndManualMetadataFlagsRoundTrip() {
+        val flagged = note(NoteOrigin.Phone).copy(
+            titleIsUserEdited = true, titleProvisional = true, summaryStale = true,
+            actionsStale = true, reviewDirty = true, tagsManuallyAdded = listOf("ideas"),
+        )
+        val decoded = NoteCodec.decode(NoteCodec.json(flagged), missing)
+        assertTrue(decoded.titleProvisional)
+        assertTrue(decoded.summaryStale)
+        assertTrue(decoded.actionsStale)
+        assertTrue(decoded.reviewDirty)
+        assertEquals(listOf("ideas"), decoded.tagsManuallyAdded)
+    }
+
+    @Test
+    fun aNoteWithoutReviewFieldsStillLoads() {
+        val legacy = NoteCodec.json(note(NoteOrigin.Phone).copy(
+            transcript = app.notebuddy.domain.Transcript(
+                text = "plain", words = emptyList(),
+                segments = listOf(app.notebuddy.domain.SpeakerSegment(0, 0, 1, "plain")),
+                speakers = emptyList(), asrModel = "t", diarizationModel = "t", processingMs = 1,
+            ),
+        ))
+        requireNotNull(legacy.optJSONObject("transcript")).remove("review")
+        legacy.remove("titleProvisional")
+        legacy.remove("summaryStale")
+        legacy.remove("actionsStale")
+        legacy.remove("reviewDirty")
+        legacy.remove("tagsManuallyAdded")
+        val decoded = NoteCodec.decode(legacy, missing)
+        assertTrue(decoded.tagsManuallyAdded.isEmpty())
+        assertFalse(decoded.reviewDirty)
+        assertEquals(null, decoded.transcript?.review)
     }
 }

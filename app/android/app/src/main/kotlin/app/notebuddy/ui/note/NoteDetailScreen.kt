@@ -52,6 +52,7 @@ import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.RateReview
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Replay10
 import androidx.compose.material.icons.rounded.SearchOff
@@ -143,6 +144,7 @@ private sealed interface DetailRow {
 
     data object Header : DetailRow { override val key = "header" }
     data object Status : DetailRow { override val key = "status" }
+    data object ReviewBanner : DetailRow { override val key = "review-banner" }
     data object Summary : DetailRow { override val key = "summary" }
     data object EnrichmentWarning : DetailRow { override val key = "enrichment-warning" }
     data object TranscriptLabel : DetailRow { override val key = "t-label" }
@@ -217,10 +219,11 @@ private fun NoteContent(note: Note, progress: ProcessingProgress?) {
         null
     }
 
-    val rows = remember(note.status, turns.size, note.summary, note.suggestions, note.enrichmentError) {
+    val rows = remember(note.status, turns.size, note.summary, note.suggestions, note.enrichmentError, note.transcript?.review) {
         buildList {
             add(DetailRow.Header)
             if (note.status != NoteStatus.READY) add(DetailRow.Status)
+            if (note.transcript?.review != null) add(DetailRow.ReviewBanner)
             if (note.summary != null) add(DetailRow.Summary)
             if (note.enrichmentError != null) add(DetailRow.EnrichmentWarning)
             if (turns.isNotEmpty()) {
@@ -286,20 +289,51 @@ private fun NoteContent(note: Note, progress: ProcessingProgress?) {
                         color = c.textSecondary,
                         style = MaterialTheme.typography.bodyMedium,
                     )
+                    DetailRow.ReviewBanner -> ReviewBanner(note, scope, services, messenger)
                     DetailRow.Suggestions -> SuggestionSection(note, onChanged = {})
                     is DetailRow.Turn -> {
                         val turn = turns[row.index]
                         val speaker = transcript?.speakers?.firstOrNull { it.id == turn.segment.speakerId }
-                        TurnBlock(
-                            turn = turn,
-                            speaker = speaker,
-                            activeWord = activeWord,
-                            onSeek = { ms ->
-                                player.seekTo(ms)
-                                if (!player.playing && player.ready) player.toggle()
-                            },
-                            onRename = { sheets.show { RenameSpeakerSheet(note, speaker ?: Speaker(turn.segment.speakerId, "Speaker ${turn.segment.speakerId + 1}"), sheets) } },
-                        )
+                        val review = transcript?.review
+                        if (review != null) {
+                            val segmentCorrections = review.corrections.filter { it.segment == row.index }
+                            TurnReviewBlock(
+                                turn = turn,
+                                speaker = speaker,
+                                corrections = segmentCorrections,
+                                approved = review.approved,
+                                onDecide = { id, accept ->
+                                    scope.launch {
+                                        services.notes.reviewCorrection(note.uid, id, accept).onFailure {
+                                            messenger.show(it.message ?: "Could not save that decision")
+                                        }
+                                    }
+                                },
+                                onEdit = { text ->
+                                    scope.launch {
+                                        services.notes.editTranscriptTurn(note.uid, row.index, text).onFailure {
+                                            messenger.show(it.message ?: "Could not save the edit")
+                                        }
+                                    }
+                                },
+                                onSeek = { ms ->
+                                    player.seekTo(ms)
+                                    if (!player.playing && player.ready) player.toggle()
+                                },
+                                onRename = { sheets.show { RenameSpeakerSheet(note, speaker ?: Speaker(turn.segment.speakerId, "Speaker ${turn.segment.speakerId + 1}"), sheets) } },
+                            )
+                        } else {
+                            TurnBlock(
+                                turn = turn,
+                                speaker = speaker,
+                                activeWord = activeWord,
+                                onSeek = { ms ->
+                                    player.seekTo(ms)
+                                    if (!player.playing && player.ready) player.toggle()
+                                },
+                                onRename = { sheets.show { RenameSpeakerSheet(note, speaker ?: Speaker(turn.segment.speakerId, "Speaker ${turn.segment.speakerId + 1}"), sheets) } },
+                            )
+                        }
                     }
                     DetailRow.Details -> DetailsFooter(note, onDelete = { sheets.show { DeleteSheet(note, sheets) } })
                 }
@@ -435,6 +469,10 @@ private fun NoteHeader(note: Note, sheets: SheetController) {
                     color = c.textPrimary,
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
+                if (note.titleProvisional) {
+                    Spacer(Modifier.width(Space.xs))
+                    ProvisionalBadge()
+                }
                 Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.Edit, contentDescription = null, tint = c.textSecondary, modifier = Modifier.size(20.dp))
                 }
@@ -642,6 +680,83 @@ private fun PlayerBar(player: PlayerState, note: Note, modifier: Modifier = Modi
 }
 
 /* ---------- Sheets ---------- */
+
+/**
+ * The one review control: explicit Accept all (bulk, excluded from learning) and Finish review. Nothing here
+ * marks the note reviewed by opening it; only Finish review does.
+ */
+@Composable
+private fun ReviewBanner(
+    note: Note,
+    scope: kotlinx.coroutines.CoroutineScope,
+    services: app.notebuddy.domain.NoteBuddyServices,
+    messenger: app.notebuddy.ui.components.Messenger,
+) {
+    val c = NoteBuddyTheme.colors
+    val review = note.transcript?.review ?: return
+    val pending = review.corrections.count { it.decision == app.notebuddy.domain.CorrectionDecision.PENDING }
+    val approved = review.approved
+    GlassCard(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                if (approved) Icons.Rounded.Check else Icons.Rounded.RateReview,
+                null,
+                tint = if (approved) c.success else c.warning,
+                modifier = Modifier.size(22.dp),
+            )
+            Spacer(Modifier.width(Space.s))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    if (approved) "Reviewed" else "Review the corrected transcript",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = c.textPrimary,
+                )
+                Text(
+                    when {
+                        approved -> "These corrections were approved and can be learned from future notes."
+                        pending > 0 -> "$pending correction${if (pending == 1) "" else "s"} still need a decision."
+                        else -> "All corrections decided. Finish review to accept the note and learn from it."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.textSecondary,
+                )
+            }
+        }
+        if (!approved) {
+            Spacer(Modifier.height(Space.s))
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                if (pending > 0) {
+                    SecondaryButton(
+                        "Accept all",
+                        icon = Icons.Rounded.Check,
+                        onClick = {
+                            scope.launch {
+                                services.notes.acceptAllCorrections(note.uid).onFailure {
+                                    messenger.show(it.message ?: "Could not accept all corrections")
+                                }
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                PrimaryButton(
+                    "Finish review",
+                    icon = Icons.Rounded.Check,
+                    enabled = pending == 0,
+                    onClick = {
+                        scope.launch {
+                            services.notes.finishTranscriptReview(note.uid).fold(
+                                onSuccess = { messenger.show("Review finished") },
+                                onFailure = { messenger.show(it.message ?: "Could not finish review") },
+                            )
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun MoreSheet(note: Note, sheets: SheetController) {

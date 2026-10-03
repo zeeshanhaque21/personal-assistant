@@ -26,6 +26,10 @@ interface NotesRepository {
     fun search(query: String): Flow<List<Note>>
     suspend fun setTitle(uid: String, title: String?): Result<Unit>
     suspend fun setTags(uid: String, tags: List<String>): Result<Unit>
+    /** Adds a tag the user typed; a later model pass must not erase it. */
+    suspend fun addTag(uid: String, tag: String): Result<Unit> = Result.failure(UnsupportedOperationException())
+    /** Removes a tag, whether the model or the user added it. */
+    suspend fun removeTag(uid: String, tag: String): Result<Unit> = Result.failure(UnsupportedOperationException())
     suspend fun renameSpeaker(uid: String, speakerId: Int, label: String): Result<Unit>
     suspend fun knownSpeakers(): List<SpeakerPerson> = emptyList()
     /** Explicit enrollment or assignment; a label alone must not guess which person it names. */

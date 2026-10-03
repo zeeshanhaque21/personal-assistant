@@ -24,6 +24,8 @@ internal class ActionSuggester(
     private val context: Context,
     private val settings: () -> ProcessingSettings,
     private val secrets: app.notebuddy.core.secret.SecretStore?,
+    /** Approved-review hints for the correction pass, scoped to the note's confirmed people. */
+    private val correctionHints: () -> String? = { null },
     private val onProgress: (doneMs: Long, totalMs: Long) -> Unit = { _, _ -> },
 ) {
 
@@ -39,7 +41,7 @@ internal class ActionSuggester(
         val settings = settings()
         val backend = LlmBackends.forSettings(context, settings, secrets, forceRemote)
         return backend.use { llm ->
-            val enrichment = TranscriptEnricher.enrich(llm, transcript)
+            val enrichment = TranscriptEnricher.enrich(llm, transcript, correctionHints())
             val windows = windows(enrichment.transcript)
             val calls = mutableListOf<RawCall>()
             // Note-level, not window-level: once an intent has been found anywhere the sweep stops asking

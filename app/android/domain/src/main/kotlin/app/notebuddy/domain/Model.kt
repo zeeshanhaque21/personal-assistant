@@ -24,6 +24,14 @@ data class Note(
     val titleIsUserEdited: Boolean = false,
     /** Enrichment can fail without making a durable transcript unusable. */
     val enrichmentError: String? = null,
+    /** True when a later transcript edit invalidated generated metadata that has not been refreshed yet. */
+    val titleProvisional: Boolean = false,
+    val summaryStale: Boolean = false,
+    val actionsStale: Boolean = false,
+    /** User-added tags a later model pass must not erase. */
+    val tagsManuallyAdded: List<String> = emptyList(),
+    /** A transcript change landed while enrichment was running; refresh once it settles. */
+    val reviewDirty: Boolean = false,
 )
 
 /** Where a note's audio came from. Device notes are keyed by the device MAC; phone notes by "phone". */
@@ -54,7 +62,15 @@ data class TranscriptCorrection(
     val original: String, val replacement: String,
     val decision: CorrectionDecision = CorrectionDecision.PENDING,
 )
-data class TranscriptReview(val approved: Boolean = false, val corrections: List<TranscriptCorrection> = emptyList())
+data class TranscriptReview(
+    val approved: Boolean = false,
+    val corrections: List<TranscriptCorrection> = emptyList(),
+    /**
+     * The corrected readable text at the moment review was completed. A later turn edit revokes the approval
+     * so a note already carrying learned corrections is not silently re-approved without the user.
+     */
+    val approvedText: String? = null,
+)
 data class LearnedCorrection(val id: String, val original: String, val replacement: String, val personId: String?)
 
 data class Word(val text: String, val startMs: Long, val endMs: Long, val speakerId: Int?)
