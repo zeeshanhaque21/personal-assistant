@@ -24,6 +24,7 @@ After this merge, the combined Android build passed with 309 core tests and 27 a
 The firmware context validation and roundtrip smoke both compiled and passed from project-local build outputs.
 An initial host-test link attempt failed because its output directory did not exist; rerunning with an explicitly created project build directory passed.
 The latest context latency/merge fixes still require final independent review and physical acceptance; conflict resolution and passing existing suites are not represented as those proofs.
-PR #15 remains draft; recording-context export wiring, action-date grounding and integrated physical acceptance remain pending.
+PR #15 remains draft; recording-context export wiring and recording-date grounding were fixed at `a24d090` and validated with the final combined suite.
+The authoritative release decision and remaining software/physical gaps are in [FINAL_CHECKLIST.md](FINAL_CHECKLIST.md).
 Issue #21 remains open for the disclosed silent label-only enrollment degradation.
 No new app install, firmware flash or device permission change was performed during this takeover.
