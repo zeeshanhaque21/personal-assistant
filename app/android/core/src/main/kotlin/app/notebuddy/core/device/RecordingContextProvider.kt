@@ -11,6 +11,8 @@ import android.os.Looper
 import android.util.Log
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
@@ -45,6 +47,14 @@ internal interface LocationPlatform {
     fun enabledProvider(): String?
     fun lastKnown(provider: String): RawFix?
     fun startUpdates(provider: String, onFix: (RawFix) -> Unit): LocationUpdates
+
+    /**
+     * The phone's own belief that the clock is network/auto set. Read from the Android auto-time setting, which is
+     * cheap, synchronous and offline. This is a BELIEF signal, not a verified UTC guarantee: [Boolean?] null means
+     * the setting could not be read (an older API level or a hostile ROM), which the provider treats as uncertain.
+     * Never blocks and never touches the network. Defaults to null (uncertain) so an existing fake stays conservative.
+     */
+    fun autoTimeEnabled(): Boolean? = null
 }
 
 /**
@@ -62,9 +72,22 @@ internal object RecordingContextPolicy {
      */
     const val MAX_FUTURE_SKEW_MS: Long = 5 * 60_000L
 
+    /** Absolute plausible UTC window used when the reference clock is not trusted to censure a fix time. */
+    private const val ABSOLUTE_MIN_UTC_MS: Long = 1_600_000_000_000L
+    private const val ABSOLUTE_MAX_UTC_MS: Long = 4_102_444_800_000L
+
     /**
-     * A fix is precise only when the app holds FINE location AND the carrier reported an accuracy. A coarse-only
-     * grant is approximate even when an accuracy is present, because a coarse fix cannot support a precise claim.
+     * A fix whose time leaps this far ahead of the other candidate is treated as a suspect forward clock jump for
+     * ORDERING only (the CachedFix keeps its time): the smaller, already-observed fix wins instead. This is a
+     * tuning bound; a genuinely newer fix within this window still wins normally.
+     */
+    const val MAX_FORWARD_JUMP_MS: Long = 4 * 60_000L
+
+    /**
+     * A fix is precise only when the app held FINE location AND the carrier reported an accuracy at the moment the
+     * fix was taken. The grant is CAPTURED INTO the fix ([CachedFix.capturedPreciseGrant]) rather than re-derived
+     * from the current permission later: a fine fix with an unknown accuracy is still raw fine-grade coordinates,
+     * so it must not be served once FINE is gone even though its `approximate` flag reads true.
      * An unknown time stays unknown ([CachedFix.fixUtcMs] null) rather than being replaced with "now", and an
      * unknown or far-future time is classified unknown.
      */
@@ -74,11 +97,21 @@ internal object RecordingContextPolicy {
         hasCoarse: Boolean,
         nowUtcMs: Long = System.currentTimeMillis(),
         maxFutureSkewMs: Long = MAX_FUTURE_SKEW_MS,
+        /**
+         * Whether the reference [nowUtcMs] (the phone clock) may be used to censure the fix's own UTC time. When
+         * the phone clock is not trusted, a GPS fix time that is ahead of it is still kept: the earlier bug was
+         * trusting the phone clock, so an untrusted clock must not delete the GPS-reported time.
+         */
+        trustReferenceClock: Boolean = true,
     ): RecordingContextProvider.CachedFix? {
         if (!raw.lat.isFinite() || !raw.lon.isFinite()) return null
         if (raw.lat !in -90.0..90.0 || raw.lon !in -180.0..180.0) return null
         if (!hasFine && !hasCoarse) return null
-        val fixMs = raw.timeMs.takeIf { it > 0 && it <= nowUtcMs + maxFutureSkewMs }
+        val fixMs = raw.timeMs.takeIf { t ->
+            if (t <= 0L) false
+            else if (trustReferenceClock) t <= nowUtcMs + maxFutureSkewMs
+            else t in ABSOLUTE_MIN_UTC_MS..ABSOLUTE_MAX_UTC_MS
+        }
         val accuracy = raw.accuracyMeters.takeIf { raw.hasAccuracy && it > 0f && it.isFinite() }
         return RecordingContextProvider.CachedFix(
             lat = raw.lat,
@@ -86,19 +119,52 @@ internal object RecordingContextPolicy {
             fixUtcMs = fixMs,
             accuracyMeters = accuracy,
             approximate = !hasFine || accuracy == null,
+            capturedFineGrant = hasFine,
         )
     }
 
     /**
      * Whether an already-cached fix may be served under the current grant.
      *
-     * A fix that was taken under FINE and is precise must NOT be relabelled as approximate and served under a
-     * coarse-only grant: the raw fine coordinates would be presented as a coarse fix. Dropping is preferred over
-     * relabelling, so the caller sends [RecordingContextProvider.CLEAR_LOCATION] instead. An already-approximate
-     * cached fix is not a relabel and may be kept.
+     * A fix taken under FINE ([CachedFix.capturedFineGrant]) must NOT be relabelled and served under a coarse-only
+     * grant: the raw fine coordinates would be presented as coarse. Dropping is preferred over relabelling. This
+     * keys on the CAPTURED grant, not the `approximate` flag: a fine fix with an unknown accuracy has
+     * `approximate = true` yet is still raw fine-grade coordinates and must be dropped.
      */
     internal fun mayServeCached(cached: RecordingContextProvider.CachedFix, hasFine: Boolean): Boolean =
-        cached.approximate || hasFine
+        !cached.capturedFineGrant || hasFine
+
+    /**
+     * Whether an explicit clear intent should be emitted for a build that has NO fix to send.
+     *
+     * A clear is destructive on the device (it erases a stored valid fix), so absence of a LOCAL fix is not enough:
+     * a healthy permission with a cold cache, location services off, a transient request timeout, or an unknown
+     * provider must NOT clear. Only a full permission loss, or a cached fix actively invalidated by a grant
+     * downgrade (with no authorized replacement), is an explicit clear intent. Otherwise the caller omits both the
+     * location and the clear key, leaving the device's stored context untouched.
+     */
+    internal fun clearIntent(hasAnyPermission: Boolean, cacheInvalidatedByGrant: Boolean): Boolean =
+        !hasAnyPermission || cacheInvalidatedByGrant
+
+    /**
+     * The phone's conservative belief that its clock is usable, from two evidence-backed signals only.
+     *
+     * [autoTimeSetting] is the Android auto-time setting: true means the phone believes the network set the clock,
+     * which is the only supported belief signal. null means the setting could not be read, which is uncertain.
+     * A GPS fix carries its own UTC time; when that fix's time disagrees with the phone clock by more than
+     * [MAX_GPS_CLOCK_SKEW_MS], the phone clock is demonstrably wrong, so the belief drops to false even if auto-time
+     * reads on. auto-time enabled is a BELIEF, not a verified UTC guarantee, and is documented as such.
+     */
+    const val MAX_GPS_CLOCK_SKEW_MS: Long = 3_600_000L
+
+    internal fun phoneClockBelief(autoTimeSetting: Boolean?, gpsTimeMs: Long?, phoneNowMs: Long): Boolean {
+        if (autoTimeSetting != true) return false
+        if (gpsTimeMs != null && gpsTimeMs > 0L) {
+            val skew = kotlin.math.abs(phoneNowMs - gpsTimeMs)
+            if (skew > MAX_GPS_CLOCK_SKEW_MS) return false
+        }
+        return true
+    }
 
     /**
      * The later of two fixes by timestamp. A fix with a known time always beats one with an unknown time, because
@@ -114,6 +180,10 @@ internal object RecordingContextPolicy {
             c == null && f == null -> fresh
             c == null -> fresh
             f == null -> cached
+            // A fix that leaps far ahead of the other is a suspect forward clock jump for ordering; the smaller,
+            // already-observed fix wins rather than being shadowed by a future timestamp.
+            f - c > MAX_FORWARD_JUMP_MS -> cached
+            c - f > MAX_FORWARD_JUMP_MS -> fresh
             f >= c -> fresh
             else -> cached
         }
@@ -146,6 +216,16 @@ internal class AndroidLocationPlatform(private val context: Context) : LocationP
     @SuppressLint("MissingPermission")
     override fun lastKnown(provider: String): RawFix? =
         runCatching { lm()?.getLastKnownLocation(provider) }.getOrNull()?.let(::toRaw)
+
+    /**
+     * The Android auto-time setting, read synchronously and offline. Returns null below API 17 or when the read
+     * throws (a hostile ROM), which the provider treats as uncertain rather than guessing.
+     */
+    override fun autoTimeEnabled(): Boolean? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.JELLY_BEAN_MR1) return null
+        return runCatching { android.provider.Settings.Global.getInt(context.contentResolver, android.provider.Settings.Global.AUTO_TIME) == 1 }
+            .getOrNull()
+    }
 
     @SuppressLint("MissingPermission")
     override fun startUpdates(provider: String, onFix: (RawFix) -> Unit): LocationUpdates {
@@ -211,6 +291,9 @@ internal class RecordingContextProvider internal constructor(
     /** In-memory only, so no background location ever persists. Atomic so a callback fix cannot be lost to a race. */
     private val cached = java.util.concurrent.atomic.AtomicReference<CachedFix?>(null)
 
+    /** The raw platform fix time most recently observed, for the clock cross-check even when it is out of bounds. */
+    private var lastRawFixTimeMs: Long? = null
+
     internal data class CachedFix(
         val lat: Double,
         val lon: Double,
@@ -218,32 +301,47 @@ internal class RecordingContextProvider internal constructor(
         val fixUtcMs: Long?,
         val accuracyMeters: Float?,
         val approximate: Boolean,
+        /** True when FINE was held when this fix was taken, regardless of accuracy. */
+        val capturedFineGrant: Boolean = false,
     )
 
     /**
-     * Builds the bounded context object for the wire. Always carries the clock/timezone; adds a location fix only
-     * when permitted and available. Never throws: a failed lookup still returns a usable time-only context.
+     * Builds the bounded context object for the wire. Always carries the clock/timezone and the context version;
+     * adds a location fix only when permitted and available. Never throws: a failed lookup still returns a usable
+     * time-only context.
      *
-     * `contextVersion` and, when no authorized fix is present, `clearLocation` are always sent: the device merges
-     * an update into its stored context, so a downgraded or revoked permission must actively clear a stale
-     * location rather than leave the last one in place.
+     * `clearLocation` is emitted ONLY on a real clear intent (permission fully lost, or an authorized cached fix
+     * invalidated). A transient absence (cold cache, services off, request timeout) omits both the location and the
+     * key, because the device merges an update into its stored context and an implicit clear would erase a valid fix.
      */
     override suspend fun build(nowUtcMs: Long): JSONObject {
         val zone = TimeZone.getDefault()
         val offsetMin = zone.getOffset(nowUtcMs) / 60_000
+        val fine = granted(Manifest.permission.ACCESS_FINE_LOCATION)
+        val coarse = granted(Manifest.permission.ACCESS_COARSE_LOCATION)
+        val hasAnyPermission = fine || coarse
+        // Establish the fix first: its raw GPS time is one of the clock-belief signals. latestFix may fire a
+        // last-known callback that writes the cache, so the cache is read AFTER it (a callback landing mid-read
+        // must be observed, not missed).
+        val fix = if (hasAnyPermission) latestFix(nowUtcMs) else null
+        // A clear is only for a cached fix that the CURRENT grant no longer covers (a real downgrade). This is read
+        // after latestFix so a callback-filled authorized fix is seen; a cold/absent cache is never a clear, and a
+        // transient absence (services off, timeout) is not a clear either.
+        val postCache = cached.get()
+        val cacheInvalidatedByGrant =
+            postCache != null && !RecordingContextPolicy.mayServeCached(postCache, fine)
+        val rawGpsTimeMs = lastRawFixTimeMs?.takeIf { it > 0L }
         val out = JSONObject().apply {
             put("startedAtUtcMs", nowUtcMs)
             put("contextSyncedAtUtcMs", nowUtcMs)
-            // A phone clock claim, not a device trust. Only a plausible UTC instant is claimed synchronized; an
-            // unset or absurd clock is reported uncertain rather than defaulted to true. This is a heuristic, not
-            // a verified NTP claim (see the report's measure limits).
-            put("timeSynchronized", isPlausibleUtc(nowUtcMs))
+            // A phone clock BELIEF, not a device trust and not a verified UTC claim. Derived from the Android
+            // auto-time setting plus any known GPS time conflict; uncertain or off is reported false.
+            put("timeSynchronized", RecordingContextPolicy.phoneClockBelief(platform.autoTimeEnabled(), rawGpsTimeMs, nowUtcMs))
             put("timezoneOffsetMinutes", offsetMin)
             put("timezoneId", zone.id)
             put("contextVersion", CONTEXT_VERSION)
         }
         // Time becomes the device clock anchor; location is optional and best-effort.
-        val fix = latestFix(nowUtcMs)
         if (fix != null) {
             out.put("latitude", fix.lat)
             out.put("longitude", fix.lon)
@@ -251,8 +349,8 @@ internal class RecordingContextProvider internal constructor(
             fix.fixUtcMs?.let { out.put("locationFixUtcMs", it) }
             out.put("approximate", fix.approximate)
             fix.accuracyMeters?.let { out.put("accuracyMeters", it.toDouble()) }
-        } else {
-            // No authorized fix: tell the device to drop whatever location it still holds.
+        } else if (RecordingContextPolicy.clearIntent(hasAnyPermission, cacheInvalidatedByGrant)) {
+            // An explicit clear intent: the device must drop whatever location it still holds.
             out.put("clearLocation", true)
         }
         return out
@@ -264,26 +362,31 @@ internal class RecordingContextProvider internal constructor(
 
     /**
      * Latest permitted fix: a fresh one from lastKnown/providers, else the in-memory cache. Reads only; never
-     * starts an always-on location loop. Returns null when no permission, when no provider can answer, or when the
-     * cached fix would have to be relabelled to be served under a weaker grant.
+     * starts an always-on location loop. An unauthorized cached fix is EXCLUDED FROM SELECTION before pickLatest,
+     * so a newer precise cache can never shadow an authorized coarse last-known. It is retained, not evicted, so a
+     * later FINE regrant can serve it again; it is simply never returned while the current grant does not cover it.
      */
     private fun latestFix(nowUtcMs: Long): CachedFix? {
         val fine = granted(Manifest.permission.ACCESS_FINE_LOCATION)
         val coarse = granted(Manifest.permission.ACCESS_COARSE_LOCATION)
-        // A revoked permission excludes any previously cached coordinates.
+        // A full permission loss excludes any previously cached coordinates.
         if (!fine && !coarse) return null
         val provider = platform.enabledProvider()
+        // Reading lastKnown may synchronously fire a stream callback that writes the cache, so the cache is read
+        // only AFTER this read: a callback landing mid-read must be served, not missed.
         val raw = provider?.let { platform.lastKnown(it) }
+        lastRawFixTimeMs = raw?.timeMs?.takeIf { it > 0L }
         val fresh = raw?.let { toCache(it, nowUtcMs) }
-        val previous = cached.get()
         if (fresh != null) {
-            // Atomic read-modify-write: a callback fix that landed after `previous` was read still wins via policy.
-            val latest = cached.updateAndGet { current -> RecordingContextPolicy.pickLatest(current, fresh) }
+            // Atomic read-modify-write: a callback fix that landed after the read still wins via policy.
+            val latest = cached.updateAndGet { current ->
+                RecordingContextPolicy.pickLatest(current?.takeIf { RecordingContextPolicy.mayServeCached(it, fine) }, fresh)
+            }
             return latest?.takeIf { RecordingContextPolicy.mayServeCached(it, fine) }
         }
-        if (previous == null) return null
-        // No new fix: the cached fix may only be served if it does not need relabelling under the current grant.
-        return previous.takeIf { RecordingContextPolicy.mayServeCached(it, fine) }
+        // No fresh fix: serve the current cache only if the CURRENT grant still authorizes it. Read now (not before
+        // the lastKnown call) so a callback-written authorized fix is returned.
+        return cached.get()?.takeIf { RecordingContextPolicy.mayServeCached(it, fine) }
     }
 
     private fun toCache(raw: RawFix, nowUtcMs: Long): CachedFix? = RecordingContextPolicy.toCachedFix(
@@ -291,6 +394,8 @@ internal class RecordingContextProvider internal constructor(
         hasFine = granted(Manifest.permission.ACCESS_FINE_LOCATION),
         hasCoarse = granted(Manifest.permission.ACCESS_COARSE_LOCATION),
         nowUtcMs = nowUtcMs,
+        // The phone clock may only censure the fix's own UTC time when the phone believes its clock is set.
+        trustReferenceClock = platform.autoTimeEnabled() == true,
     )
 
     /**
@@ -323,7 +428,10 @@ internal class RecordingContextProvider internal constructor(
                 }
             }
         } catch (t: TimeoutCancellationException) {
-            // This call's own budget expired; report a plain false.
+            // A TimeoutCancellationException can come from THIS call's own withTimeout OR from an enclosing
+            // withTimeout that cancelled the parent. Distinguish by liveness: an active coroutine means the
+            // exception was our own budget (plain false); a dead parent must propagate, not masquerade as false.
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
             Log.d(TAG, "location request timed out; using cached or time-only context")
             false
         } catch (c: kotlinx.coroutines.CancellationException) {
@@ -343,9 +451,6 @@ internal class RecordingContextProvider internal constructor(
 
     private fun granted(p: String): Boolean = platform.isGranted(p)
 
-    /** A weak, documented plausibility check for the phone's UTC clock: post-2020 and pre-2100. */
-    private fun isPlausibleUtc(nowUtcMs: Long): Boolean = nowUtcMs in CLOCK_MIN_UTC_MS..CLOCK_MAX_UTC_MS
-
     companion object {
         private const val TAG = "NoteBuddyCtx"
 
@@ -354,10 +459,6 @@ internal class RecordingContextProvider internal constructor(
 
         /** Wire flag telling the device to drop its stored location; the phone has none authorized. */
         const val CLEAR_LOCATION: String = "clearLocation"
-
-        // Post-2020 and pre-2100. A clock outside this range is reported uncertain, not as a synchronized anchor.
-        private const val CLOCK_MIN_UTC_MS = 1_600_000_000_000L
-        private const val CLOCK_MAX_UTC_MS = 4_102_444_800_000L
 
         /** Foreground-only location permissions; a background ("always") request is deliberately never made. */
         val FOREGROUND_LOCATION_PERMISSIONS: List<String> = buildList {
@@ -377,9 +478,10 @@ internal suspend fun reverseGeocodeInto(geocoder: ReverseGeocoder, ctx: JSONObje
     val lat = ctx.optDouble("latitude", Double.NaN)
     val lon = ctx.optDouble("longitude", Double.NaN)
     if (!lat.isFinite() || !lon.isFinite()) return ctx
-    // A MISSING approximate flag is uncertainty, not precision: default conservatively to approximate so a context
-    // that never stated its precision can never be labelled with a precise street or building.
-    val approximate = if (ctx.has("approximate")) ctx.optBoolean("approximate") else true
+    // Only an explicit JSON BOOLEAN false means precise. A missing key, JSON null, a string, or any other type is
+    // uncertainty, so it defaults conservatively to approximate: a context that never stated a precise boolean can
+    // never be labelled with a precise street or building.
+    val approximate = ctx.opt("approximate") as? Boolean ?: true
     val result = geocoder.reverse(lat, lon, approximate) ?: return ctx
     ctx.put("nearbyAddress", result.address)
     ctx.put("geocodingProvider", result.provider)

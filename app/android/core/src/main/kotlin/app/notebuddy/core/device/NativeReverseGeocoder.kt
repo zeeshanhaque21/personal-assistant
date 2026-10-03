@@ -36,8 +36,17 @@ internal data class AddressParts(
 /**
  * The narrow lookup seam so the real [NativeReverseGeocoder] can be driven by a fake in tests. Returns null when
  * no address is available; implementations never throw.
+ *
+ * CONTRACT for the persistence backfill (do not conflate these two):
+ *  - [isAvailable] false  -> the geocoder is UNAVAILABLE (no backend / offline / not present). A null [lookup] is
+ *    then RETRYABLE: the caller must not record a permanent "no address" for the coordinate.
+ *  - [isAvailable] true and [lookup] null -> the backend DID run and returned a DEFINITE EMPTY for this
+ *    coordinate (nothing to geocode here). Not retryable; safe to backfill as empty.
  */
 internal interface GeocoderBackend {
+    /** Whether the underlying geocoder can run at all. Defaults true so a fake that only stubs [lookup] is unambiguous. */
+    fun isAvailable(): Boolean = true
+
     suspend fun lookup(lat: Double, lon: Double): AddressParts?
 }
 
@@ -117,10 +126,17 @@ internal class NativeReverseGeocoder internal constructor(
     }
 
     private suspend fun lookup(lat: Double, lon: Double, approximate: Boolean): GeocodedAddress? {
+        // An unavailable backend (no platform geocoder) is not retried: a retry cannot change a definite absence.
+        if (!backend.isAvailable()) {
+            Log.d(TAG, "reverse geocode skipped: geocoder unavailable")
+            return null
+        }
         // Two attempts at most: a transient fail on a slow network should not mean a lost address forever.
         var last: Throwable? = null
         repeat(MAX_ATTEMPTS) { attempt ->
             try {
+                // A null here is a DEFINITE EMPTY for this coordinate (the backend ran and found nothing), so it
+                // stops immediately rather than being retried like a transient failure.
                 val parts = backend.lookup(lat, lon) ?: return null
                 val formatted = GeoAddressPolicy.format(parts, approximate) ?: return null
                 return GeocodedAddress(formatted, PROVIDER)
@@ -156,8 +172,12 @@ internal class NativeReverseGeocoder internal constructor(
 internal class AndroidGeocoderBackend(private val context: Context) : GeocoderBackend {
 
     @Suppress("DEPRECATION")
+    override fun isAvailable(): Boolean = Geocoder.isPresent()
+
+    @Suppress("DEPRECATION")
     override suspend fun lookup(lat: Double, lon: Double): AddressParts? {
-        if (!Geocoder.isPresent()) return null
+        // Absence is reported by isAvailable(); reaching here means the geocoder is present, so a null result below
+        // is a DEFINITE EMPTY for this coordinate, not an unavailable backend.
         return withTimeout(GEOCODE_TIMEOUT_MS) {
             val results = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 suspendCancellableCoroutine { cont ->

@@ -5,6 +5,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,6 +34,13 @@ class RecordingContextProviderLifecycleTest {
         var coarse: Boolean = true,
         var provider: String? = "network",
         var lastKnown: RawFix? = null,
+        /** Auto-time setting the provider reads for its clock belief; on by default so tests are not defaulted off. */
+        var autoTime: Boolean? = true,
+        /**
+         * When set, fires at the moment [lastKnown] is read and its result returned. Lets a test land a stream
+         * callback DURING the read, which is exactly the race the provider must not miss.
+         */
+        var lastKnownHook: (() -> RawFix?)? = null,
     ) : LocationPlatform {
         val started = java.util.concurrent.atomic.AtomicInteger()
         val stopped = java.util.concurrent.atomic.AtomicInteger()
@@ -46,13 +54,15 @@ class RecordingContextProviderLifecycleTest {
 
         override fun enabledProvider(): String? = provider
 
-        override fun lastKnown(provider: String): RawFix? = lastKnown
+        override fun lastKnown(provider: String): RawFix? = lastKnownHook?.invoke() ?: lastKnown
 
         override fun startUpdates(provider: String, onFix: (RawFix) -> Unit): LocationUpdates {
             started.incrementAndGet()
             lastOnFix = onFix
             return LocationUpdates { stopped.incrementAndGet() }
         }
+
+        override fun autoTimeEnabled(): Boolean? = autoTime
     }
 
     private fun provider(platform: FakePlatform) = RecordingContextProvider(platform, FakeGeocoder)
@@ -339,16 +349,19 @@ class RecordingContextProviderLifecycleTest {
         assertEquals(now + 5_000L, slight!!.fixUtcMs)
     }
 
-    /** D7: a non-existent (implausible) phone clock is not advertised as synchronized. */
+    /** D7/R2-6: the clock claim follows the Android auto-time setting, not a year range. */
     @Test
-    fun anImplausiblePhoneClockIsNotAdvertisedAsSynchronized() = runBlocking {
-        val platform = FakePlatform()
-        val p = provider(platform)
-        // Epoch 0: the clock plainly is not set.
-        val bogus = p.build(nowUtcMs = 0L)
-        assertFalse("an unset clock must not claim to be synchronized", bogus.getBoolean("timeSynchronized"))
-        val plausible = p.build(nowUtcMs = 1_790_400_000_000L)
-        assertTrue("a plausible clock is the conservative positive claim", plausible.getBoolean("timeSynchronized"))
+    fun theClockClaimFollowsTheAutoTimeSettingNotARangeHeuristic() = runBlocking {
+        val on = provider(FakePlatform(autoTime = true))
+        assertTrue("auto-time on is the supported positive belief", on.build(1_790_400_000_000L).getBoolean("timeSynchronized"))
+        val off = provider(FakePlatform(autoTime = false))
+        assertFalse("auto-time off must not claim synchronized", off.build(1_790_400_000_000L).getBoolean("timeSynchronized"))
+        val unreadable = provider(FakePlatform(autoTime = null))
+        assertFalse("an unreadable setting is uncertain, not synchronized", unreadable.build(1_790_400_000_000L).getBoolean("timeSynchronized"))
+        // A wrong-but-plausible manual clock inside a plausible range is still NOT claimed synchronized when
+        // auto-time is off (the year-range heuristic would have wrongly trusted it).
+        val wrongButPlausible = provider(FakePlatform(autoTime = false))
+        assertFalse(wrongButPlausible.build(1_700_000_000_000L).getBoolean("timeSynchronized"))
     }
 
     // ── D6: synchronous callback / start-throws / double callback / revoke-mid-request, no poll-timeout hangs ──
@@ -359,6 +372,7 @@ class RecordingContextProviderLifecycleTest {
         override fun isGranted(permission: String) = true
         override fun enabledProvider(): String? = "network"
         override fun lastKnown(provider: String): RawFix? = null
+        override fun autoTimeEnabled(): Boolean? = true
         override fun startUpdates(provider: String, onFix: (RawFix) -> Unit): LocationUpdates {
             onFix(raw)
             return LocationUpdates { stopped.incrementAndGet() }
@@ -380,6 +394,7 @@ class RecordingContextProviderLifecycleTest {
         override fun isGranted(permission: String) = true
         override fun enabledProvider(): String? = "network"
         override fun lastKnown(provider: String): RawFix? = null
+        override fun autoTimeEnabled(): Boolean? = true
         override fun startUpdates(provider: String, onFix: (RawFix) -> Unit): LocationUpdates =
             throw IllegalStateException("registration refused")
     }
@@ -445,6 +460,159 @@ class RecordingContextProviderLifecycleTest {
         assertEquals("Mountain View, CA", enriched.getString("nearbyAddress"))
         assertEquals("android-geocoder", enriched.getString("geocodingProvider"))
         assertNotNull(captured.get())
+    }
+
+    // ── Round 3: critic scratch failures (build/gauntlet-provider-critic-round2) ──────────────────────────────
+
+    /** R2-1: an ENCLOSING withTimeout cancellation must not be swallowed by the own-timeout catch. */
+    @Test
+    fun anOuterWithTimeoutCancellationIsNotSwallowedAsAnOwnTimeout() = runBlocking {
+        val platform = FakePlatform()
+        val p = provider(platform)
+        var ranAfter = false
+        try {
+            withTimeout(250L) {
+                p.requestFreshFix(timeoutMs = 60_000L)
+                ranAfter = true
+            }
+            throw AssertionError("the outer withTimeout must cancel requestFreshFix")
+        } catch (_: kotlinx.coroutines.TimeoutCancellationException) {
+            // expected: the outer budget fired, so the code after requestFreshFix must not have run.
+        }
+        assertFalse("an outer cancellation must not be reported as an own timeout", ranAfter)
+        assertEquals("the listener is still removed", 1, platform.stopped.get())
+    }
+
+    /** R2-2 e1: a healthy permission with a cold cache must OMIT clear (no stored valid fix erased). */
+    @Test
+    fun aHealthyPermissionColdStartOmitsClear() = runBlocking {
+        val json = provider(FakePlatform(lastKnown = null)).build(1_790_400_000_000L)
+        assertFalse("a cold cache must not clear a valid device fix", json.optBoolean("clearLocation", false))
+        assertFalse(json.has("latitude"))
+    }
+
+    /** R2-2 e2: location services off (no provider) must OMIT clear. */
+    @Test
+    fun locationServicesOffOmitsClear() = runBlocking {
+        val json = provider(FakePlatform(provider = null)).build(1_790_400_000_000L)
+        assertFalse(json.optBoolean("clearLocation", false))
+    }
+
+    /** R2-2 e3: a transient request timeout with a healthy permission must OMIT clear. */
+    @Test
+    fun aTransientTimeoutOmitsClear() = runBlocking {
+        val p = provider(FakePlatform())
+        assertFalse(p.requestFreshFix(100L))
+        assertFalse(p.build(1_790_400_000_000L).optBoolean("clearLocation", false))
+    }
+
+    /** R2-2 e4: a full permission revoke always emits clear + the context version. */
+    @Test
+    fun aFullRevokeEmitsClearAndVersion() = runBlocking {
+        val json = provider(FakePlatform(fine = false, coarse = false)).build(1_790_400_000_000L)
+        assertTrue(json.getBoolean("clearLocation"))
+        assertEquals(1, json.getInt("contextVersion"))
+    }
+
+    /** R2-3 d1b: a fine fix with NO accuracy is still raw fine-grade coordinates and must not survive a downgrade. */
+    @Test
+    fun aFineFixWithUnknownAccuracyDoesNotSurviveADowngrade() = runBlocking {
+        val platform = FakePlatform(
+            fine = true,
+            coarse = true,
+            lastKnown = fix(lat = 1.0, lon = 2.0, timeMs = 1_790_400_000_000L, accuracy = 0f, hasAccuracy = false),
+        )
+        val p = provider(platform)
+        val whileFine = p.build(1_790_400_000_000L)
+        assertTrue("a fine fix with unknown accuracy is approximate on the wire", whileFine.getBoolean("approximate"))
+        assertTrue(whileFine.has("latitude"))
+
+        platform.fine = false
+        platform.lastKnown = null
+        val afterDowngrade = p.build(1_790_400_000_000L)
+        assertFalse("fine-grade coordinates must not be relabelled and served as coarse", afterDowngrade.has("latitude"))
+        assertTrue("the invalidated precise cache is an explicit clear", afterDowngrade.getBoolean("clearLocation"))
+    }
+
+    /** R2-3 d1c: an authorized coarse last-known must be served even when a newer precise cache exists. */
+    @Test
+    fun anAuthorizedCoarseLastKnownWinsOverANewerPreciseCacheAfterDowngrade() = runBlocking {
+        val platform = FakePlatform(fine = true, coarse = true, lastKnown = fix(lat = 1.0, lon = 2.0, timeMs = 1_790_400_000_000L - 1000L))
+        val p = provider(platform)
+        p.build(1_790_400_000_000L) // caches a precise fine fix
+
+        platform.fine = false
+        platform.lastKnown = fix(lat = 9.0, lon = 8.0, timeMs = 1_790_400_000_000L - 5000L, accuracy = 800f, hasAccuracy = true)
+        val b = p.build(1_790_400_000_000L)
+        assertTrue("an authorized coarse fix must be served, not cleared: $b", b.has("latitude"))
+        assertEquals(9.0, b.getDouble("latitude"), 1e-9)
+        assertTrue(b.getBoolean("approximate"))
+        assertFalse(b.optBoolean("clearLocation", false))
+    }
+
+    /** R2-3 g3: a downgrade does not EVICT the precise cache, so a FINE regrant serves it again. */
+    @Test
+    fun aFineRegrantServesTheRetainedPreciseCacheAgain() = runBlocking {
+        val platform = FakePlatform(fine = true, coarse = true, lastKnown = fix(lat = 1.0, lon = 2.0, timeMs = 1_790_400_000_000L - 1000L))
+        val p = provider(platform)
+        assertTrue(p.build(1_790_400_000_000L).has("latitude"))
+        platform.fine = false
+        platform.lastKnown = null
+        val downgraded = p.build(1_790_400_000_000L)
+        assertFalse("a downgrade does not SERVE the precise cache", downgraded.has("latitude"))
+        assertTrue("and it emits an explicit clear", downgraded.getBoolean("clearLocation"))
+        platform.fine = true
+        val regrant = p.build(1_790_400_000_000L)
+        assertTrue("a regrant serves the retained precise cache again", regrant.has("latitude"))
+        assertEquals(1.0, regrant.getDouble("latitude"), 1e-9)
+    }
+
+    /** R2-6: auto-time on but a GPS time an hour ahead of the phone clock drops the belief. */
+    @Test
+    fun aGpsClockConflictOverTheSkewDropsTheClockBelief() {
+        val now = 1_790_400_000_000L
+        assertTrue("auto-time on, no conflict", RecordingContextPolicy.phoneClockBelief(true, null, now))
+        assertTrue("auto-time on, GPS within skew", RecordingContextPolicy.phoneClockBelief(true, now - 60_000L, now))
+        assertFalse("auto-time on but GPS one hour off is a proven conflict", RecordingContextPolicy.phoneClockBelief(true, now + 3_600_001L, now))
+        assertFalse("an unreadable setting is uncertain", RecordingContextPolicy.phoneClockBelief(null, null, now))
+    }
+
+    /** R2-6 integration: a GPS/phone disagreement over the documented skew drops the synchronized claim. */
+    @Test
+    fun aGpsTimeOverAnHourAheadOfThePhoneClockIsNotSynchronized() = runBlocking {
+        val now = 1_790_400_000_000L
+        // The GPS fix carries a time over an hour ahead of the phone clock; auto-time reads on.
+        val platform = FakePlatform(
+            fine = true,
+            coarse = true,
+            autoTime = true,
+            lastKnown = fix(lat = 1.0, lon = 2.0, timeMs = now + 3_600_001L),
+        )
+        val json = provider(platform).build(now)
+        assertFalse("a GPS/phone disagreement over the skew means the clock is not usable", json.getBoolean("timeSynchronized"))
+    }
+
+    /**
+     * R2-3 race: a stream callback that lands DURING the last-known read must be served, not missed. The build
+     * must return the callback's authorized fix and must NOT emit a spurious clear from the momentarily-empty cache.
+     */
+    @Test
+    fun aFixLandingDuringTheLastKnownReadIsServedAndNotCleared() = runBlocking {
+        val now = 1_790_400_000_000L
+        val platform = FakePlatform()
+        val p = provider(platform)
+        val job = async { p.requestFreshFix(5_000L) }
+        withTimeoutOrNull(3_000L) { while (platform.started.get() == 0) delay(5) }
+        // The hook fires the stream callback (writing the cache) at the instant lastKnown is read, then returns null.
+        platform.lastKnownHook = {
+            platform.lastOnFix!!(fix(lat = 9.0, lon = 8.0, timeMs = now - 100L))
+            null
+        }
+        val b = p.build(now)
+        job.await()
+        assertTrue("a fix landing mid-read must be served: $b", b.has("latitude"))
+        assertEquals(9.0, b.getDouble("latitude"), 1e-9)
+        assertFalse("a mid-read callback is not a clear", b.optBoolean("clearLocation", false))
     }
 }
 

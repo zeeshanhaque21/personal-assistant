@@ -141,4 +141,80 @@ class NativeReverseGeocoderApproximateTest {
         reverseGeocodeInto(geocoder, ctx)
         assertEquals(false, seen.get())
     }
+
+    // ── R2-4: only an explicit JSON boolean false means precise; null/string/other defaults approximate ──────
+
+    private suspend fun approximateSeen(rawJson: String): Boolean? {
+        val seen = java.util.concurrent.atomic.AtomicReference<Boolean?>(null)
+        val geocoder = object : ReverseGeocoder {
+            override suspend fun reverse(lat: Double, lon: Double, approximate: Boolean): GeocodedAddress? {
+                seen.set(approximate)
+                return GeocodedAddress("Mountain View, CA", "android-geocoder")
+            }
+        }
+        reverseGeocodeInto(geocoder, org.json.JSONObject(rawJson))
+        return seen.get()
+    }
+
+    @Test
+    fun aJsonNullApproximateFlagDefaultsToApproximate() = runBlocking {
+        assertEquals(true, approximateSeen("""{"latitude":1.0,"longitude":2.0,"approximate":null}"""))
+    }
+
+    @Test
+    fun aStringApproximateFlagDefaultsToApproximate() = runBlocking {
+        assertEquals(true, approximateSeen("""{"latitude":1.0,"longitude":2.0,"approximate":"maybe"}"""))
+    }
+
+    @Test
+    fun aNumericApproximateFlagDefaultsToApproximate() = runBlocking {
+        assertEquals(true, approximateSeen("""{"latitude":1.0,"longitude":2.0,"approximate":1}"""))
+    }
+
+    // ── Contract: unavailable (retryable) vs definite empty (not retryable) for the persistence backfill ─────
+
+    /** An unavailable backend is not retried: a retry cannot change a definite absence. */
+    @Test
+    fun anUnavailableBackendIsNotRetried() = runBlocking {
+        val attempts = java.util.concurrent.atomic.AtomicInteger()
+        val backend = object : GeocoderBackend {
+            override fun isAvailable(): Boolean = false
+            override suspend fun lookup(lat: Double, lon: Double): AddressParts? {
+                attempts.incrementAndGet()
+                return preciseParts()
+            }
+        }
+        assertEquals(null, NativeReverseGeocoder(backend).reverse(1.0, 2.0, approximate = false))
+        assertEquals("an unavailable backend must not be probed at all", 0, attempts.get())
+    }
+
+    /** An available backend that returns no parts is a DEFINITE EMPTY: one lookup, no retry churn. */
+    @Test
+    fun anAvailableBackendReturningNothingIsDefiniteEmptyAndNotRetried() = runBlocking {
+        val attempts = java.util.concurrent.atomic.AtomicInteger()
+        val backend = object : GeocoderBackend {
+            override fun isAvailable(): Boolean = true
+            override suspend fun lookup(lat: Double, lon: Double): AddressParts? {
+                attempts.incrementAndGet()
+                return null
+            }
+        }
+        assertEquals(null, NativeReverseGeocoder(backend).reverse(1.0, 2.0, approximate = true))
+        assertEquals("a definite empty is not retried", 1, attempts.get())
+    }
+
+    /** An unavailable backend is distinguishable from a definite empty at the seam, per the contract. */
+    @Test
+    fun availabilityIsObservableIndependentlyOfLookupResult() {
+        val unavailable = object : GeocoderBackend {
+            override fun isAvailable(): Boolean = false
+            override suspend fun lookup(lat: Double, lon: Double): AddressParts? = null
+        }
+        val empty = object : GeocoderBackend {
+            override fun isAvailable(): Boolean = true
+            override suspend fun lookup(lat: Double, lon: Double): AddressParts? = null
+        }
+        assertFalse(unavailable.isAvailable())
+        assertTrue(empty.isAvailable())
+    }
 }
