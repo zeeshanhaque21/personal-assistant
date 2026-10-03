@@ -46,3 +46,15 @@ The first combined production Arduino build succeeded with a 1,831,058-byte sket
 The latest production build includes the unreadable-state repair and also succeeds: 1,831,074 bytes of sketch and 100,040 bytes of globals.
 No device deployment, physical acceptance or merge is claimed.
 The independent reviewer has not yet revalidated these latest follow-ups or enrichment cancellation.
+At the deployment preflight, both `adb devices -l` and `adb mdns services` returned no phone entries.
+Device acceptance is blocked until the Pixel is reachable again.
+
+## Self-check, not independent approval
+
+Accuracy 4/5: fresh 508/33 Android tests and firmware compilation pass, but hardware behavior is not established.
+Completeness 2/5: implementation repairs are pushed, but independent final review and physical acceptance remain open.
+Clarity 4/5: current results are separated from historical checkpoints; older PR evidence still needs final pruning.
+Actionability 3/5: a combined APK and firmware exist, but the Pixel must reconnect before the real-note gate.
+Conciseness 4/5: evidence is centralized here rather than spawning another repair-report series.
+Overall 3.4/5; prioritize independent verdict, then one real note through Ready, then remaining physical gates.
+The user would reasonably reject any claim that this is merge-ready today.
