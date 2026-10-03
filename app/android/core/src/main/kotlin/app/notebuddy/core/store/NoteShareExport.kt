@@ -14,16 +14,9 @@ import java.time.format.DateTimeFormatter
 /**
  * Reader-facing recording context for a shared note.
  *
- * The domain model does not yet carry recording-start time/location; that lands with the context work
- * (plan section 5/6). This type is the seam: whoever owns the persistence supplies it, the renderer
- * only formats it. Null means "not known", never "zero".
- *
- * ADAPTER SEAM (dependency, PENDING): the context track owns persistence and produces a
- * `RecordingContext` in the domain. The lead wires it by adding a pure adapter that maps that value to
- * this type and passing it to [NoteShareExport.renderTranscript] and through
- * [NoteSharePlanner.plan]. Until then both current callers pass `null` on purpose and the renderer
- * emits `Recorded: unknown` / omits coordinates - it never invents coordinates, addresses or a timezone.
- * Do NOT fabricate placeholder context values to make a gate look green.
+ * [NoteShareExport.recordingContextOf] projects the note's persisted recording-start context into
+ * this type for the share sheet and renderer. Null means "not known", never "zero".
+ * Explicit caller-supplied context remains supported; missing coordinates and fixes are not fabricated.
  *
  * Nothing here is a secret. Voice embeddings, speaker-library records, credentials and internal
  * processing files are deliberately absent and must never enter a share.
@@ -81,6 +74,25 @@ enum class ShareMode {
  * - Never include voice embeddings, speaker-library records, credentials or internal files.
  */
 object NoteShareExport {
+    /** Reader-facing projection of persisted context, never biometric or internal note fields. */
+    fun recordingContextOf(note: Note): ShareContext? = note.recordingContext?.let { ctx ->
+        val start = ctx.startedAtUtcMs?.takeIf { it > 0 }?.let(Instant::ofEpochMilli)
+        val zone = ctx.timezoneId?.takeIf { runCatching { ZoneId.of(it) }.isSuccess }
+            ?: ctx.timezoneOffsetMinutes?.takeIf { it in -1080..1080 }
+                ?.let { java.time.ZoneOffset.ofTotalSeconds(it * 60).id }
+        ShareContext(
+            recordingStart = start, timezoneId = zone,
+            latitude = ctx.latitude, longitude = ctx.longitude,
+            locationFixAgeMs = start?.let { at -> ctx.locationFixUtcMs?.let { fix ->
+                (at.toEpochMilli() - fix).takeIf { it >= 0 }
+            } },
+            locationAccuracyMeters = ctx.accuracyMeters?.toDouble(),
+            locationApproximate = ctx.approximate,
+            nearbyAddress = ctx.nearbyAddress, nearbyAddressProvider = ctx.geocodingProvider,
+            nearbyAddressLookupAt = ctx.geocodedAtUtcMs?.takeIf { it > 0 }?.let(Instant::ofEpochMilli),
+            timeUncertain = start == null || !ctx.timeSynchronized,
+        )
+    }
 
     /** Chosen so the MIME type is unambiguously "our text", not a spreadsheet. */
     const val TEXT_MIME = "text/plain"
@@ -214,6 +226,7 @@ object NoteShareExport {
         val sb = StringBuilder()
         val title = titleOf(note)
         val unreviewed = isUnreviewed(note)
+        val recordingContext = context ?: recordingContextOf(note)
 
         if (unreviewed) {
             sb.append("⚠ UNREVIEWED TRANSCRIPT\n")
@@ -227,7 +240,7 @@ object NoteShareExport {
         if (unreviewed) sb.append("Review status: Unreviewed\n")
         else sb.append("Review status: Reviewed\n")
         sb.append("Note status: ").append(statusLabel(note.status)).append('\n')
-        appendRecordingTime(sb, note, context)
+        appendRecordingTime(sb, note, recordingContext)
 
         note.summary?.trim()?.takeIf { it.isNotEmpty() }?.let {
             sb.append("\nSummary\n-------\n").append(it).append('\n')
@@ -237,7 +250,7 @@ object NoteShareExport {
             sb.append("\nTags: ").append(note.tags.joinToString(", ")).append('\n')
         }
 
-        appendContext(sb, context)
+        appendContext(sb, recordingContext)
         appendActions(sb, note)
 
         sb.append("\nTranscript\n----------\n")

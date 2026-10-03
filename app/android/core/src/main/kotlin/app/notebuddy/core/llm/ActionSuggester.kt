@@ -17,7 +17,7 @@ import java.util.UUID
  * The SUGGEST stage (plan Q2/Q3/Q5): map over ~10-minute transcript windows, then reduce.
  *
  * Map: each window is one prompt carrying the same date-grounding skill the bench uses, so the model
- * resolves "next Tuesday" against today's real date. Reduce: a summary call, plus dedupe of the tool calls
+ * resolves "next Tuesday" against the recording's date. Reduce: a summary call, plus dedupe of the tool calls
  * the windows produced. Windows split at speaker turns so a sentence is never cut in half.
  */
 internal class ActionSuggester(
@@ -49,8 +49,9 @@ internal class ActionSuggester(
             val asked = mutableSetOf<String>()
             // One clock reading for the whole note: the skill's calendar table and the date grounding below
             // must agree, and a 3-hour recording must not straddle midnight between two windows.
-            val now = System.currentTimeMillis()
-            val zone = java.util.TimeZone.getDefault()
+            val anchor = recordingDateAnchor(note)
+            val now = anchor.millis
+            val zone = anchor.zone
             val skill = ActionSkill.render(context, now, zone)
             windows.forEachIndexed { index, window ->
                 onProgress(window.startMs, transcript.words.lastOrNull()?.endMs ?: window.endMs)
@@ -60,7 +61,7 @@ internal class ActionSuggester(
                 val found = parseCalls(reply)
                 calls += groundDates(now, zone, window.text, found + sweep(llm, skill, window.text, found, asked))
             }
-            Result(enrichment.summary, merge(note.uid, calls), llm.label, enrichment)
+            Result(enrichment.summary, flagActionDates(note, merge(note.uid, calls)), llm.label, enrichment)
         }
     }
 
@@ -184,6 +185,32 @@ internal class ActionSuggester(
     internal data class Window(val startMs: Long, val endMs: Long, val text: String)
 
     companion object {
+        internal data class RecordingDateAnchor(val millis: Long, val zone: java.util.TimeZone, val uncertain: Boolean)
+
+        internal fun recordingDateAnchor(note: Note): RecordingDateAnchor {
+            val ctx = note.recordingContext
+            val start = ctx?.startedAtUtcMs?.takeIf { it > 0 } ?: note.createdAt.toEpochMilli()
+            val zoneId = ctx?.timezoneId?.let { runCatching { java.time.ZoneId.of(it) }.getOrNull() }
+                ?: ctx?.timezoneOffsetMinutes?.takeIf { it in -1080..1080 }
+                    ?.let { java.time.ZoneOffset.ofTotalSeconds(it * 60) }
+            return RecordingDateAnchor(start, zoneId?.let(java.util.TimeZone::getTimeZone)
+                ?: java.util.TimeZone.getDefault(),
+                start <= 0 || zoneId == null || (ctx != null && (ctx.startedAtUtcMs == null || !ctx.timeSynchronized)))
+        }
+
+        internal fun flagActionDates(note: Note, actions: List<SuggestedAction>, nowMillis: Long = System.currentTimeMillis()): List<SuggestedAction> {
+            val anchor = recordingDateAnchor(note)
+            return actions.map { action ->
+                if (action.type != ActionType.CALENDAR_EVENT && action.type != ActionType.REMINDER) return@map action
+                val begin = action.arguments["begin_time"]?.let { parse(it) }
+                val warnings = buildList {
+                    if (anchor.uncertain || begin == null) add("Recording time, timezone or proposed date is uncertain")
+                    if (begin != null && begin < nowMillis) add("Proposed date is in the past")
+                }
+                if (warnings.isEmpty()) action else action.copy(evidence =
+                    listOfNotNull(action.evidence, "Review date: ${warnings.joinToString("; ")}").joinToString("\n"))
+            }
+        }
         private const val TAG = "ActionSuggester"
 
         /**

@@ -62,7 +62,7 @@ import kotlinx.coroutines.withContext
 fun ShareNoteSheet(
     note: Note,
     sheets: SheetController,
-    context: ShareContext? = null,
+    context: ShareContext? = NoteShareExport.recordingContextOf(note),
 ) {
     val appContext = LocalContext.current
     val messenger = LocalMessenger.current

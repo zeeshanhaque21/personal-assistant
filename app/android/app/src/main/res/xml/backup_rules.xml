@@ -7,6 +7,7 @@
 <full-backup-content>
   <exclude domain="file" path="speaker-library.json" />
   <exclude domain="file" path="correction-memory.json" />
+  <exclude domain="file" path="learned-corrections" />
   <exclude domain="file" path="secrets" />
   <exclude domain="file" path="notes" />
 </full-backup-content>

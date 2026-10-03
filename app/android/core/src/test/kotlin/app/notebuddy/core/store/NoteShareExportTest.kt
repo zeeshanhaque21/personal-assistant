@@ -28,6 +28,23 @@ import org.junit.Test
  */
 class NoteShareExportTest {
 
+    @Test
+    fun persistedRecordingContextIsIncludedWithoutAnExplicitAdapter() {
+        val recorded = note().copy(recordingContext = app.notebuddy.domain.RecordingContext(
+            startedAtUtcMs = Instant.parse("2026-09-20T14:30:00Z").toEpochMilli(),
+            timezoneId = "America/Los_Angeles", latitude = 34.0, longitude = -118.0,
+            locationFixUtcMs = Instant.parse("2026-09-20T14:29:00Z").toEpochMilli(),
+            accuracyMeters = 13f, approximate = true, timeSynchronized = true,
+            nearbyAddress = "Example Street", geocodingProvider = "android-geocoder",
+        ))
+        val doc = NoteShareExport.renderTranscript(recorded)
+        assertTrue(doc.text.contains("Example Street"))
+        assertTrue(doc.text.contains("2026-09-20"))
+        assertTrue(doc.text.contains("America/Los_Angeles"))
+        assertTrue(doc.text.contains("Location fix age at recording start: 1 min"))
+        assertTrue(doc.text.contains("approximate"))
+    }
+
     private val created = Instant.parse("2026-10-02T14:30:00Z")
 
     private fun transcript(raw: String? = null, approved: Boolean = false, corrections: List<TranscriptCorrection> = emptyList()) =
