@@ -69,4 +69,5 @@ Two tracked tests verify exception propagation, transcript/audio preservation, R
 The reviewer's unchanged real HTTP and queue runner now exits zero for both checks.
 Fresh forced full validation passes 510 core tests with two skips, 33 app tests, demo compilation and live APK assembly, with zero failures/errors.
 Firmware source is unchanged from the successful production build.
-Independent confirmation of this narrow follow-up remains pending; physical acceptance remains blocked on phone connectivity.
+Independent confirmation of this narrow follow-up passes: 10 tracked tests and the unchanged HTTP/queue critics pass against `12c6be4`.
+Physical acceptance remains blocked on phone connectivity; no whole-product approval is granted.

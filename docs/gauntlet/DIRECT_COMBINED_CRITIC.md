@@ -175,3 +175,48 @@ The first scratch Java compilation exposed the repository's suspend `find` signa
 Self-evaluation: accuracy 4/5 because binary provenance is unverified; completeness 4/5 because physical transport is deliberately untested; clarity 4/5 because the detailed evidence is lengthy; actionability 5/5 because the blocker has a bounded runnable reproduction; conciseness 4/5 because exact command and gate coverage require detail.
 Overall: 4.2/5.
 Highest-value next step: fix queue cancellation propagation, rerun the independent runner, then perform the listed physical gates with separately recorded evidence.
+
+## Follow-up: queue blocker revalidated at 12c6be4
+
+**PASS for the single reproduced queue cancellation blocker.**
+Reviewed `12c6be4fe63d1eeae9a2dd5112dce31630c310c2` in the same integration lease.
+The historical d5d9cac BLOCK above remains accurate for that earlier source; this follow-up closes that finding on the repaired source.
+No whole-product or physical acceptance is granted.
+
+First ran the tracked representative suite from `app/android`, foreground with a 180-second bound:
+
+```sh
+env JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home ANDROID_HOME=/Users/zeeshanhaque/Library/Android/sdk rtk proxy ./gradlew :core:testDebugUnitTest --tests '*QueueMergeRevisionTest' --console=plain --max-workers=1
+```
+
+Observed exit 0 in 2.46 seconds.
+Fresh XML, newer than this command's start, contains 10 tests with zero failures/errors/skips.
+Both added regressions passed: `resuggestPropagatesCancellationAfterPreservingTheNoteAndCleaningState` and `cancelledParentStillClearsEnrichmentRegistrationAndActiveProgress`.
+
+Then ran the unchanged independent runner from the project root, foreground with a 90-second bound:
+
+```sh
+rtk proxy python3 build/gauntlet-direct-critic/run_http_critics.py
+```
+
+Observed exit 0:
+
+```text
+PASS real coroutine IO child cancellation: 3 ms
+PASS guard disposal and later request isolation
+DirectHttpCritic exit 0
+PASS: queue propagates cancellation after cleanup
+QueueCancellationCritic exit 0
+```
+
+Actual production inspection: `ProcessingQueueImpl.kt:413-427` identifies cancellation, restores READY under `NonCancellable`, persists fixed cancellation text, then rethrows the original exception.
+Lines 428-431 run enrichment-registration cleanup under `NonCancellable`, with active-progress clearing in a nested `finally`.
+The rethrow prevents entry into the post-run refresh block at lines 433-450.
+The live-caller regression at `QueueMergeRevisionTest.kt:54-79` verifies propagated cancellation, unchanged transcript/audio bytes, READY state, cleared registration/progress, and one suggester invocation.
+The cancelled-parent regression at lines 82-105 verifies propagation and cleanup despite the cancelled request Job, with unchanged transcript and READY state.
+No surviving counterexample was reproduced within this single-blocker scope.
+
+The lead's broader full-suite, APK, and firmware results were not rerun or independently re-attested in this follow-up.
+Firmware source is outside this follow-up scope.
+Every physical gate listed above remains **OPEN**.
+No production edits, device actions, or git writes were performed.
