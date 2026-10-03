@@ -80,7 +80,27 @@ data class RecordingContext(
     /** True when a usable location fix is present (both coordinates). */
     val hasLocation: Boolean get() = latitude != null && longitude != null
 
-    /** True when the fix is old enough to be labelled stale rather than a current position. */
+    /**
+     * The instant "freshness" is measured against: the recording-start context, never the wall clock at the
+     * moment the note is viewed. [contextSyncedAtUtcMs] is the context the note was frozen with; fall back to
+     * [startedAtUtcMs] and then to the fix itself when only the location survived. Returns null when the note
+     * carries no time anchor at all (legacy context-less note), so nothing is invented.
+     */
+    fun recordingAnchorMs(): Long? = contextSyncedAtUtcMs ?: startedAtUtcMs ?: locationFixUtcMs
+
+    /**
+     * True when the fix was already old at recording start, so an old location is never shown as the recording's
+     * current position just because it is being viewed soon after. Measuring against [recordingAnchorMs] (not a
+     * view-time clock) is what makes a cached fix stay identifiable as old. Returns false when there is no fix
+     * or no time anchor to judge it against.
+     */
+    fun isStale(): Boolean {
+        val fix = locationFixUtcMs ?: return false
+        val anchor = recordingAnchorMs() ?: return false
+        return hasLocation && anchor > fix && anchor - fix >= STALE_FIX_MS
+    }
+
+    /** True when the fix is old enough to be labelled stale rather than a current position, judged at [nowMs]. */
     fun isStale(nowMs: Long): Boolean {
         val fix = locationFixUtcMs ?: return false
         return hasLocation && nowMs > fix && nowMs - fix >= STALE_FIX_MS

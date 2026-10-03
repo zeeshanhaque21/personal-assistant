@@ -66,6 +66,8 @@ internal class NoteBuddyEngine(
     val settingsRepo: SettingsRepositoryImpl,
     val actionsRunner: ActionRunner,
     val recorderImpl: PhoneRecorder,
+    /** Bounded offline geocode backfill, run once after the index loads so a failed lookup can still complete. */
+    val backfillAddresses: () -> Unit = {},
 ) : NoteBuddyServices {
     override val notes: NotesRepository = notesRepo
     override val device: DeviceRepository = deviceRepo
@@ -81,6 +83,9 @@ internal class NoteBuddyEngine(
             notesRepo.load()
             queue.start()
             queue.enqueuePending()
+            // Offline completion (Gate C8): retry any frozen fix whose geocode failed while offline. Runs after
+            // the index is loaded, on the engine scope, and never blocks the queue or a transfer.
+            backfillAddresses()
             // The user starts the first download from onboarding or Settings; only resume one already begun.
             if (modelsRepo.downloadStarted()) runCatching { modelsRepo.downloadAll() }
         }
@@ -137,6 +142,9 @@ object NoteBuddyCore {
 
         lateinit var queue: ProcessingQueueImpl
 
+        // One bounded backfill sweep at a time; a second call while one is running is a no-op.
+        var addressBackfillRunning = false
+
         val notes = NotesRepositoryImpl(
             store = store,
             scope = scope,
@@ -170,6 +178,32 @@ object NoteBuddyCore {
             scope.launch {
                 val enriched = runCatching { geocodeContext(contextProvider, frozen) }.getOrNull() ?: return@launch
                 notes.applyNearbyAddress(note.uid, frozen, enriched)
+            }
+        }
+
+        /**
+         * Bounded geocode backfill (Gate C8: offline completion). A note whose geocode failed while offline has a
+         * frozen fix but no address and no other trigger, so the address would be lost forever. This sweeps the
+         * notes that still need an address, one at a time, and retries the lookup opportunistically (app startup
+         * and when connectivity returns). Each entry runs on [scope], never blocking bootstrap or the pipeline;
+         * an IO failure is caught per note so a dead network cannot crash the app. [applyNearbyAddress] re-reads
+         * the current note under the lock and refuses when the note was deleted or its context changed, so a
+         * backfill never overwrites a newer edit and never resurrects a deleted note.
+         */
+        fun backfillPendingAddresses() {
+            if (addressBackfillRunning) return
+            addressBackfillRunning = true
+            scope.launch {
+                try {
+                    for (note in notes.current()) {
+                        val frozen = note.recordingContext ?: continue
+                        if (frozen.nearbyAddress != null || !frozen.hasLocation) continue
+                        val enriched = runCatching { geocodeContext(contextProvider, frozen) }.getOrNull() ?: continue
+                        notes.applyNearbyAddress(note.uid, frozen, enriched)
+                    }
+                } finally {
+                    addressBackfillRunning = false
+                }
             }
         }
 
@@ -235,6 +269,7 @@ object NoteBuddyCore {
             settingsRepo = settings,
             actionsRunner = ActionRunnerImpl(app, notes),
             recorderImpl = recorder,
+            backfillAddresses = { backfillPendingAddresses() },
         )
     }
 }

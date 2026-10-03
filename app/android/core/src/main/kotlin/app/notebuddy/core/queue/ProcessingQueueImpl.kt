@@ -126,7 +126,7 @@ internal class ProcessingQueueImpl(
                 if (ckpt != null) {
                     Log.i(TAG, "resuming $uid with ${ckpt.stt?.words?.size ?: 0} decoded words")
                 } else {
-                    notes.upsert(note.copy(status = NoteStatus.TRANSCRIBING, error = null))
+                    notes.upsertStatus(uid) { it.copy(status = NoteStatus.TRANSCRIBING, error = null) }
                 }
 
                 // ---- STT. The reader is the only source of audio: no stage ever holds the file. A checkpoint
@@ -161,7 +161,7 @@ internal class ProcessingQueueImpl(
                 // while resuming a GPU stream mid-file would need its hidden state. Zero is a bounded earlier
                 // point, and tmp/dp_check4 shows the rerun reproduces the uninterrupted runs exactly.
                 _active.value = ProcessingProgress(uid, ProcessingStage.DIARIZE, null)
-                notes.upsert(note.copy(status = NoteStatus.DIARIZING))
+                notes.upsertStatus(uid) { it.copy(status = NoteStatus.DIARIZING) }
 
                 // Guard: if ASR produced speech but diarization produced nothing usable, rerun on a safer config
                 // rather than shipping a transcript with no speaker labels and no explanation. See DiarizerGuard.
@@ -193,12 +193,13 @@ internal class ProcessingQueueImpl(
                     diarizationModel = guarded.diarizationModelLabel,
                     processingMs = totalMs,
                 )
-                val ready = note.copy(
-                    status = NoteStatus.READY,
-                    transcript = transcript,
-                    error = null,
-                )
-                notes.upsert(ready)
+                val ready = notes.upsertStatus(uid) { current ->
+                    current.copy(
+                        status = NoteStatus.READY,
+                        transcript = transcript,
+                        error = null,
+                    )
+                } ?: return
                 // READY means the transcript is durable; the checkpoint has no further use.
                 withContext(Dispatchers.IO) { ckptFile.delete() }
                 Log.i(
@@ -223,7 +224,7 @@ internal class ProcessingQueueImpl(
     }
 
     private suspend fun fail(note: Note, message: String) {
-        notes.upsert(note.copy(status = NoteStatus.FAILED, error = message))
+        notes.upsertStatus(note.uid) { it.copy(status = NoteStatus.FAILED, error = message) }
     }
 
     /**
@@ -234,7 +235,7 @@ internal class ProcessingQueueImpl(
     private suspend fun suggestNow(note: Note, forceRemote: Boolean) {
         if (note.transcript == null) return
         _active.value = ProcessingProgress(note.uid, ProcessingStage.SUGGEST, null)
-        notes.upsert(note.copy(status = NoteStatus.SUGGESTING))
+        notes.upsertStatus(note.uid) { it.copy(status = NoteStatus.SUGGESTING) } ?: return
         notes.beginEnrichment(note.uid)
         try {
             val result = withContext(Dispatchers.IO) {
@@ -293,8 +294,18 @@ internal class ProcessingQueueImpl(
                     })
                 }
             }
-            val updated = merge(note, result, identifiedTranscript)
-            notes.upsert(updated)
+            val updated = notes.upsertStatus(note.uid) { current ->
+                merge(current, result, identifiedTranscript)
+            } ?: run {
+                Log.i(TAG, "note ${note.uid} removed before suggestions; nothing to persist")
+                notes.endEnrichment(note.uid)
+                _active.value = null
+                return
+            }
+            // Correction learning is IO and must not run inside the repository lock; the merged note is durable.
+            if (result.enrichment?.transcript != null) {
+                runCatching { correctionMemory?.learn(updated, notes.sourceKey(updated)) }
+            }
             onSuggestions(updated)
             Log.i(TAG, "suggested for ${note.uid}: ${result.suggestions.size} actions via ${result.backend}")
         } catch (t: Throwable) {
@@ -302,10 +313,11 @@ internal class ProcessingQueueImpl(
             // NonCancellable: the usual reason to land here is cancellation (the caller went away mid-run), and
             // a suspend call in a cancelled scope throws before it persists anything. Without this the note stays
             // SUGGESTING for good - the note list shows it as still transcribing, with no Re-suggest button to
-            // recover from, and only "Reprocess" clears it.
+            // recover from, and only "Reprocess" clears it. Applied to the CURRENT note so a status write never
+            // erases a context address or concurrent edit that landed during the run.
             withContext(NonCancellable) {
-                notes.upsert(note.copy(status = NoteStatus.READY, error = null,
-                    enrichmentError = "Transcript enrichment failed: ${t.message ?: t.javaClass.simpleName}"))
+                notes.upsertStatus(note.uid) { it.copy(status = NoteStatus.READY, error = null,
+                    enrichmentError = "Transcript enrichment failed: ${t.message ?: t.javaClass.simpleName}") }
             }
         } finally {
             notes.endEnrichment(note.uid)
@@ -322,24 +334,28 @@ internal class ProcessingQueueImpl(
      * Folds a SUGGEST result back into the note without rewriting transcript wording. A manual title and
      * manual tags win; completed or dismissed action states survive a refresh; correction memory is fed from
      * an approved review and its hints are attached to the enrichment result for future passes.
+     *
+     * [current] is the note as it stands NOW (read under the repository lock). All input-side decisions (user
+     * title/tags, keep-transcript, action state) are judged against [current], so an edit or a merged address
+     * that landed during the run is never overwritten; the run's own outputs (transcript, summary, suggestions)
+     * are applied on top.
      */
-    private suspend fun merge(note: Note, result: ActionSuggester.Result, transcript: app.notebuddy.domain.Transcript?): Note {
-        val corrected = result.enrichment?.transcript
+    private fun merge(current: Note, result: ActionSuggester.Result, transcript: app.notebuddy.domain.Transcript?): Note {
         // Changes made while enrichment ran are newer than the run's input; keep the note's transcript in that case.
-        val keepNoteTranscript = note.reviewDirty
-        return note.copy(
+        val keepNoteTranscript = current.reviewDirty
+        return current.copy(
             status = NoteStatus.READY,
-            title = if (note.titleIsUserEdited) note.title else result.enrichment?.title ?: note.title,
-            titleProvisional = if (note.titleIsUserEdited) false else result.enrichment?.title == null,
-            tags = mergeTags(note, result.enrichment?.tags.orEmpty()),
-            transcript = if (keepNoteTranscript) note.transcript else transcript,
+            title = if (current.titleIsUserEdited) current.title else result.enrichment?.title ?: current.title,
+            titleProvisional = if (current.titleIsUserEdited) false else result.enrichment?.title == null,
+            tags = mergeTags(current, result.enrichment?.tags.orEmpty()),
+            transcript = if (keepNoteTranscript) current.transcript else transcript,
             enrichmentError = result.enrichment?.warnings?.takeIf { it.isNotEmpty() }?.joinToString("; "),
-            summary = result.summary ?: note.summary,
+            summary = result.summary ?: current.summary,
             summaryStale = result.summary == null,
-            suggestions = mergeSuggestions(note.suggestions, result.suggestions),
+            suggestions = mergeSuggestions(current.suggestions, result.suggestions),
             actionsStale = false,
             error = null,
-        ).also { if (corrected != null) runCatching { correctionMemory?.learn(it, notes.sourceKey(it)) } }
+        )
     }
 
     private fun mergeTags(note: Note, generated: List<String>): List<String> {

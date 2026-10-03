@@ -631,8 +631,11 @@ private fun ContextCard(note: Note) {
             Spacer(Modifier.width(Space.s))
             Text("Recorded here", style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
         }
-        val now = System.currentTimeMillis()
         val approximate = ctx.approximate
+        // Freshness is judged against the recording-start anchor, not the clock at the moment of viewing: a fix
+        // that was already old when the note was recorded stays "old", it does not become current because the
+        // user opens the note soon afterwards (Gate C4). A note with no time anchor is shown without the label.
+        val stale = ctx.isStale()
         ctx.nearbyAddress?.let { address ->
             Spacer(Modifier.height(Space.xs))
             Text(
@@ -659,10 +662,10 @@ private fun ContextCard(note: Note) {
             val fixMs = ctx.locationFixUtcMs
             if (fixMs != null) {
                 Text(
-                    if (ctx.isStale(now)) "Location from ${Format.time(Instant.ofEpochMilli(fixMs))} (may have changed)"
+                    if (stale) "Location from ${Format.time(Instant.ofEpochMilli(fixMs))} (may have changed)"
                     else "Location at ${Format.time(Instant.ofEpochMilli(fixMs))}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (ctx.isStale(now)) c.warning else c.textSecondary,
+                    color = if (stale) c.warning else c.textSecondary,
                 )
             }
         } else {

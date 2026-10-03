@@ -451,6 +451,23 @@ internal class NotesRepositoryImpl(
     }
 
     /**
+     * Applies [transform] to the CURRENT retained note under the lock and persists the result, rather than
+     * writing back a whole snapshot captured earlier. This is the fix for the stale-upsert erase: a pipeline
+     * that read a note before a slow reverse-geocode merged an address must not overwrite that merge (or a
+     * concurrent title/tag/speaker/review edit) when it later writes a status-only change.
+     *
+     * Returns the updated note, or null when the note is gone (deleted): the caller must then stop writing, so a
+     * delete always wins and is never resurrected by a late pipeline step.
+     */
+    suspend fun upsertStatus(uid: String, transform: (Note) -> Note): Note? = mutex.withLock {
+        val i = _notes.value.indexOfFirst { it.uid == uid }
+        if (i < 0) return@withLock null
+        val updated = transform(_notes.value[i])
+        save(updated)
+        updated
+    }
+
+    /**
      * Applies a review edit while enrichment may be running. The edit always persists; if enrichment is
      * in flight it only marks the note dirty instead of racing a refresh, and the queue picks the change up
      * after it settles (see [ProcessingQueueImpl]).

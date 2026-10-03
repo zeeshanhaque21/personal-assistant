@@ -115,12 +115,14 @@ internal object NoteCodec {
                 val lon = round4(ctx.longitude!!)
                 // Great-circle displacement introduced by trimming, so accuracy reflects the wire, not the phone.
                 val quantized = quantizeErrorMeters(ctx.latitude!!, ctx.longitude!!, lat, lon)
-                val effectiveAccuracy = maxOf(ctx.accuracyMeters?.toDouble() ?: 0.0, quantized)
                 put("latitude", lat)
                 put("longitude", lon)
                 put("approximate", ctx.approximate || quantized > 0.0)
                 ctx.locationFixUtcMs?.let { put("locationFixUtcMs", it) }
-                put("accuracyMeters", effectiveAccuracy)
+                // Only a MEASURED accuracy is raised to the quantization floor. When the phone reported no
+                // accuracy, rounding the coordinates is a wire precision loss, not a measurement, so the wire
+                // must not invent a 0-11 m figure: the field stays absent, exactly as the phone left it.
+                ctx.accuracyMeters?.let { put("accuracyMeters", maxOf(it.toDouble(), quantized)) }
             }
         }.takeIf { it.length() > 0 }
     }
