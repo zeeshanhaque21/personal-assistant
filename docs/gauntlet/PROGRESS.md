@@ -15,7 +15,7 @@ Every spawn carries explicit context-mode, codebase-memory-mcp, rtk, caveman ult
 
 | Track | Branch | State | Owned outcome |
 | --- | --- | --- | --- |
-| Review and learning | `feat/note-review-learning` | Strict-schema and fail-closed preservation repair active | Required review, inline correction decisions, raw preservation, local correction memory and its UI |
+| Review and learning | `feat/note-review-learning` | Typed-schema candidate under independent retest | Required review, inline correction decisions, raw preservation, local correction memory and its UI |
 | Combined sharing | `feat/note-share-audio-transcript` | Hardening complete; focused independent retest running | Audio plus complete transcript/metadata, safe URI grants, unreviewed warning and explicit ZIP fallback |
 | Recording context | `feat/note-recording-context` | Capture-latency and atomic geocode-merge repair active | Firmware/phone recording-start time/location snapshots, transfer metadata and native reverse geocoding |
 | Global speakers | `feat/note-speaker-library-ui` | Concurrent-deletion enrollment repair active | Local enrollment, provisional identity matching, unknown-speaker prompts, forget/deletion lifecycle |
@@ -30,6 +30,7 @@ Every spawn carries explicit context-mode, codebase-memory-mcp, rtk, caveman ult
 | Speaker persisted-lifecycle critique | `docs/speaker-candidate-gauntlet-v3` | Candidate rejected; deletion race routed | Verify restart enrollment, consenting-source provenance and actual local recompute wiring |
 | Learning snapshot-loader critique | `docs/review-learning-gauntlet-v3` | Candidate rejected; lead persisted permission-blocked report | Verify mixed-row recovery, corrupt-byte quarantine and failure-safe later persistence |
 | Recording-context corrected-candidate critique | `docs/context-candidate-gauntlet-v2` | Candidate rejected; latency and stale-write findings routed | Verify bounded real transport, clock trust, reachable geocoding and capture latency |
+| Typed memory preservation critique | `docs/review-learning-gauntlet-v4` | Fresh focused critic launched | Verify strict schema types, exact-byte preservation and fail-closed mutations |
 | Review/learning candidate critique | `docs/review-learning-candidate-gauntlet` | Candidate rejected; findings routed | Independently verify approval gates, persistence, learning eligibility, metadata refresh and concurrent-edit safety |
 
 ## Review and learning candidate
@@ -52,6 +53,10 @@ A fresh critic is testing actual recovery and subsequent persistence, including 
 The [snapshot recovery retest](REVIEW_LEARNING_CANDIDATE_REVIEW_V3.md) reproduced coercion of invalid schema versions and row types, wrong-typed arrays silently treated as empty, and original-byte loss after quarantine failure followed by save.
 The lead persisted the critic's report because that read-only agent could not write its artifact; no critic commit is claimed.
 The builder must add these exact persisted falsifiers before repair, use strict typed decoding and prevent all replacement writes unless exact original-byte preservation succeeds.
+Typed-schema candidate `113c6bf`, fix `5a611bb`, rejects coerced version/row types, preserves wrong-typed roots and marks the store unwritable if preservation cannot be verified.
+The builder reports a 56-case passing persisted spike, 185 core tests and 12 app tests with zero failures plus a live build.
+A fresh independent critic is retesting the four prior falsifiers and forced preservation failure before integration.
+The full Treehouse pool was handled by returning a completed clean critic lease and re-leasing that slot, not by deleting a worktree or increasing the pool.
 Actual Pixel rendering, badge/notification persistence and Finish-review behavior remain pending.
 
 ## Sharing candidate
