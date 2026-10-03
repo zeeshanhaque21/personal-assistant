@@ -1,5 +1,15 @@
 # Note Buddy gauntlet live progress
 
+## Approved persistence integrated with memory and date
+
+Persistence candidate `4356b2c` and its prerequisites merge cleanly into the integration branch.
+A representative production-path software sample passes 63 tests across queue merge, address backfill, memory privacy and context protocol suites.
+Forced full Gradle execution then passes 441 core tests with zero failures/errors and two skips, plus 33 app tests with zero failures/errors/skips and demo Kotlin compilation.
+All 54 core and six app result XML files are fresh.
+Provider and firmware workers have resumed on the original selected route after user authorization to continue.
+Those candidates, combined transport seams and physical acceptance remain open.
+See `PERSISTENCE_INTEGRATION_VALIDATION.md` for executed scope and limits.
+
 ## Memory independently accepted software scope
 
 Round-nine independent review passes every named memory falsifier with unchanged compiled-source harnesses: 156, 52, 42, 36, 27 and 59 assertions.
