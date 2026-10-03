@@ -46,6 +46,9 @@ internal class CorrectionMemory(private val dir: File) {
     /** False once a damaged snapshot could not be preserved; blocks any write that could overwrite it. */
     private var writable = true
 
+    /** Set during replay when a journal evidence line for a tombstoned source is skipped; forces a journal scrub. */
+    private var skippedTombstonedEvidence = false
+
     suspend fun entries(): List<LearnedCorrection> = mutex.withLock {
         load().mapNotNull { row ->
             // Wording must be an actual JSON string: a number or boolean must not be coerced into a rule.
@@ -245,13 +248,19 @@ internal class CorrectionMemory(private val dir: File) {
         deletedSources += snapshot.deletedSources
         val tombstoneCountBefore = deletedSources.size
         journalOffset = journal.size()
+        // A journal line can carry an excerpt for a source the snapshot already tombstoned (a crash after the
+        // snapshot was written but before the journal was truncated). `apply` skips such a line so it never
+        // reaches the in-memory rows, but the raw bytes would otherwise stay in the journal file on disk. Track
+        // that case so the load rewrites the journal and drops the excerpt from EVERY file, not only memory
+        // (critic N1).
+        skippedTombstonedEvidence = false
         for (record in journal.read()) apply(rows, record)
         // After replay, every tombstone is known (from the snapshot or a journal line). Drop any evidence they
-        // suppress from the rows. Rewrite the snapshot when a strip removed something OR when replay learned a
-        // tombstone the snapshot did not yet carry, so the excerpt bytes and the tombstone list are gone from
-        // EVERY file, not merely suppressed in memory (critic R1). Only a writable store is rewritten, so a
-        // clean load stays a no-op.
-        var scrubbed = deletedSources.size > tombstoneCountBefore
+        // suppress from the rows. Rewrite the snapshot when a strip removed something, when replay learned a
+        // tombstone the snapshot did not yet carry, or when a journal line held a tombstoned source's excerpt,
+        // so the excerpt bytes and the tombstone list are gone from EVERY file, not merely suppressed in memory
+        // (critic R1, N1). Only a writable store is rewritten, so a clean load stays a no-op.
+        var scrubbed = deletedSources.size > tombstoneCountBefore || skippedTombstonedEvidence
         for (source in deletedSources) if (stripSource(rows, source)) scrubbed = true
         cached = rows
         if (scrubbed && writable) save(rows)
@@ -281,8 +290,10 @@ internal class CorrectionMemory(private val dir: File) {
             "evidence" -> {
                 val source = op.strictString("source") ?: return
                 // A deleted source's tombstone wins even over a later evidence line: a crash can interleave the
-                // two, and the excerpt of a removed note must never be reconstructed on replay (M1/M2).
-                if (source in deletedSources) return
+                // two, and the excerpt of a removed note must never be reconstructed on replay (M1/M2). The line
+                // still holds the raw excerpt, so flag the load to rewrite the journal and drop it from disk
+                // (critic N1).
+                if (source in deletedSources) { skippedTombstonedEvidence = true; return }
                 // Self-contained record: reconstruct the row when the snapshot does not already carry it, so a
                 // journal-only tail (a crash between save()'s snapshot and truncation) still replays to a row
                 // that removeSource can reach. The wording is required for the row to be usable.
@@ -347,20 +358,32 @@ internal class CorrectionMemory(private val dir: File) {
             entries is JSONArray -> true
             else -> false
         }
-        if (root == null || version != 1 || !entriesValid) {
-            // Preserve the exact bytes before any chance of replacement; fail closed if that cannot be verified.
-            val preserved = quarantineSnapshot()
-            return Snapshot(rows = mutableListOf(), loaded = preserved)
-        }
-        val tombstoned = linkedSetOf<String>()
-        val tombArray = root.optJSONArray("deletedSources")
-        if (tombArray != null) {
-            for (i in 0 until tombArray.length()) {
-                (tombArray.opt(i) as? String)?.takeIf { it.isNotBlank() }?.let(tombstoned::add)
+        // The deleted-source tombstones are privacy-critical and are recovered INDEPENDENTLY of the entries.
+        // A snapshot whose entries are incompatible can still carry valid tombstone keys; dropping them would
+        // let a late learn re-add a deleted note's excerpt (critic T1g). Recovery is best-effort and never loses
+        // a string key: an array contributes each string element, and a bare string is itself one key. A
+        // `deletedSources` that is neither (a number, object or boolean) is malformed: there is no key to keep,
+        // so the snapshot is quarantined and the store fails closed (critic T1e).
+        val tombstones = linkedSetOf<String>()
+        var tombstonesMalformed = false
+        if (root != null && root.has("deletedSources")) {
+            when (val tombValue = root.opt("deletedSources")) {
+                is JSONArray -> for (i in 0 until tombValue.length()) {
+                    (tombValue.opt(i) as? String)?.takeIf { it.isNotBlank() }?.let(tombstones::add)
+                }
+                is String -> tombValue.takeIf { it.isNotBlank() }?.let(tombstones::add)
+                else -> tombstonesMalformed = true
             }
         }
-        val array = entries as? JSONArray ?: return Snapshot(mutableListOf(), true, tombstoned)
-        return Snapshot(MutableList(array.length()) { array.optJSONObject(it) ?: JSONObject() }, true, tombstoned)
+        if (root == null || version != 1 || !entriesValid || tombstonesMalformed) {
+            // Preserve the exact bytes before any chance of replacement; fail closed if that cannot be verified.
+            // The validated tombstones are retained even when the entries are incompatible, so the deletion
+            // still suppresses a late learn.
+            val preserved = quarantineSnapshot()
+            return Snapshot(rows = mutableListOf(), loaded = preserved, deletedSources = tombstones)
+        }
+        val array = entries as? JSONArray ?: return Snapshot(mutableListOf(), true, tombstones)
+        return Snapshot(MutableList(array.length()) { array.optJSONObject(it) ?: JSONObject() }, true, tombstones)
     }
 
     /**
@@ -447,11 +470,96 @@ internal class CorrectionMemory(private val dir: File) {
      * to parse. Any residual `"evidence":[...]` block is also dropped textually as a second line of defence.
      */
     private fun redactExcerptText(text: String): String {
-        val withoutContexts = Regex("\"context\"\\s*:\\s*\"(?:[^\"\\\\]|\\\\.)*\"")
-            .replace(text) { "\"context\":\"\"" }
-        // Drop a trailing `"evidence":[ ... ]` block by blanking the array body between its brackets.
-        return Regex("\"evidence\"\\s*:\\s*\\[(?:[^\\[\\]]|\\[(?:[^\\[\\]]|\\[[^\\[\\]]*\\])*\\])*\\]")
-            .replace(withoutContexts) { "\"evidence\":[]" }
+        val out = StringBuilder(text.length)
+        var i = 0
+        val n = text.length
+        while (i < n) {
+            val c = text[i]
+            if (c != '"') { out.append(c); i++; continue }
+            // Reached a string. Scan it to its closing quote, honouring backslash escapes.
+            val str = scanString(text, i)
+            // The current string is a KEY only when a colon follows its closing quote. A key that is not
+            // `context` or `evidence` is emitted verbatim; a torn (unterminated) string is emitted verbatim too
+            // and the surrounding structure handles any leak.
+            val valueStart = if (str.terminated) colonValueStart(text, str.end) else -1
+            val key = if (valueStart >= 0) text.substring(i + 1, str.end - 1) else null
+            if (key != "context" && key != "evidence") { out.append(text, i, str.end); i = str.end; continue }
+            // Emit the key, the colon and any whitespace, then a sanitized value.
+            out.append(text, i, valueStart)
+            i = valueStart
+            if (i < n && text[i] == '"') {
+                // A string value: blank its contents but keep it a well-formed (escaped) JSON string.
+                val value = scanString(text, i)
+                out.append("\"\"")
+                i = if (value.terminated) value.end else n // unterminated: strip through end of input
+            } else if (i < n && text[i] == '[') {
+                // An array value: skip through its matching close with a depth counter; strip through EOF if torn.
+                val arrayEnd = skipBalanced(text, i, '[', ']')
+                out.append("[]")
+                i = arrayEnd
+            } else if (i < n && text[i] == '{') {
+                val objectEnd = skipBalanced(text, i, '{', '}')
+                out.append("{}")
+                i = objectEnd
+            } else {
+                // A bare/ill-formed value (or end of input): conservatively strip through the end.
+                i = n
+            }
+        }
+        return out.toString()
+    }
+
+    /** A JSON string span found by [scanString]. */
+    private data class StrSpan(val end: Int, val terminated: Boolean)
+
+    /**
+     * Scans a JSON string starting at [start] (which must be `"`). Returns the index just past the closing quote
+     * when [terminated], or the end of input when unterminated. Backslash escapes are honoured so an escaped
+     * quote does not end the string.
+     */
+    private fun scanString(text: String, start: Int): StrSpan {
+        var i = start + 1
+        while (i < text.length) {
+            when (text[i]) {
+                '\\' -> i += 2
+                '"' -> return StrSpan(i + 1, true)
+                else -> i++
+            }
+        }
+        return StrSpan(text.length, false)
+    }
+
+    /**
+     * If the string ending at [end] is followed by `ws : ws`, returns the index of the first value byte after the
+     * colon; otherwise returns -1 (so the string is a value, not a key). Used to recognise a `context` or
+     * `evidence` key and locate the value to sanitize.
+     */
+    private fun colonValueStart(text: String, end: Int): Int {
+        var i = end
+        while (i < text.length && text[i].isWhitespace()) i++
+        if (i >= text.length || text[i] != ':') return -1
+        i++
+        while (i < text.length && text[i].isWhitespace()) i++
+        return i
+    }
+
+    /**
+     * Skips a balanced [open]/[close] group starting at [start], honouring strings and escapes, returning the
+     * index just past the matching close. If the group is unterminated the scan strips through the end of input.
+     * Iterative depth counter only, so arbitrarily long malformed input cannot overflow the stack (critic N3).
+     */
+    private fun skipBalanced(text: String, start: Int, open: Char, close: Char): Int {
+        var depth = 0
+        var i = start
+        while (i < text.length) {
+            when (text[i]) {
+                '"' -> i = scanString(text, i).end
+                open -> { depth++; i++ }
+                close -> { depth--; i++; if (depth == 0) return i }
+                else -> i++
+            }
+        }
+        return text.length
     }
 
     /** The snapshot state, whether it may be written back, and its persisted deleted-source tombstones. */

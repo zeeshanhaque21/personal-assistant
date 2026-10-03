@@ -1,5 +1,14 @@
 # Correction memory privacy and durability repair
 
+## Lead integrated validation of round four
+
+Actual full Gradle core and app unit-test tasks completed successfully on the round-four candidate.
+The fresh XML results report 357 core tests with zero failures/errors and two skips, plus 33 app tests with zero failures/errors/skips.
+All 45 core and six app XML files were refreshed during this run.
+The worker separately reports 156 critic-harness assertions passing versus seven failures on the round-three baseline, with 22 focused JUnit tests passing.
+Those isolated results remain worker-reported pending independent round-four recheck.
+No new APK was installed and physical review, delete and restart remains unverified.
+
 ## Lead integrated validation of round three
 
 The lead executed the actual full core and app Gradle unit-test tasks on the completed round-three source.
@@ -236,3 +245,62 @@ R1, R2, R3 and R4 are repaired and differentially proven.
 The concurrency regression is retained and passing.
 The total repaired JUnit suite is 17 tests, all passing; against HEAD, 10 fail.
 Remaining outside this worker's ownership: lead runs the real Gradle core and app suites, performs the device learn/delete/restart confirmation, and commits the four owned files (currently uncommitted in the shared tree).
+
+## Critic round 4 repair (N1, N2, N3, T1e, T1g)
+
+A third fresh-context critic pass (156 assertions) left 7 failures. All were reproduced first with the critic's own `build/gauntlet-memory-critic-round3/Falsify3.kt` over the working-tree source; the baseline was that critic run (149 pass, 7 fail). No fifth speculation was introduced: every failure was read off the existing falsifier.
+
+### N1 (privacy, durability): a crash residue left the excerpt in the journal on disk
+
+In the save-to-truncate residue the snapshot already carried the tombstone, so the replay loop skipped the stale `evidence` journal line for the tombstoned source. Skipping it kept the raw excerpt bytes in the journal file until the next mutation, because nothing marked the load dirty and no save truncated the journal.
+
+Fix: `apply` sets a `skippedTombstonedEvidence` flag when it skips an evidence line for a tombstoned source, and `load` treats that flag as a reason to rewrite the snapshot and truncate the journal. Merely opening the store (`entries()` or `hints()`) now removes the excerpt from every file, and a second open is a no-op.
+
+### N2 (privacy): the fallback redaction leaked torn and escaped excerpts
+
+The regex fallback required a closed quote and a balanced `evidence` array. A snapshot torn mid-excerpt, mid-escape or right after the key colon, and an excerpt inside an `evidence` array with no `context` key, all passed through with plaintext intact.
+
+Fix: `redactExcerptText` is now a single iterative left-to-right scan with a small string state machine and an explicit depth counter. It honours JSON string escapes, accepts optional whitespace around the key colon, blanks every `context`/`evidence` value it sees, and conservatively strips through end-of-input for an unterminated `context` or `evidence` value.
+
+### N3 (robustness): the nested-group regex overflowed the stack on long input
+
+The nested-bracket alternation in the `evidence` regex caused a `StackOverflowError` at roughly 4000 characters of malformed input.
+
+Fix: the same iterative scanner replaces the regex. It never recurses per character and only uses a bounded depth counter, so 400 KB malformed input is redacted in linear time without a stack overflow.
+
+### T1g (privacy): an unsupported-version snapshot dropped its tombstones
+
+A snapshot with version 2 was quarantined as a whole, and its `deletedSources` were discarded, so a late learn for a deleted source re-added the excerpt.
+
+Fix: the tombstone keys are recovered independently of the entries. Validated string keys survive even when the entries are incompatible, so the late learn is still refused.
+
+### T1e (privacy): a malformed, non-array `deletedSources` silently lost every deletion
+
+A bare-string `deletedSources` was ignored, so a late learn for a deleted source re-added the excerpt.
+
+Fix: recovery is best-effort and never loses a string key. An array contributes each string element and a bare string is itself one key, so the deletion is enforced. A `deletedSources` that is a number, object or boolean has no key to keep: the snapshot is quarantined and the store fails closed.
+
+### Tombstone growth (T1f): no arbitrary cap
+
+600 `removeSource` calls produce about 7737 snapshot bytes in about 800 ms, roughly 13 bytes per tombstone. Growth is proportional to the number of deleted notes and linear in time. No cap is applied: evicting a tombstone would silently forget a deletion and let a late enrichment re-add a deleted note's excerpt, which is the exact privacy defect these rounds fixed. A future cap would require a guarantee that no late UID reference can arrive, which is not available today. The trade-off is documented here rather than encoded as a lossy bound.
+
+## Critic round 4 differential evidence
+
+Falsifier: `build/gauntlet-memory-critic-round3/run.sh` over `Falsify3.kt` (gitignored), 156 assertions.
+
+- Baseline (round-3 committed source): 149 pass, 7 fail (N1 D-residue, N2 Q5d/Q5e/Q5f/Q5g, N3 Q8/Q8b, plus the QT stack-overflow family).
+- Repair: 156 pass, 0 fail. T1e and T1g `late learn accepted` flip from true to false.
+
+Local store deliverable: `build/gauntlet-memory-only/E2EStoreProbe.kt` runs a real learn, delete, restart, unrelated save and late learn on an on-disk store and passes 11 of 11.
+
+JUnit: five new regressions added (`openingACrashResidueScrubsTheJournalOnDisk`, `unparseableRedactionHandlesTornAndEscapedExcerpts`, `longMalformedExcerptRedactsWithoutStackOverflow`, `unsupportedVersionSnapshotRetainsTombstonesForLateLearn`, `malformedDeletedSourcesStringStillRefusesLateLearn`).
+Against the round-3 committed source the five fail and the suite reports 5 of 22 failures; against the repair the suite reports 22 of 22 passing.
+
+Prior suites re-run against the repair with no regression: full harness 34 of 34, critic round-2 harness 14 of 14, R1R2 7 of 7, R3R4 12 of 12, concurrency 4x80 5 of 5.
+
+## Critic round 4 status
+
+N1, N2, N3, T1e and T1g are repaired and differentially proven, with the no-cap decision documented.
+The total repaired JUnit suite is 22 tests, all passing; against the round-3 committed source, 5 fail.
+Remaining outside this worker's ownership: lead runs the real Gradle core and app suites, performs the device learn/delete/restart confirmation, and commits the owned files (currently uncommitted in the shared tree).
+This is evidence from an isolated local source harness, distinct from device acceptance, and is not a self-approval.

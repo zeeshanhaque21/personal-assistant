@@ -1,6 +1,31 @@
 # Note Buddy gauntlet live progress
 
+## Latest round-four memory candidate
+
+The builder completed a linear malformed-quarantine sanitizer and load-time cleanup of skipped tombstoned journal evidence.
+It also preserves recoverable tombstones independently of unsupported entry versions and documents the non-eviction policy.
+Actual lead Gradle validation passes 357 core tests with zero failures/errors and two skips, plus 33 app tests with zero failures/errors/skips.
+All result XML files were fresh.
+Independent round-four review is running; worker-reported 156/156 critic-harness success is not yet independent acceptance.
+No candidate was deployed, and physical review/delete/restart remains open.
+
+## Persistence round-two handoff
+
+The persistence builder reports pushed candidate `fec036f5193f3c5f630e53c177d40740ae72e6b0` on `fix/gauntlet-context-persistence`.
+Reported changes cover revision-based queue merge, mutex-protected repository writes, review-refresh deadlock removal, bounded connectivity-triggered geocoding, start-first freshness, version/clear wire handling and fixed failure messages.
+Builder evidence reports 357 core tests with zero failures and two skips, plus compilation of both app flavors.
+These results are builder-reported, not independent lead execution or acceptance.
+The prior independent persistence critic has been resumed to recheck the exact candidate against its previous falsifiers.
+The candidate remains unintegrated pending review.
+Cross-slice domain contextVersion ownership and remaining ActionRunner/PhoneRecorder whole-note writes require integration checks.
+Physical offline geocoding, permission denial and BLE context transport remain unverified.
+
 ## Latest round-three memory validation
+
+Independent round-three criticism has now completed: 156 assertions, 149 pass and seven fail.
+It confirms durable tombstones, replayed deletion state, edit relevance and concurrency, but finds skipped journal evidence left on disk, torn quarantine excerpts and regex stack overflow on long malformed input.
+The builder has resumed against the existing critic falsifiers; the memory gate remains failed despite the full Gradle pass.
+The evidence is preserved in `MEMORY_PRIVACY_CRITIC_ROUND_3.md`.
 
 Actual integrated Gradle core and app unit suites pass: 352 core tests, zero failures/errors and two skips; 33 app tests, zero failures/errors/skips.
 Every result XML was fresh for this run.

@@ -381,4 +381,112 @@ class CorrectionMemoryPrivacyDurabilityTest {
         assertTrue("the edited wording stays inspectable",
             reloaded.entries().any { it.replacement == "the" })
     }
+
+    /**
+     * N1: a crash between the snapshot write and the journal truncation can leave a journal line holding the raw
+     * excerpt of a source the snapshot already tombstoned. Opening the store must strip that excerpt from the
+     * journal file on disk, not merely skip it in memory, and a second open must be stable.
+     */
+    @Test fun openingACrashResidueScrubsTheJournalOnDisk() = runBlocking {
+        val dir = memoryDir()
+        val m = CorrectionMemory(dir)
+        m.learn(note(listOf(CorrectionDecision.MANUAL), identity = SpeakerIdentity.UNKNOWN, personId = null,
+            raw = "We need teh report.", original = "teh", replacement = "the"), "phone:u1")
+        val snapBefore = File(dir, "correction-memory.json").readText()
+        val logBefore = File(dir, "correction-memory.log").readText()
+        m.removeSource("phone:u1")
+        val tombstone = File(dir, "correction-memory.log").readText().lines().first { it.contains("tombstone") }
+        // save->truncate residue: the snapshot already carries the tombstone; the journal keeps the evidence line.
+        val victim = tmp.newFolder("n1")
+        File(victim, "correction-memory.json").writeText(File(dir, "correction-memory.json").readText())
+        File(victim, "correction-memory.log").writeText(logBefore.trimEnd() + "\n" + tombstone + "\n")
+        CorrectionMemory(victim).entries()
+        assertFalse("the journal excerpt is gone from disk after merely opening the residue",
+            victim.listFiles().orEmpty().any { it.readText().contains("We need teh report.") })
+        // The append->save residue variant: the snapshot predates the delete.
+        val victim2 = tmp.newFolder("n1b")
+        File(victim2, "correction-memory.json").writeText(snapBefore)
+        File(victim2, "correction-memory.log").writeText(logBefore.trimEnd() + "\n" + tombstone + "\n")
+        CorrectionMemory(victim2).entries()
+        assertFalse("the snapshot excerpt is gone from disk after opening the append->save residue",
+            victim2.listFiles().orEmpty().any { it.readText().contains("We need teh report.") })
+        // Second open must be stable and still clean.
+        CorrectionMemory(victim).entries()
+        assertFalse("a second open keeps the journal clean",
+            victim.listFiles().orEmpty().any { it.readText().contains("We need teh report.") })
+    }
+
+    /**
+     * N2: the fallback redaction must blank excerpts even when the JSON is torn mid-string, mid-escape or right
+     * after the key colon, and when the excerpt sits in an evidence array without a context key.
+     */
+    @Test fun unparseableRedactionHandlesTornAndEscapedExcerpts() = runBlocking {
+        val cases = mapOf(
+            "torn mid-excerpt" to """{"version":1,"entries":[{"evidence":[{"context":"We need teh rep""",
+            "torn after escape" to """{"version":1,"entries":[{"evidence":[{"context":"We need \"teh\" rep""",
+            "torn after colon" to """{"version":1,"entries":[{"evidence":[{"context":"Quarterly numbers""",
+            "escape + whitespace" to "{\"version\":1,\"entries\":[{\"evidence\":[{\"context\"\n :\n \"He said \\\"teh\\\" caf\\u00e9 C:\\\\temp end\"}",
+            "evidence without context" to """{"version":1,"entries":[{"evidence":["We need teh report."""",
+        )
+        for ((label, content) in cases) {
+            val dir = tmp.newFolder("n2-${label.hashCode().toString().takeLast(6)}")
+            File(dir, "correction-memory.json").writeText(content)
+            CorrectionMemory(dir).entries() // must not throw
+            assertFalse("$label: no raw excerpt survives on disk",
+                dir.listFiles().orEmpty().any { it.readText().contains("We need teh rep") || it.readText().contains("Quarterly numbers") || it.readText().contains("He said") })
+        }
+    }
+
+    /**
+     * N3: a long malformed excerpt (400 KB, far above any recursion or nested-group limit) must be redacted
+     * without a StackOverflowError. The iterative scanner is linear and depth-bounded.
+     */
+    @Test fun longMalformedExcerptRedactsWithoutStackOverflow() = runBlocking {
+        val big = "x".repeat(400_000)
+        for (content in listOf(
+            """{"version":1,"entries":[{"evidence":[{"context":"We need teh report $big""",
+            """{"version":1,"entries":[{"evidence":[{"context":"We need teh report $big"}]}]""",
+        )) {
+            val dir = tmp.newFolder("n3-${System.nanoTime()}")
+            File(dir, "correction-memory.json").writeText(content)
+            CorrectionMemory(dir).entries() // a StackOverflowError would fail the test
+            assertFalse("the long malformed excerpt is gone from disk",
+                dir.listFiles().orEmpty().any { it.readText().contains("We need teh report") })
+        }
+    }
+
+    /**
+     * T1g: an unsupported-version snapshot still carries valid deleted-source keys. Those keys must be retained
+     * independently of the incompatible entries, so a late learn for the deleted source cannot re-add its excerpt.
+     */
+    @Test fun unsupportedVersionSnapshotRetainsTombstonesForLateLearn() = runBlocking {
+        val dir = memoryDir()
+        File(dir, "correction-memory.json")
+            .writeText("""{"version":2,"entries":[],"deletedSources":["phone:u1"]}""")
+        val m = CorrectionMemory(dir)
+        m.learn(note(listOf(CorrectionDecision.MANUAL), identity = SpeakerIdentity.UNKNOWN, personId = null,
+            raw = "We need teh report.", original = "teh", replacement = "the"), "phone:u1")
+        assertFalse("a late learn for the tombstoned source leaves no excerpt anywhere",
+            dir.listFiles().orEmpty().any { it.readText().contains("We need teh report.") })
+    }
+
+    /**
+     * T1e: a malformed, non-array `deletedSources` must not silently lose every deletion. A bare string is
+     * recovered as one tombstone so a late learn for that source is still refused.
+     */
+    @Test fun malformedDeletedSourcesStringStillRefusesLateLearn() = runBlocking {
+        val dir = memoryDir()
+        val m = CorrectionMemory(dir)
+        m.learn(note(listOf(CorrectionDecision.MANUAL), identity = SpeakerIdentity.UNKNOWN, personId = null,
+            raw = "Send adn memo.", original = "adn", replacement = "and"), "phone:u7")
+        // Rewrite the tombstone list as a bare string key (the malformed shape).
+        val text = File(dir, "correction-memory.json").readText()
+            .replace("\"deletedSources\":[]", "\"deletedSources\":\"phone:u1\"")
+        File(dir, "correction-memory.json").writeText(text)
+        val reloaded = CorrectionMemory(dir)
+        reloaded.learn(note(listOf(CorrectionDecision.MANUAL), identity = SpeakerIdentity.UNKNOWN, personId = null,
+            raw = "We need teh report.", original = "teh", replacement = "the"), "phone:u1")
+        assertFalse("the bare-string tombstone still refuses the late learn",
+            dir.listFiles().orEmpty().any { it.readText().contains("We need teh report.") })
+    }
 }
