@@ -159,12 +159,6 @@ object NoteBuddyCore {
 
         lateinit var queue: ProcessingQueueImpl
 
-        // One bounded backfill sweep at a time; a second call while one is running is a no-op. Mutated only
-        // inside a single-threaded confinement (the synchronized block below), never read/written unsynchronized
-        // across launches, so two triggers cannot both start a sweep.
-        val addressBackfillLock = Any()
-        var addressBackfillRunning = false
-
         val notes = NotesRepositoryImpl(
             store = store,
             scope = scope,
@@ -185,6 +179,21 @@ object NoteBuddyCore {
         // are common. Address enrichment for both note origins goes through the same seam below.
         val contextProvider = RecordingContextProvider(app, NativeReverseGeocoder(app))
 
+        // Owns the bounded-backfill single-flight flags. Declared as one coordinator so the "a trigger while a
+        // sweep is in flight still runs one more sweep" behaviour is a single, directly testable unit rather than
+        // scattered flags (the reviewer asked for the ACTUAL coordinator to be tested, not a fake).
+        val backfillCoordinator = BackfillCoordinator(
+            scope = scope,
+            maxPerSweep = BACKFILL_MAX_PER_SWEEP,
+            sweep = { max ->
+                sweepPendingAddresses(
+                    notes = notes,
+                    maxPerSweep = max,
+                    geocode = { frozen -> geocodeContext(contextProvider, frozen) },
+                )
+            },
+        )
+
         /**
          * Reverse-geocodes a note's own frozen fix into a nearby address and persists it, in the background.
          * Runs AFTER the note is durably stored and off the receipt/ACK path: a slow or offline geocoder never
@@ -196,8 +205,8 @@ object NoteBuddyCore {
             val frozen = note.recordingContext ?: return
             if (frozen.nearbyAddress != null || !frozen.hasLocation) return
             scope.launch {
-                val enriched = runCatching { geocodeContext(contextProvider, frozen) }.getOrNull() ?: return@launch
-                notes.applyNearbyAddress(note.uid, frozen, enriched)
+                val outcome = geocodeContext(contextProvider, frozen)
+                if (outcome is GeocodeOutcome.Filled) notes.applyNearbyAddress(note.uid, frozen, outcome.enriched)
             }
         }
 
@@ -219,21 +228,7 @@ object NoteBuddyCore {
          * and never resurrects a deleted note.
          */
         fun backfillPendingAddresses() {
-            synchronized(addressBackfillLock) {
-                if (addressBackfillRunning) return
-                addressBackfillRunning = true
-            }
-            scope.launch {
-                try {
-                    sweepPendingAddresses(
-                        notes = notes,
-                        maxPerSweep = BACKFILL_MAX_PER_SWEEP,
-                        geocode = { frozen -> geocodeContext(contextProvider, frozen) },
-                    )
-                } finally {
-                    synchronized(addressBackfillLock) { addressBackfillRunning = false }
-                }
-            }
+            backfillCoordinator.trigger()
         }
 
         queue = ProcessingQueueImpl(
@@ -306,34 +301,105 @@ object NoteBuddyCore {
 /**
  * Reverse-geocodes a note's own frozen context into a context carrying a nearby, approximate address. Uses only
  * the coordinates already in [ctx], never a live fix, so a later position can never be attached to an older
- * recording. Returns null when the lookup produced nothing; the caller then leaves the note unchanged.
+ * recording.
+ *
+ * The outcome distinguishes a DEFINITIVE empty answer (the provider ran and there is genuinely no address there)
+ * from a transient UNAVAILABLE one (offline, timeout, IO failure): only the latter should end a backfill sweep,
+ * because a permanently empty coordinate would otherwise starve every note behind it.
  */
 private suspend fun geocodeContext(
     provider: app.notebuddy.core.device.RecordingContextSource,
     ctx: app.notebuddy.domain.RecordingContext,
-): app.notebuddy.domain.RecordingContext? {
+): GeocodeOutcome = try {
     val json = app.notebuddy.core.store.NoteCodec.recordingContextJson(ctx)
     val enriched = provider.withNearbyAddress(json)
-    if (enriched.isNull("nearbyAddress")) return null
-    return app.notebuddy.core.store.NoteCodec.recordingContextObject(enriched)
+    if (enriched.isNull("nearbyAddress")) GeocodeOutcome.Empty
+    else GeocodeOutcome.Filled(app.notebuddy.core.store.NoteCodec.recordingContextObject(enriched))
+} catch (c: kotlinx.coroutines.CancellationException) {
+    // Never swallow cancellation as a transient failure: the sweep must actually stop.
+    throw c
+} catch (t: Throwable) {
+    GeocodeOutcome.Unavailable
+}
+
+/** A geocode lookup's outcome, so a caller can tell "no address here" from "could not look it up". */
+internal sealed interface GeocodeOutcome {
+    /** An address was produced. */
+    data class Filled(val enriched: app.notebuddy.domain.RecordingContext) : GeocodeOutcome
+    /** The provider ran and there is definitively no address for this fix; do not retry this note every sweep. */
+    data object Empty : GeocodeOutcome
+    /** The lookup could not run (offline, timeout, IO); retryable later. */
+    data object Unavailable : GeocodeOutcome
+}
+
+/**
+ * Single-flight driver for the bounded backfill sweep.
+ *
+ * At most one sweep runs at a time. A trigger that arrives WHILE a sweep is in flight is not dropped (the
+ * previous "if running, return" lost the wakeup): it sets a pending flag, and when the in-flight sweep finishes
+ * exactly ONE more sweep drains. Pending runs are therefore bounded to one, never a growing queue.
+ *
+ * This class is the production coordinator the engine uses, extracted so its concurrency contract can be tested
+ * directly rather than through a fake.
+ *
+ * @param scope the engine scope the sweep runs on; the trigger itself never blocks the caller.
+ * @param maxPerSweep the per-sweep cap passed through to [sweep].
+ * @param sweep one bounded sweep; its completion is what drains a pending run.
+ */
+internal class BackfillCoordinator(
+    private val scope: kotlinx.coroutines.CoroutineScope,
+    private val maxPerSweep: Int,
+    private val sweep: suspend (Int) -> Unit,
+) {
+    private val lock = Any()
+    private var running = false
+    private var rerun = false
+
+    /** Requests a sweep. Starts one if none is running, else records that one more must run when it finishes. */
+    fun trigger() {
+        synchronized(lock) {
+            if (running) {
+                rerun = true
+                return
+            }
+            running = true
+        }
+        scope.launch {
+            try {
+                do {
+                    sweep(maxPerSweep)
+                } while (synchronized(lock) {
+                        if (rerun) { rerun = false; true } else false
+                    })
+            } finally {
+                synchronized(lock) { running = false }
+            }
+        }
+    }
+
+    /** True while a sweep is in flight or a rerun is pending. Test/observability only. */
+    val isRunning: Boolean get() = synchronized(lock) { running }
 }
 
 /**
  * One bounded geocode-backfill sweep, extracted so it is JVM-testable without an Android engine.
  *
- * Bounded: at most [maxPerSweep] notes are attempted. Stop-on-offline: the first [geocode] that returns null
- * (offline, or no address) ends the sweep, so an offline launch does not issue one doomed lookup per note.
- * Cancellable: [kotlinx.coroutines.currentCoroutineContext].ensureActive() is checked between notes, so a
- * cancelled engine scope ends the sweep promptly rather than mid-lookup for every remaining note.
+ * Bounded: at most [maxPerSweep] notes are attempted. A lookup that succeeds fills the address.
+ * A DEFINITIVE empty result ([GeocodeOutcome.Empty]) is skipped and the sweep CONTINUES, so one note with a
+ * permanently address-less coordinate cannot starve the notes behind it. Only an actual UNAVAILABLE lookup
+ * ([GeocodeOutcome.Unavailable], offline/timeout/IO) ends the sweep, since every remaining note likely shares
+ * the same offline state.
  *
- * Each lookup is wrapped in `runCatching`, so one IO failure cannot crash the app or abort the whole sweep; the
- * merge itself ([NotesRepositoryImpl.applyNearbyAddress]) re-reads the current note under the lock and refuses a
- * deleted note or a changed fix, so a backfill never overwrites a newer edit and never resurrects a deleted note.
+ * Cancellable: cancellation is rethrown explicitly and checked between notes, so a cancelled engine scope ends
+ * the sweep promptly instead of being mistaken for a transient failure and continuing. Each lookup is wrapped so
+ * one IO failure cannot crash the app; the merge itself ([NotesRepositoryImpl.applyNearbyAddress]) re-reads the
+ * current note under the lock and refuses a deleted note or a changed fix, so a backfill never overwrites a newer
+ * edit and never resurrects a deleted note.
  */
 internal suspend fun sweepPendingAddresses(
     notes: NotesRepositoryImpl,
     maxPerSweep: Int,
-    geocode: suspend (app.notebuddy.domain.RecordingContext) -> app.notebuddy.domain.RecordingContext?,
+    geocode: suspend (app.notebuddy.domain.RecordingContext) -> GeocodeOutcome,
 ) {
     val candidates = notes.current()
         .mapNotNull { n ->
@@ -342,15 +408,17 @@ internal suspend fun sweepPendingAddresses(
             n.uid to frozen
         }
         .take(maxPerSweep)
-    var networkFailed = false
+    var attempts = 0
     for ((uid, frozen) in candidates) {
         kotlinx.coroutines.currentCoroutineContext().ensureActive()
-        if (networkFailed) break
-        val enriched = runCatching { geocode(frozen) }.getOrNull()
-        if (enriched == null) {
-            networkFailed = true
-            continue
+        if (attempts >= maxPerSweep) break
+        attempts++
+        when (val outcome = geocode(frozen)) {
+            is GeocodeOutcome.Filled -> notes.applyNearbyAddress(uid, frozen, outcome.enriched)
+            // Definitive empty: this coordinate simply has no address. Skip and keep going.
+            GeocodeOutcome.Empty -> Unit
+            // Transient: the network is likely down for every remaining note too.
+            GeocodeOutcome.Unavailable -> break
         }
-        notes.applyNearbyAddress(uid, frozen, enriched)
     }
 }

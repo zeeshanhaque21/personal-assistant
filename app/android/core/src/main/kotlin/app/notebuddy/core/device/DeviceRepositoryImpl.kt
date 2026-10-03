@@ -630,13 +630,19 @@ internal class DeviceRepositoryImpl(
             app.notebuddy.core.store.NoteCodec.recordingContextObject(ctxJson)
         }.getOrNull() ?: return
         val compact = app.notebuddy.core.store.NoteCodec.compactWire(domain) ?: return
-        val bytes = compact.toString().toByteArray(Charsets.UTF_8).size
-        if (bytes > BLE_CONTEXT_MAX_BYTES) {
-            // Should not happen: compactWire is unit-tested to fit. Fail loud rather than silently drop.
-            Log.w(TAG, "context over BLE would exceed $BLE_CONTEXT_MAX_BYTES bytes ($bytes); not sent")
+        // The byte budget that matters is the FULL envelope the ATT write carries, not the bare payload: the
+        // device frame is `{"op":"context", ...payload..., "id":<int>}`. Measuring only the payload understates
+        // the write by the op and a maximal id, so the guard measures payload + op + a worst-case id against the
+        // negotiated 244-byte budget. The id is appended later by GattClient; here we reserve its worst case.
+        val payloadWithOp = JSONObject(compact.toString()).put("op", "context")
+        val envelope = JSONObject(payloadWithOp.toString()).put("id", Int.MAX_VALUE)
+        val bytes = envelope.toString().toByteArray(Charsets.UTF_8).size
+        if (bytes > BLE_CONTEXT_ENVELOPE_MAX_BYTES) {
+            // Should not happen: compactWire is unit-tested to fit the envelope. Fail loud rather than drop.
+            Log.w(TAG, "context over BLE envelope would exceed $BLE_CONTEXT_ENVELOPE_MAX_BYTES bytes ($bytes); not sent")
             return
         }
-        runCatching { client.command(JSONObject(compact.toString()).put("op", "context")) }
+        runCatching { client.command(payloadWithOp) }
             .onSuccess { resp ->
                 if (!resp.optBoolean("ok", true)) Log.d(TAG, "device did not accept context: ${resp.optString("err")}")
             }
@@ -775,8 +781,8 @@ internal class DeviceRepositoryImpl(
         private const val AUTO_RETRY_MS = 60_000L
         private const val BOND_START_GRACE_MS = 5_000L
 
-        /** BLE command payload limit is 240 bytes (docs/PHONE_LINK_PROTOCOL.md); stay under it. */
-        private const val BLE_CONTEXT_MAX_BYTES = 240
+        /** BLE ATT write budget is 244 payload bytes for one negotiated MTU-247 write; the envelope must fit. */
+        private const val BLE_CONTEXT_ENVELOPE_MAX_BYTES = 244
 
         /** Android 17 local network protection: without it, connects to the device's LAN IP silently time out. */
         const val PERMISSION_LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"

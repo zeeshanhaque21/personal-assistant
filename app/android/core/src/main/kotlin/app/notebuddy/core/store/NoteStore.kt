@@ -5,6 +5,7 @@ import app.notebuddy.core.util.optIntOrNull
 import app.notebuddy.core.util.optLongOrNull
 import app.notebuddy.core.util.optDoubleOrNull
 import app.notebuddy.core.util.strictIntOrNull
+import app.notebuddy.core.util.strictBoolOrNull
 import app.notebuddy.core.util.readText
 import app.notebuddy.core.util.toJsonArray
 import app.notebuddy.core.util.toStringList
@@ -157,9 +158,12 @@ internal object NoteCodec {
         return JSONObject().apply {
             // Versioned so the firmware can reject a schema it does not understand instead of guessing.
             put("contextVersion", CONTEXT_VERSION)
-            // Explicit revocation: a context with a clock but no location is sent as an intentional clear, so a
-            // receiver overwrites a previous fix rather than keeping the old one as if it were current.
-            if (!ctx.hasLocation) put("clearLocation", true)
+            // NOTE: no implicit `clearLocation` is written here. A context with a clock but no location is the
+            // COMMON case for a device that simply has no fix yet; emitting a revocation for it would tell the
+            // device to wipe a valid stored fix it already holds. An explicit revocation is the PROVIDER's
+            // intent, carried on the domain context; the provider builder owns that field and this codec consumes
+            // it once present (integration seam, reported in the repair doc), rather than fabricating one from
+            // absence.
             ctx.contextSyncedAtUtcMs?.let { put("contextSyncedAtUtcMs", it) }
             ctx.timezoneOffsetMinutes?.let { put("timezoneOffsetMinutes", it) }
             if (ctx.hasLocation) {
@@ -205,8 +209,11 @@ internal object NoteCodec {
             longitude = o.optDoubleOrNull("longitude"),
             locationFixUtcMs = o.optLongOrNull("locationFixUtcMs"),
             accuracyMeters = o.optDoubleOrNull("accuracyMeters")?.toFloat(),
-            approximate = o.optBoolean("approximate", false),
-            timeSynchronized = o.optBoolean("timeSynchronized", false),
+            // Unknown provenance is treated as APPROXIMATE, never exact: a missing, null, or non-boolean flag
+            // means we cannot claim the fix was precise, so the safe default is `true`. Only a genuine JSON
+            // boolean can assert exactness, and only when it is actually `false`.
+            approximate = o.strictBoolOrNull("approximate") ?: true,
+            timeSynchronized = o.strictBoolOrNull("timeSynchronized") ?: false,
             nearbyAddress = o.optStringOrNull("nearbyAddress"),
             geocodingProvider = o.optStringOrNull("geocodingProvider"),
             geocodedAtUtcMs = o.optLongOrNull("geocodedAtUtcMs"),

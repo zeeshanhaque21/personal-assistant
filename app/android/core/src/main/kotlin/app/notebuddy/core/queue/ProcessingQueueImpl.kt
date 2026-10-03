@@ -165,10 +165,6 @@ internal class ProcessingQueueImpl(
         val audioBytes = audio.length()
         val audioModified = audio.lastModified()
 
-        // The FULL input transcript the enrichment pass is judged against: captured at the same instant as
-        // runRevision, so a transcript edited mid-run compares as different and the edit wins.
-        val runInputTranscript = note.transcript
-
         try {
             val engine = ensureStt()
             val reader = withContext(Dispatchers.IO) { WindowedWavReader.open(audio) }
@@ -251,12 +247,14 @@ internal class ProcessingQueueImpl(
                     processingMs = totalMs,
                 )
                 // Gate on the transcript actually changing: if the user edited the transcript while STT ran, the
-                // stale machine transcript must not replace the edit. The signal is a revision compare, not a
-                // flag, so an edit made before beginEnrichment is caught too.
-                val transcriptEditedDuringRun =
-                    notes.find(uid)?.transcript?.let { NotesRepositoryImpl.transcriptRevision(it) != runRevision } == true
+                // stale machine transcript must not replace the edit. The revision compare happens INSIDE the
+                // upsertStatus transform, against the CURRENT note under the repository mutex, so an edit that
+                // lands between a pre-check read and this write can never slip through: there is no window.
                 val ready = notes.upsertStatus(uid) { current ->
-                    if (transcriptEditedDuringRun) {
+                    val editedDuringRun = current.transcript?.let {
+                        NotesRepositoryImpl.transcriptRevision(it) != runRevision
+                    } == true
+                    if (editedDuringRun) {
                         current.copy(status = NoteStatus.READY, error = null, reviewDirty = true)
                     } else {
                         current.copy(
@@ -274,9 +272,18 @@ internal class ProcessingQueueImpl(
                         "asr=${sttResult.decodeMs}ms diar=${diarResult?.diarizeMs ?: 0}ms " +
                         "accel=$accelerator config=${guarded.configLabel} retry=${guarded.retryReason ?: "none"}",
                 )
-                // SUGGEST runs after the transcript is durable, and is best-effort: a missing model or a bad
-                // remote URL must leave a READY note, not a FAILED one (plan Q2).
-                suggestNow(notes.find(uid) ?: ready, runRevision, runInputTranscript, forceRemote = false)
+                // SUGGEST runs after the transcript is durable. The enrichment baseline is the pass's OWN output
+                // transcript (the machine transcript this run produced), so:
+                //  - when no edit landed, READY installed exactly this transcript, current == baseline and the
+                //    enrichment's corrected transcript is applied on top (a reprocess must still enrich);
+                //  - when a user edit landed before READY, READY kept the user's transcript, so current != this
+                //    machine baseline and the merge keeps the user's edit instead of replacing it.
+                // Using the machine transcript (not `ready.transcript`, which is the user's when an edit landed) is
+                // what disambiguates these two cases; passing the user's transcript as the baseline would make a
+                // mid-run edit look like the pass's own input and silently discard it.
+                val machineRevision = NotesRepositoryImpl.transcriptRevision(transcript)
+                seedTranscriptRevisions(uid, ready, machineRevision)
+                suggestNow(ready, machineRevision, transcript, forceRemote = false)
             } finally {
                 withContext(Dispatchers.IO) { runCatching { reader.close() } }
             }

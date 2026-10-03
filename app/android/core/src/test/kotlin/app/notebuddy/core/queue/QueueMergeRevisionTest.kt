@@ -119,6 +119,7 @@ class QueueMergeRevisionTest {
     private fun queue(
         store: NoteStore,
         notes: NotesRepositoryImpl,
+        diar: () -> Unit = {},
         onSuggest: (Note) -> ActionSuggester.Result = { machineResult(it) },
     ): ProcessingQueueImpl = ProcessingQueueImpl(
         context = null, // never touched: the STT, diarize and SUGGEST stages are injected
@@ -131,8 +132,10 @@ class QueueMergeRevisionTest {
         scope = CoroutineScope(Dispatchers.Unconfined),
         settings = { ProcessingSettings(false, false, sttEngine = SttEngine.PARAKEET) },
         sttFactory = { FakeStt() },
-        // One speaker run covering the whole clip, so ALIGN labels every word speaker 0.
+        // One speaker run covering the whole clip, so ALIGN labels every word speaker 0. [diar] lets a test hook
+        // the DIARIZE stage to land a concurrent edit in the exact pre-READY window.
         diarize = { _, _ ->
+            diar()
             GuardedDiarization(
                 DiarizationResult(
                     runs = listOf(SpeakerRun(0, 0, 400)),
@@ -342,6 +345,133 @@ class QueueMergeRevisionTest {
         assertFalse("no transcript text may leak", error.contains("transcript=hi"))
         assertEquals("Transcript enrichment failed: Processing failed. Try again.", error)
         assertEquals(NoteStatus.READY, after.status)
+    }
+
+    /**
+     * Reviewer falsifier A (round two): reprocess of an already-transcribed note must still apply the ENRICHMENT's
+     * corrected transcript. The bug: `suggestNow` was given the PRE-run transcript as its enrichment baseline, so
+     * after the READY write installed the new machine transcript, the merge saw "current != run input" and kept the
+     * machine READY transcript, discarding the enrichment's corrected text.
+     */
+    @Test
+    fun reprocessAppliesTheEnrichmentCorrectedTranscript() = runBlocking {
+        val root = Files.createTempDirectory("qmerge-reproc").toFile()
+        val store = NoteStore(root)
+        val notes = repo(store)
+        notes.load()
+        notes.upsert(seeded(store, "rp", approvedTranscript()))
+        val q = queue(store, notes) { note ->
+            ActionSuggester.Result(
+                "sum", emptyList(), "fake",
+                TranscriptEnricher.Result(
+                    transcript = machineTranscript().copy(text = "CORRECTED text"),
+                    title = "T", tags = emptyList(), summary = "sum", warnings = emptyList(),
+                ),
+            )
+        }
+        q.start()
+        q.enqueue("rp")
+        assertTrue("the queue must settle", awaitIdle(q))
+
+        assertEquals(
+            "the enrichment's corrected transcript must be applied to the READY note",
+            "CORRECTED text", notes.find("rp")!!.transcript!!.text,
+        )
+    }
+
+    /**
+     * Reviewer falsifier C (round two): an edit landing between a pre-check read and the READY write must survive.
+     * The fix compares revisions INSIDE the `upsertStatus` transform, so there is no window between the check and
+     * the write. A latched concurrent writer holds the repository lock open across the whole STT stage, then lands
+     * its rename exactly when the READY transform is about to run.
+     */
+    @Test
+    fun anEditBetweenAnyReadAndTheReadyWriteSurvives() = runBlocking {
+        val root = Files.createTempDirectory("qmerge-window").toFile()
+        val store = NoteStore(root)
+        val notes = repo(store)
+        notes.load()
+        notes.upsert(seeded(store, "wn", approvedTranscript()))
+        val releaseEdit = java.util.concurrent.CountDownLatch(1)
+        val editLanded = java.util.concurrent.CountDownLatch(1)
+        val atDiarize = java.util.concurrent.CountDownLatch(1)
+        // A concurrent rename, released to land while the run is in the DIARIZE stage (after runRevision is
+        // seeded, before the READY write) so it exercises the exact pre-write window.
+        val editor = Thread {
+            runBlocking {
+                atDiarize.await()
+                notes.upsertStatus("wn") { cur ->
+                    releaseEdit.await()
+                    editLanded.countDown()
+                    cur.copy(
+                        transcript = cur.transcript!!.copy(
+                            speakers = cur.transcript!!.speakers.map {
+                                it.copy(label = "Ada", identity = app.notebuddy.domain.SpeakerIdentity.LABELED)
+                            },
+                        ),
+                    )
+                }
+            }
+        }
+        editor.start()
+        val q = queue(store, notes, diar = { atDiarize.countDown() })
+        q.start()
+        q.enqueue("wn")
+        // The rename is held open until we release it; land it, then let the run finish its READY write.
+        releaseEdit.countDown()
+        editor.join(5_000)
+        assertTrue("the concurrent edit must have landed", editLanded.count == 0L)
+        assertTrue("the queue must settle", awaitIdle(q))
+
+        assertEquals(
+            "a rename that landed mid-run must not be replaced by the READY machine transcript",
+            "Ada", notes.find("wn")!!.transcript!!.speakers.single().label,
+        )
+    }
+
+    /**
+     * Reviewer falsifier D (round two): a repository review write must derive its new transcript from the CURRENT
+     * note inside the lock, never from a snapshot read before the lock. A rename landing after the earlier read
+     * must survive a `reviewCorrection` that started before it.
+     */
+    @Test
+    fun aReviewWriteDoesNotEraseARenameThatLandedAfterItsRead() = runBlocking {
+        val root = Files.createTempDirectory("qmerge-review").toFile()
+        val store = NoteStore(root)
+        val notes = repo(store)
+        notes.load()
+        val pending = approvedTranscript().let { t ->
+            val review = t.review!!
+            t.copy(review = review.copy(approved = false, approvedText = null,
+                corrections = review.corrections.map { it.copy(decision = app.notebuddy.domain.CorrectionDecision.PENDING) }))
+        }
+        notes.upsert(seeded(store, "rv", pending))
+        val held = java.util.concurrent.CountDownLatch(1)
+        val landed = java.util.concurrent.CountDownLatch(1)
+        val editor = Thread {
+            runBlocking {
+                notes.upsertStatus("rv") { cur ->
+                    held.countDown()
+                    Thread.sleep(400)
+                    landed.countDown()
+                    cur.copy(transcript = cur.transcript!!.copy(
+                        speakers = cur.transcript!!.speakers.map {
+                            it.copy(label = "Ada", identity = app.notebuddy.domain.SpeakerIdentity.LABELED)
+                        },
+                    ))
+                }
+            }
+        }
+        editor.start()
+        held.await()
+        // The review write starts while the rename holds the lock; it must re-derive under the lock.
+        notes.reviewCorrection("rv", "c1", accept = true).getOrThrow()
+        editor.join(5_000)
+        assertEquals("the rename must have landed", 0L, landed.count)
+
+        val after = notes.find("rv")!!.transcript!!
+        assertEquals(app.notebuddy.domain.CorrectionDecision.ACCEPTED, after.review!!.corrections.single().decision)
+        assertEquals("the rename must survive the review write", "Ada", after.speakers.single().label)
     }
 
     private suspend fun awaitIdle(q: ProcessingQueueImpl, timeoutMs: Long = 10_000L): Boolean =

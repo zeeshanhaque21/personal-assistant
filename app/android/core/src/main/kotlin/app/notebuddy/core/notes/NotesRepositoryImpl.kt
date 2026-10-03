@@ -125,15 +125,24 @@ internal class NotesRepositoryImpl(
         it.copy(title = title?.trim()?.takeIf { t -> t.isNotEmpty() }, titleIsUserEdited = !title.isNullOrBlank())
     }
 
-    override suspend fun setTags(uid: String, tags: List<String>): Result<Unit> = mutate(uid) {
-        val clean = tags.map { t -> t.trim() }.filter { t -> t.isNotEmpty() }.distinct()
-        // Anything the user did to the tag set is theirs; a later model pass must not silently remove it.
-        it.copy(tags = clean, tagsManuallyAdded = it.tagsManuallyAdded + clean)
+    override suspend fun setTags(uid: String, tags: List<String>): Result<Unit> = mutate(uid) { current ->
+        setTagsInto(current, tags)
     }
 
-    override suspend fun addTag(uid: String, tag: String): Result<Unit> = setTags(uid, find(uid)?.tags.orEmpty() + tag)
+    override suspend fun addTag(uid: String, tag: String): Result<Unit> = mutate(uid) { current ->
+        setTagsInto(current, current.tags + tag)
+    }
 
-    override suspend fun removeTag(uid: String, tag: String): Result<Unit> = setTags(uid, find(uid)?.tags.orEmpty() - tag)
+    override suspend fun removeTag(uid: String, tag: String): Result<Unit> = mutate(uid) { current ->
+        setTagsInto(current, current.tags - tag)
+    }
+
+    /** Applies a tag list to the CURRENT note inside the lock, so a concurrent add/remove is never lost. */
+    private fun setTagsInto(current: Note, tags: List<String>): Note {
+        val clean = tags.map { t -> t.trim() }.filter { t -> t.isNotEmpty() }.distinct()
+        // Anything the user did to the tag set is theirs; a later model pass must not silently remove it.
+        return current.copy(tags = clean, tagsManuallyAdded = current.tagsManuallyAdded + clean)
+    }
 
     override suspend fun knownSpeakers(): List<app.notebuddy.domain.SpeakerPerson> =
         withContext(Dispatchers.IO) { speakerLibrary?.people().orEmpty() }
@@ -358,23 +367,26 @@ internal class NotesRepositoryImpl(
 
     override suspend fun reviewCorrection(uid: String, correctionId: String, accept: Boolean): Result<Unit> = runCatching {
         reviewLock.withLock {
-            val transcript = requireNote(uid).transcript ?: error("No transcript yet")
-            apply(uid, TranscriptReviewEditor.decide(transcript, correctionId, accept), edited = false)
+            apply(uid, edited = false) { transcript ->
+                TranscriptReviewEditor.decide(transcript, correctionId, accept)
+            }
         }
     }
 
     override suspend fun acceptAllCorrections(uid: String): Result<Unit> = runCatching {
         reviewLock.withLock {
-            val transcript = requireNote(uid).transcript ?: error("No transcript yet")
-            apply(uid, TranscriptReviewEditor.acceptAll(transcript), edited = false)
+            apply(uid, edited = false) { transcript ->
+                TranscriptReviewEditor.acceptAll(transcript)
+            }
         }
     }
 
     override suspend fun editTranscriptTurn(uid: String, segment: Int, text: String): Result<Unit> = runCatching {
         reviewLock.withLock {
-            val transcript = requireNote(uid).transcript ?: error("No transcript yet")
-            require(segment in transcript.segments.indices) { "That turn no longer exists" }
-            apply(uid, TranscriptReviewEditor.edit(transcript, segment, text), edited = true)
+            apply(uid, edited = true) { transcript ->
+                require(segment in transcript.segments.indices) { "That turn no longer exists" }
+                TranscriptReviewEditor.edit(transcript, segment, text)
+            }
         }
     }
 
@@ -385,14 +397,12 @@ internal class NotesRepositoryImpl(
      */
     override suspend fun finishTranscriptReview(uid: String): Result<Unit> = runCatching {
         reviewLock.withLock {
-            val transcript = requireNote(uid).transcript ?: error("No transcript yet")
-            val approved = TranscriptReviewEditor.approve(transcript)
-            // The approval is merged into the CURRENT note under the lock. Every write-side field is owned by
-            // the transform (not a whole snapshot), so a context address or another edit that landed between the
-            // read above and this write is preserved rather than erased.
+            // The approval is derived from the CURRENT transcript inside the lock-held transform, so a rename or
+            // another correction that landed since any earlier read is preserved rather than replaced wholesale.
             val saved = upsertStatus(uid) { current ->
+                val transcript = current.transcript ?: error("No transcript yet")
                 current.copy(
-                    transcript = approved,
+                    transcript = TranscriptReviewEditor.approve(transcript),
                     reviewDirty = true,
                     titleProvisional = false,
                     summaryStale = false,
@@ -402,9 +412,26 @@ internal class NotesRepositoryImpl(
             // Malformed corrections are rejected inside `learn` (offset and anchor checks), so an approved
             // review always reaches this point and no unreviewed entry can be persisted. A real IO failure is
             // still surfaced through the Result rather than hidden.
-            correctionMemory?.learn(saved, sourceKey(saved))
+            learnUnlessDeleted(saved)
             // The refresh is best-effort: a failed enrichment still leaves an approved, approvable note.
             runCatching { refreshAfterReview(uid) }
+        }
+    }
+
+    /**
+     * Records approved corrections for [note], then verifies the note still exists. A delete that lands between
+     * the transcript write and this call would otherwise leave `learn` re-adding evidence keyed by a source that
+     * belongs to a note no longer in the index; the post-learn existence check undoes that with `removeSource` so
+     * a deleted note never leaves a live source behind. Kept lock-free (a plain read + the memory's own lock) to
+     * avoid nesting the notes mutex inside the correction-memory path.
+     */
+    private suspend fun learnUnlessDeleted(note: Note) {
+        val memory = correctionMemory ?: return
+        val key = sourceKey(note)
+        memory.learn(note, key)
+        if (find(note.uid) == null) {
+            // The note was deleted after the learn; retract the source so no stale evidence survives.
+            memory.removeSource(key)
         }
     }
 
@@ -478,17 +505,20 @@ internal class NotesRepositoryImpl(
     }
 
     /**
-     * Applies a review edit while enrichment may be running. The edit always persists against the CURRENT note
-     * under the repository lock (a whole snapshot captured by the caller is never written back), and
-     * [onNoteChanged] is notified with the stored note.
+     * Applies a review edit while enrichment may be running. [transform] is a PURE derivation from the note's
+     * CURRENT transcript, evaluated INSIDE the repository lock, so a rename or another correction that landed
+     * after any earlier read is preserved: the write is computed from `current.transcript`, never from a stale
+     * snapshot the caller read before taking the lock. The edit always persists against the current note (a whole
+     * snapshot captured by the caller is never written back), and [onNoteChanged] is notified with the stored note.
      *
      * Unlike the old shape, `reviewDirty` is not what protects a mid-run edit here: whether the edit is newer
      * than a running enrichment pass is decided by comparing transcript revisions (see
      * [transcriptRevision]/[ProcessingQueueImpl]), so a rename/identify or accept/reject that does not set the
      * flag is still preserved. `reviewDirty` is only set so the queue knows to refresh once the run settles.
      */
-    private suspend fun apply(uid: String, transcript: Transcript, edited: Boolean) {
+    private suspend fun apply(uid: String, edited: Boolean, transform: (Transcript) -> Transcript) {
         val updated = upsertStatus(uid) { current ->
+            val transcript = transform(current.transcript ?: error("No transcript yet"))
             val stale = edited && (current.summary != null || current.suggestions.isNotEmpty() || current.title != null)
             current.copy(
                 transcript = transcript,
