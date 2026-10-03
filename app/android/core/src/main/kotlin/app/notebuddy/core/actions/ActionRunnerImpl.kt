@@ -61,10 +61,11 @@ internal class ActionRunnerImpl(
     }
 
     private suspend fun mutate(note: Note, action: SuggestedAction, state: ActionState) {
-        val updated = note.copy(
-            suggestions = note.suggestions.map { if (it.id == action.id) it.copy(state = state) else it },
-        )
-        notes.upsert(updated)
+        val updated = notes.upsertStatus(note.uid) { current ->
+            current.copy(suggestions = current.suggestions.map {
+                if (it.id == action.id) it.copy(state = state) else it
+            })
+        } ?: return
         onChanged(updated)
     }
 

@@ -19,6 +19,25 @@ import java.nio.charset.StandardCharsets
  */
 class ContextProtocolSeamTest {
 
+    @Test fun explicitClearSurvivesTheProductionDecodeAndCompactEncode() {
+        val decoded = NoteCodec.recordingContextObject(JSONObject("""{"contextVersion":1,"clearLocation":true}"""))
+        val wire = requireNotNull(NoteCodec.compactWire(decoded))
+        assertTrue(wire.getBoolean("clearLocation"))
+        assertFalse(wire.has("latitude"))
+        assertTrue(NoteCodec.recordingContextJson(decoded).getBoolean("clearLocation"))
+    }
+
+    @Test fun aLegacyContextIsNotRestampedAsCurrentByAStorageRoundTrip() {
+        val decoded = NoteCodec.recordingContextObject(JSONObject("""{"latitude":1,"longitude":2}"""))
+        assertEquals(0, NoteCodec.recordingContextJson(decoded).getInt("contextVersion"))
+        assertEquals(0, requireNotNull(NoteCodec.compactWire(decoded)).getInt("contextVersion"))
+    }
+
+    @Test fun anExplicitUntrustedClockSurvivesCompactEncoding() {
+        val decoded = NoteCodec.recordingContextObject(JSONObject("""{"contextVersion":1,"contextSyncedAtUtcMs":1790000000000,"timeSynchronized":false}"""))
+        assertFalse(requireNotNull(NoteCodec.compactWire(decoded)).getBoolean("timeSynchronized"))
+    }
+
     private fun ctx(
         lat: Double? = 34.0522,
         lon: Double? = -118.2437,
@@ -106,7 +125,7 @@ class ContextProtocolSeamTest {
         val decoded = NoteCodec.recordingContextObject(JSONObject("""{"latitude":1.0,"longitude":2.0}"""))
         assertTrue("a legacy object is treated as approximate", decoded.approximate)
         val reEncoded = NoteCodec.recordingContextJson(decoded)
-        assertEquals(NoteCodec.CONTEXT_VERSION, reEncoded.getInt("contextVersion"))
+        assertEquals(0, reEncoded.getInt("contextVersion"))
         assertTrue(NoteCodec.recordingContextObject(reEncoded).approximate)
     }
 

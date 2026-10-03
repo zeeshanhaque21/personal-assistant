@@ -44,7 +44,7 @@ internal object NoteCodec {
      * with no `contextVersion` is treated as version 0. The codec decodes anything in `0..CONTEXT_VERSION` and
      * rejects anything newer, unknown or non-integer.
      */
-    internal const val CONTEXT_VERSION = 1
+    internal const val CONTEXT_VERSION = RecordingContext.CURRENT_VERSION
 
     /** Directory-name prefix for a note: the device MAC for device notes, "phone" for phone recordings. */
     fun originKey(origin: NoteOrigin): String = when (origin) {
@@ -82,13 +82,11 @@ internal object NoteCodec {
     /**
      * The full context object stored on the note and sent over Wi-Fi; also the input to post-persist geocoding.
      *
-     * `contextVersion` is written as the current schema version. It is intentionally NOT part of the domain
-     * [RecordingContext] yet (the firmware worker owns that field); the codec carries it so a persisted or wire
-     * object always advertises the version it was written with, and the decode below rejects an unknown or
-     * non-integer version rather than silently treating it as current.
+     * Preserve the received schema version across storage and transport; legacy context is never restamped.
      */
     internal fun recordingContextJson(ctx: RecordingContext): JSONObject = JSONObject().apply {
-        put("contextVersion", CONTEXT_VERSION)
+        put("contextVersion", ctx.contextVersion)
+        put("clearLocation", ctx.clearLocation)
         put("startedAtUtcMs", ctx.startedAtUtcMs ?: JSONObject.NULL)
         put("contextSyncedAtUtcMs", ctx.contextSyncedAtUtcMs ?: JSONObject.NULL)
         put("timezoneId", ctx.timezoneId ?: JSONObject.NULL)
@@ -154,19 +152,16 @@ internal object NoteCodec {
      * empty update. The wire byte length is asserted <= [BLE_CONTEXT_MAX_BYTES] by RecordingContextWireTest.
      */
     internal fun compactWire(ctx: RecordingContext): JSONObject? {
-        if (ctx.contextSyncedAtUtcMs == null && !ctx.hasLocation) return null
+        if (ctx.contextSyncedAtUtcMs == null && !ctx.hasLocation && !ctx.clearLocation) return null
         return JSONObject().apply {
             // Versioned so the firmware can reject a schema it does not understand instead of guessing.
-            put("contextVersion", CONTEXT_VERSION)
-            // NOTE: no implicit `clearLocation` is written here. A context with a clock but no location is the
-            // COMMON case for a device that simply has no fix yet; emitting a revocation for it would tell the
-            // device to wipe a valid stored fix it already holds. An explicit revocation is the PROVIDER's
-            // intent, carried on the domain context; the provider builder owns that field and this codec consumes
-            // it once present (integration seam, reported in the repair doc), rather than fabricating one from
-            // absence.
+            put("contextVersion", ctx.contextVersion)
+            if (ctx.clearLocation) put("clearLocation", true)
+            put("timeSynchronized", ctx.timeSynchronized)
+            // Absence of a fix is not revocation; only the provider's explicit intent clears retained location.
             ctx.contextSyncedAtUtcMs?.let { put("contextSyncedAtUtcMs", it) }
             ctx.timezoneOffsetMinutes?.let { put("timezoneOffsetMinutes", it) }
-            if (ctx.hasLocation) {
+            if (ctx.hasLocation && !ctx.clearLocation) {
                 val lat = round4(ctx.latitude!!)
                 val lon = round4(ctx.longitude!!)
                 // Great-circle displacement introduced by trimming, so accuracy reflects the wire, not the phone.
@@ -178,9 +173,15 @@ internal object NoteCodec {
                 // Only a MEASURED accuracy is raised to the quantization floor. When the phone reported no
                 // accuracy, rounding the coordinates is a wire precision loss, not a measurement, so the wire
                 // must not invent a 0-11 m figure: the field stays absent, exactly as the phone left it.
-                ctx.accuracyMeters?.let { put("accuracyMeters", maxOf(it.toDouble(), quantized)) }
+                ctx.accuracyMeters?.takeIf { it.isFinite() && it >= 0f && it <= 100_000f }
+                    ?.let { put("accuracyMeters", maxOf(it.toDouble(), quantized)) }
             }
-        }.takeIf { it.length() > 0 }
+        }.also { wire ->
+            // Accuracy is optional. Preserve the clock, provenance and fix rather than dropping the whole
+            // update when op/id plus uncertainty fields exceed a single ATT write.
+            val envelope = JSONObject(wire.toString()).put("op", "context").put("id", Int.MAX_VALUE)
+            if (envelope.toString().toByteArray(Charsets.UTF_8).size > 244) wire.remove("accuracyMeters")
+        }
     }
 
     private fun round4(v: Double): Double = Math.round(v * 10_000.0) / 10_000.0
@@ -217,6 +218,8 @@ internal object NoteCodec {
             nearbyAddress = o.optStringOrNull("nearbyAddress"),
             geocodingProvider = o.optStringOrNull("geocodingProvider"),
             geocodedAtUtcMs = o.optLongOrNull("geocodedAtUtcMs"),
+            clearLocation = o.strictBoolOrNull("clearLocation") ?: false,
+            contextVersion = o.strictIntOrNull("contextVersion") ?: 0,
         )
 
     private fun originJson(origin: NoteOrigin): JSONObject = when (origin) {

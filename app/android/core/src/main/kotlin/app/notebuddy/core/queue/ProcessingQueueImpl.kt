@@ -402,7 +402,11 @@ internal class ProcessingQueueImpl(
             }
             // Correction learning is IO and must not run inside the repository lock; the merged note is durable.
             if (result.enrichment?.transcript != null) {
-                runCatching { correctionMemory?.learn(updated, notes.sourceKey(updated)) }
+                runCatching {
+                    val source = notes.sourceKey(updated)
+                    correctionMemory?.learn(updated, source)
+                    if (notes.find(updated.uid) == null) correctionMemory?.removeSource(source)
+                }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
             }
             onSuggestions(updated)
             Log.i(TAG, "suggested for ${note.uid}: ${result.suggestions.size} actions via ${result.backend}")

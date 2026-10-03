@@ -307,14 +307,17 @@ object NoteBuddyCore {
  * from a transient UNAVAILABLE one (offline, timeout, IO failure): only the latter should end a backfill sweep,
  * because a permanently empty coordinate would otherwise starve every note behind it.
  */
-private suspend fun geocodeContext(
+internal suspend fun geocodeContext(
     provider: app.notebuddy.core.device.RecordingContextSource,
     ctx: app.notebuddy.domain.RecordingContext,
 ): GeocodeOutcome = try {
     val json = app.notebuddy.core.store.NoteCodec.recordingContextJson(ctx)
-    val enriched = provider.withNearbyAddress(json)
-    if (enriched.isNull("nearbyAddress")) GeocodeOutcome.Empty
-    else GeocodeOutcome.Filled(app.notebuddy.core.store.NoteCodec.recordingContextObject(enriched))
+    when (val outcome = provider.withNearbyAddressOutcome(json)) {
+        is app.notebuddy.core.device.NearbyAddressOutcome.Found ->
+            GeocodeOutcome.Filled(app.notebuddy.core.store.NoteCodec.recordingContextObject(outcome.context))
+        app.notebuddy.core.device.NearbyAddressOutcome.Empty -> GeocodeOutcome.Empty
+        app.notebuddy.core.device.NearbyAddressOutcome.Unavailable -> GeocodeOutcome.Unavailable
+    }
 } catch (c: kotlinx.coroutines.CancellationException) {
     // Never swallow cancellation as a transient failure: the sweep must actually stop.
     throw c
@@ -365,14 +368,19 @@ internal class BackfillCoordinator(
             running = true
         }
         scope.launch {
+            var finished = false
             try {
                 do {
                     sweep(maxPerSweep)
                 } while (synchronized(lock) {
-                        if (rerun) { rerun = false; true } else false
+                        if (rerun) { rerun = false; true } else {
+                            running = false
+                            finished = true
+                            false
+                        }
                     })
             } finally {
-                synchronized(lock) { running = false }
+                if (!finished) synchronized(lock) { running = false }
             }
         }
     }

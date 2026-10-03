@@ -76,6 +76,10 @@ data class RecordingContext(
     val geocodingProvider: String? = null,
     /** When [nearbyAddress] was produced, epoch ms, or null. */
     val geocodedAtUtcMs: Long? = null,
+    /** Explicit update intent, never inferred from a missing fix. */
+    val clearLocation: Boolean = false,
+    /** Zero is legacy; keep the received version rather than relabelling old context. */
+    val contextVersion: Int = CURRENT_VERSION,
 ) {
     /** True when a usable location fix is present (both coordinates). */
     val hasLocation: Boolean get() = latitude != null && longitude != null
@@ -115,6 +119,10 @@ data class RecordingContext(
     }
 
     companion object {
+        const val CURRENT_VERSION: Int = 1
+
+        fun isVersionAccepted(version: Int): Boolean = version in 0..CURRENT_VERSION
+
         /** A fix older than this is shown as an old fix, not as "now". */
         const val STALE_FIX_MS: Long = 30L * 60L * 1000L
     }
