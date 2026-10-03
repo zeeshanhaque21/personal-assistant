@@ -254,3 +254,91 @@ spurious task failure; removing the stale `binary` directory and rerunning was c
   persistence/domain builder; the firmware side (`CONTEXT_VERSION`, `clear_location`) is owned by the firmware
   worker. This pass emits them and documents the dependency; it did not edit those files.
 - No adb, serial, or shared hardware was used. Physical-device gates remain PENDING.
+
+## Round 3 candidate eec8469
+
+Round 3 addresses the fourteen failures the independent round-2 scratch critic suite reported at 5a5851f, plus the
+round-3 direction to separate a real clear intent from a transient absence.
+
+Source changed (owned only): `app/android/core/src/main/kotlin/app/notebuddy/core/device/RecordingContextProvider.kt`
+and `app/android/core/src/main/kotlin/app/notebuddy/core/device/NativeReverseGeocoder.kt`.
+Tests changed (owned only): `RecordingContextProviderLifecycleTest.kt` (36 tests) and
+`NativeReverseGeocoderApproximateTest.kt` (14 tests).
+
+### What changed
+
+- `clearLocation` is emitted only on a real clear intent. A full permission revoke always clears. A cached fix that
+  the CURRENT grant no longer covers (a genuine downgrade) clears when no authorized replacement exists. A healthy
+  cold start with no fix, location services off, a transient request timeout, or an unknown provider omits both the
+  location and the clear key, so the device's stored valid fix is not erased by an implicit absence.
+- The cache is read AFTER `latestFix`, because reading `lastKnown` may synchronously fire a stream callback that
+  writes the cache. A fix landing mid-read is served and is never mistaken for a clear.
+- The FINE grant is captured into each fix at the moment it is taken (`capturedFineGrant`), independently of the
+  `approximate` flag. A fine fix with an unknown accuracy reads `approximate = true` yet is raw fine-grade
+  coordinates and is not relabelled and served after a downgrade to coarse.
+- An unauthorized cached fix is excluded from selection BEFORE `pickLatest`, so an authorized coarse last-known is
+  not shadowed by a newer precise cache. It is retained, not evicted, so a later FINE regrant can serve it again.
+- `requestFreshFix` calls `currentCoroutineContext().ensureActive()` on its own-timeout branch before returning, so
+  an enclosing `withTimeout` cancellation propagates instead of being swallowed as an own timeout.
+- `reverseGeocodeInto` treats a raw JSON `approximate` that is null, a string, or any non-boolean as conservative
+  `true`; only an explicit JSON boolean `false` means precise.
+- `timeSynchronized` is now an evidence-backed phone-clock BELIEF: it is true only when Android `AUTO_TIME` reads on
+  AND no known GPS time conflicts with the phone clock by more than the documented skew (`MAX_GPS_CLOCK_SKEW_MS`).
+  An unreadable setting, auto-time off, or a proven GPS conflict reports false. The year-range heuristic is removed.
+  This is a belief, not a verified UTC guarantee; it never touches the network and never blocks record start.
+- When the phone clock is not trusted (auto-time not confirmed), it no longer censures the fix's own GPS time: a
+  fresh fix keeps its reported UTC time instead of being classified unknown.
+- The geocoder now distinguishes an UNAVAILABLE backend (retryable, do not record a permanent empty) from an
+  AVAILABLE backend returning no address (a definite empty for that coordinate, not retryable) via
+  `GeocoderBackend.isAvailable()`. This is the contract the persistence backfill needs.
+
+### Round 3 proof commands and results
+
+```
+cd app/android
+JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home \
+ANDROID_HOME=/Users/zeeshanhaque/Library/Android/sdk \
+rtk proxy ./gradlew :core:testDebugUnitTest --console=plain --max-workers=1
+# BUILD SUCCESSFUL, suites=45 tests=370 failures=0 errors=0
+```
+```
+rtk proxy ./gradlew :app:compileLiveDebugKotlin --console=plain --max-workers=1
+# BUILD SUCCESSFUL
+```
+Owned classes after round 3:
+```
+RecordingContextProviderLifecycleTest: tests=36 failures=0 errors=0
+NativeReverseGeocoderApproximateTest:  tests=14 failures=0 errors=0
+```
+Critic scratch suite `build/gauntlet-provider-critic-round2` (37 tests) run against eec8469 with its `init.gradle`:
+```
+rtk proxy ./gradlew -I <repo>/build/gauntlet-provider-critic-round2/init.gradle \
+  :core:testDebugUnitTest --tests '*GauntletRound2CriticTest' --console=plain --max-workers=1
+# 37 tests, 4 failures, 0 errors  (was 14 failures at 5a5851f)
+```
+
+### Round 3 remaining critic failures: all outside this lease's ownership
+
+- `e5_blePathCarriesExplicitClearOnRevoke`, `e6_blePathCarriesContextVersion`:
+  `NoteCodec.compactWire` (in `app/android/core/src/main/kotlin/app/notebuddy/core/store/NoteStore.kt`) does not
+  carry `clearLocation` or `contextVersion`. The owned `build` EMITS both (proven by the owned tests
+  `aFullRevokeEmitsClearAndVersion` and the `contextVersion` assertions), so the drop is in the persistence
+  codec, which is not editable from this lease. Exact need: `NoteCodec.recordingContextObject` must read the two
+  keys into the domain `RecordingContext`, and `compactWire` must emit them. The firmware side (`CONTEXT_VERSION`,
+  `clear_location`) is owned by the firmware worker.
+- `d5e_productionPathLegacyPayloadWithoutFlag`: `NoteCodec.recordingContextObject` defaults `approximate` to
+  `false` (the domain default), so the flag is lost on the round trip and the geocoder is asked for a precise
+  street for a legacy payload with no flag. Inside the owned geocoder the flag handling is correct (the owned tests
+  `aMissingApproximateFlagDefaultsToApproximate`, `aJsonNullApproximateFlagDefaultsToApproximate`,
+  `aStringApproximateFlagDefaultsToApproximate`, `aNumericApproximateFlagDefaultsToApproximate` pass). Exact need:
+  the persistence codec must carry the flag as unknown rather than defaulting it to false.
+- `f2_rangeEdges`: this critic test asserts the OLD year-range `timeSynchronized` semantics (false before 2020,
+  true at 2020, false after 2100). Round 3 replaces that heuristic with the AUTO_TIME belief, which is the directed
+  change. The critic's `P` fake does not override `autoTimeEnabled()` (it defaults to null, uncertain), so all three
+  edges read false. The test is superseded by the new specification, not a regression.
+
+### Round 3 scope notes
+
+- No file outside the four owned paths was edited. No new dependency was added. No co-author trailer.
+- No adb, serial, or shared hardware was used. Physical-device gates remain PENDING.
+- The owned branch `fix/gauntlet-context-provider` is pushed at eec8469.
