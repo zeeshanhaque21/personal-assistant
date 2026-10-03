@@ -18,7 +18,7 @@ Every spawn carries explicit context-mode, codebase-memory-mcp, rtk, caveman ult
 | Review and learning | `feat/note-review-learning` | Snapshot-loader repair under focused critique | Required review, inline correction decisions, raw preservation, local correction memory and its UI |
 | Combined sharing | `feat/note-share-audio-transcript` | Hardening complete; focused independent retest running | Audio plus complete transcript/metadata, safe URI grants, unreviewed warning and explicit ZIP fallback |
 | Recording context | `feat/note-recording-context` | Corrected delivery/clock candidate under fresh critique | Firmware/phone recording-start time/location snapshots, transfer metadata and native reverse geocoding |
-| Global speakers | `feat/note-speaker-library-ui` | Persisted-lifecycle repair under fresh critique | Local enrollment, provisional identity matching, unknown-speaker prompts, forget/deletion lifecycle |
+| Global speakers | `feat/note-speaker-library-ui` | Concurrent-deletion enrollment repair active | Local enrollment, provisional identity matching, unknown-speaker prompts, forget/deletion lifecycle |
 | Independent gates | `docs/notebuddy-gauntlet-gates` | Initial critique complete | Concrete pass/fail acceptance matrix and immutable-scaffold critique |
 | Sharing candidate critique | `docs/share-candidate-gauntlet` | Initial candidate rejected; findings routed | Independently inspect actual exports, grants, lifecycle and review warnings against track B |
 | Speaker candidate critique | `docs/speaker-candidate-gauntlet` | Candidate rejected; findings routed | Independently verify enrollment, identity lifecycle, privacy and unknown fallback against track D |
@@ -27,7 +27,7 @@ Every spawn carries explicit context-mode, codebase-memory-mcp, rtk, caveman ult
 | Speaker corrected-candidate critique | `docs/speaker-candidate-gauntlet-v2` | Candidate rejected; reload/deletion regressions routed | Retest consent, privacy, content identity and enrollment after note reload |
 | Sharing hardening critique | `docs/share-candidate-gauntlet-v3` | Fresh focused critic launched | Verify file-validation races, nonempty plans and actual shipped confirmation seam |
 | Review/learning corrected-candidate critique | `docs/review-learning-gauntlet-v2` | Candidate rejected; snapshot-loader failure routed | Verify malformed-anchor isolation, persisted evidence and damaged-row tolerance |
-| Speaker persisted-lifecycle critique | `docs/speaker-candidate-gauntlet-v3` | Fresh focused critic launched | Verify restart enrollment, consenting-source provenance and actual local recompute wiring |
+| Speaker persisted-lifecycle critique | `docs/speaker-candidate-gauntlet-v3` | Candidate rejected; deletion race routed | Verify restart enrollment, consenting-source provenance and actual local recompute wiring |
 | Learning snapshot-loader critique | `docs/review-learning-gauntlet-v3` | Fresh focused critic launched | Verify mixed-row recovery, corrupt-byte quarantine and failure-safe later persistence |
 | Recording-context corrected-candidate critique | `docs/context-candidate-gauntlet-v2` | Fresh focused critic launched | Verify bounded real transport, clock trust, reachable geocoding and capture latency |
 | Review/learning candidate critique | `docs/review-learning-candidate-gauntlet` | Candidate rejected; findings routed | Independently verify approval gates, persistence, learning eligibility, metadata refresh and concurrent-edit safety |
@@ -91,6 +91,10 @@ Unconfirmed duplicates must not retain deleted biometric evidence, and unavailab
 Persisted-lifecycle candidate `0b5cf27`, fix `2cb8178`, now recomputes embeddings locally at explicit consent after reload and tracks consenting note provenance separately from content/model independence.
 The builder reproduced the original failure first, then reports nine passing lifecycle scenarios, 180 core tests with zero failures and two optional skips, plus a successful live build.
 A fresh critic is checking actual repository reload, first/last consenting-source deletion, production extractor wiring and truthful unavailable-state handling.
+The [speaker lifecycle retest](SPEAKER_CANDIDATE_REVIEW_V3.md) passed four independent cases but reproduced a race that writes a deleted note back after suspended voice recomputation.
+The demonstrated case resurrected the note record and identity claims, not biometric examples, because its audio had already been deleted.
+The builder must reproduce the barrier-controlled race and commit identity updates atomically against the latest retained note, without holding a repository lock over voice extraction.
+Concurrent deletion must win without leaving note/index/library artifacts, and concurrent user edits must not be overwritten by a stale captured note.
 No speaker candidate has passed the software gates yet.
 Similarity thresholds remain uncalibrated, and no real speaker-identification accuracy or physical UI acceptance is claimed.
 
