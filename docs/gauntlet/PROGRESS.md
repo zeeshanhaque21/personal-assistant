@@ -18,7 +18,7 @@ Every spawn carries explicit context-mode, codebase-memory-mcp, rtk, caveman ult
 | Review and learning | `feat/note-review-learning` | Typed-schema candidate under independent retest | Required review, inline correction decisions, raw preservation, local correction memory and its UI |
 | Combined sharing | `feat/note-share-audio-transcript` | Hardening complete; focused independent retest running | Audio plus complete transcript/metadata, safe URI grants, unreviewed warning and explicit ZIP fallback |
 | Recording context | `feat/note-recording-context` | Capture-latency and atomic geocode-merge repair active | Firmware/phone recording-start time/location snapshots, transfer metadata and native reverse geocoding |
-| Global speakers | `feat/note-speaker-library-ui` | Concurrent-deletion enrollment repair active | Local enrollment, provisional identity matching, unknown-speaker prompts, forget/deletion lifecycle |
+| Global speakers | `feat/note-speaker-library-ui` | Guarded enrollment candidate under concurrency retest | Local enrollment, provisional identity matching, unknown-speaker prompts, forget/deletion lifecycle |
 | Independent gates | `docs/notebuddy-gauntlet-gates` | Initial critique complete | Concrete pass/fail acceptance matrix and immutable-scaffold critique |
 | Sharing candidate critique | `docs/share-candidate-gauntlet` | Initial candidate rejected; findings routed | Independently inspect actual exports, grants, lifecycle and review warnings against track B |
 | Speaker candidate critique | `docs/speaker-candidate-gauntlet` | Candidate rejected; findings routed | Independently verify enrollment, identity lifecycle, privacy and unknown fallback against track D |
@@ -31,6 +31,7 @@ Every spawn carries explicit context-mode, codebase-memory-mcp, rtk, caveman ult
 | Learning snapshot-loader critique | `docs/review-learning-gauntlet-v3` | Candidate rejected; lead persisted permission-blocked report | Verify mixed-row recovery, corrupt-byte quarantine and failure-safe later persistence |
 | Recording-context corrected-candidate critique | `docs/context-candidate-gauntlet-v2` | Candidate rejected; latency and stale-write findings routed | Verify bounded real transport, clock trust, reachable geocoding and capture latency |
 | Typed memory preservation critique | `docs/review-learning-gauntlet-v4` | Fresh focused critic launched | Verify strict schema types, exact-byte preservation and fail-closed mutations |
+| Speaker guarded-consent critique | `docs/speaker-candidate-gauntlet-v4` | Fresh focused critic launched | Verify deletion-safe enrollment, concurrent edit preservation and library lock ordering |
 | Review/learning candidate critique | `docs/review-learning-candidate-gauntlet` | Candidate rejected; findings routed | Independently verify approval gates, persistence, learning eligibility, metadata refresh and concurrent-edit safety |
 
 ## Review and learning candidate
@@ -103,6 +104,10 @@ The [speaker lifecycle retest](SPEAKER_CANDIDATE_REVIEW_V3.md) passed four indep
 The demonstrated case resurrected the note record and identity claims, not biometric examples, because its audio had already been deleted.
 The builder must reproduce the barrier-controlled race and commit identity updates atomically against the latest retained note, without holding a repository lock over voice extraction.
 Concurrent deletion must win without leaving note/index/library artifacts, and concurrent user edits must not be overwritten by a stale captured note.
+Guarded speaker candidate `2e33063`, fix `2b8fa5d`, re-reads the latest note inside a deletion-shared repository mutex before enrollment and identity-only commit.
+The builder reports reproduced-before/fixed-after race evidence, preservation of concurrent title edits, refusal after library clear, 190 passing core tests with two skips and a live build.
+A fresh critic is checking atomicity of the library revision guard, lock order, actual default recomputation and persisted deletion outcomes.
+Follow-up issue #21 is disclosed for a reported silent no-op; any related approved-consent behavior must be assessed rather than counted as complete automatically.
 No speaker candidate has passed the software gates yet.
 Similarity thresholds remain uncalibrated, and no real speaker-identification accuracy or physical UI acceptance is claimed.
 
