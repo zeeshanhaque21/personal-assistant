@@ -25,7 +25,7 @@ internal class RemoteLlmBackend(
         val url = settings.remoteLlmUrl.trimEnd('/') + "/chat/completions"
         val body = JSONObject()
             .put("model", settings.remoteLlmModel)
-            .put("stream", false)
+            .put("stream", true)
             .put("temperature", 0)
             .put("max_tokens", request.maxOutputTokens)
             .put(
@@ -50,7 +50,16 @@ internal class RemoteLlmBackend(
             if (!response.isSuccessful) {
                 throw IllegalStateException("remote LLM HTTP ${response.code}: ${text.take(200)}")
             }
-            val message = JSONObject(text).getJSONArray("choices").getJSONObject(0).getJSONObject("message")
+            return decodeReply(text, label)
+        }
+    }
+
+    /** Assemble OpenAI SSE deltas, including fragmented tool arguments, before returning a reply. */
+    internal fun decodeReply(text: String, label: String): LlmReply {
+        if (text.trimStart().startsWith("{")) {
+            val choice = JSONObject(text).getJSONArray("choices").getJSONObject(0)
+            check(choice.optString("finish_reason") != "length") { "Remote LLM output was truncated" }
+            val message = choice.getJSONObject("message")
             val calls = message.optJSONArray("tool_calls")?.let { array ->
                 (0 until array.length()).mapNotNull { i ->
                     val call = array.optJSONObject(i) ?: return@mapNotNull null
@@ -60,6 +69,42 @@ internal class RemoteLlmBackend(
             }.orEmpty()
             return LlmReply(message.optString("content").trim(), calls, label)
         }
+        val content = StringBuilder()
+        val calls = sortedMapOf<Int, Pair<StringBuilder, StringBuilder>>()
+        var finished = false
+        for (line in text.lineSequence()) {
+            if (!line.startsWith("data:")) continue
+            val data = line.removePrefix("data:").trim()
+            if (data == "[DONE]" || data.isEmpty()) continue
+            val chunk = JSONObject(data)
+            check(!chunk.has("error")) { "Remote LLM stream failed" }
+            val choices = chunk.optJSONArray("choices") ?: continue
+            for (i in 0 until choices.length()) {
+                val choice = choices.getJSONObject(i)
+                if (choice.optInt("index", 0) != 0) continue
+                val reason = choice.opt("finish_reason") as? String
+                if (reason != null) {
+                    check(reason == "stop" || reason == "tool_calls") { "Remote LLM output incomplete: $reason" }
+                    finished = true
+                }
+                val delta = choice.optJSONObject("delta") ?: continue
+                (delta.opt("content") as? String)?.let(content::append)
+                val fragments = delta.optJSONArray("tool_calls") ?: continue
+                for (j in 0 until fragments.length()) {
+                    val fragment = fragments.getJSONObject(j)
+                    val index = fragment.getInt("index")
+                    val function = fragment.optJSONObject("function") ?: continue
+                    val buffers = calls.getOrPut(index) { StringBuilder() to StringBuilder() }
+                    (function.opt("name") as? String)?.let(buffers.first::append)
+                    (function.opt("arguments") as? String)?.let(buffers.second::append)
+                }
+            }
+        }
+        check(finished) { "Remote LLM stream ended before completion" }
+        return LlmReply(content.toString().trim(), calls.values.map { (name, arguments) ->
+            check(name.isNotEmpty()) { "Remote LLM tool call has no name" }
+            LlmToolCall(name.toString(), arguments.toString())
+        }, label)
     }
 
     /** OpenAI function schema for the same single tool the on-device path offers. */

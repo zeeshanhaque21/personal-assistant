@@ -1,5 +1,9 @@
 # PR #15 final checklist verification
 
+Latest physical validation and repairs are recorded in [PIXEL_NATIVE_RUNTIME_REPAIR.md](PIXEL_NATIVE_RUNTIME_REPAIR.md).
+That report supersedes the earlier no-flash statement: the authorized firmware upload succeeded, and the Pixel now has the native-complete streaming-capable APK.
+It also records the limits of real enrichment acceptance and remaining release gates.
+
 ## Gap repairs and validation update
 
 The user subsequently authorized filling the gaps, including validation deployment.
