@@ -49,6 +49,14 @@ internal class CorrectionMemory(private val dir: File) {
     /** Set during replay when a journal evidence line for a tombstoned source is skipped; forces a journal scrub. */
     private var skippedTombstonedEvidence = false
 
+    /**
+     * True when the snapshot's deletion metadata could not be recovered (a malformed `deletedSources`), so the
+     * store cannot know which sources were deleted. Learning is refused while set, otherwise a late enrichment
+     * could re-add a deleted note's excerpt. The flag is persisted as a content-free marker in the snapshot and
+     * re-read on the next start, so the refusal survives a restart instead of silently lifting (critic M3).
+     */
+    private var recoveryBlocked = false
+
     suspend fun entries(): List<LearnedCorrection> = mutex.withLock {
         load().mapNotNull { row ->
             // Wording must be an actual JSON string: a number or boolean must not be coerced into a rule.
@@ -68,8 +76,9 @@ internal class CorrectionMemory(private val dir: File) {
         val review = transcript.review ?: return@withLock
         if (!review.approved) return@withLock
         val rows = load()
-        // Fail closed: never record or adopt learning while a damaged snapshot is unpreservable.
-        if (!writable) return@withLock
+        // Fail closed: never record or adopt learning while a damaged snapshot is unpreservable, or while the
+        // deletion metadata is unrecoverable so the store cannot know which sources were deleted (M2, M3).
+        if (!writable || recoveryBlocked) return@withLock
         // A source the user deleted must never re-enter learning from a late, race-losing enrichment (M2).
         if (source in deletedSources) return@withLock
         var changed = false
@@ -230,8 +239,12 @@ internal class CorrectionMemory(private val dir: File) {
         // unrelated save truncates the journal; without the snapshot copy the tombstone would be lost and a
         // late learn for the deleted source would re-add its excerpt (critic R2).
         val tombstones = JSONArray().also { arr -> deletedSources.forEach { arr.put(it) } }
-        writeTextAtomic(snapshotFile,
-            JSONObject().put("version", 1).put("entries", JSONArray(durable)).put("deletedSources", tombstones).toString())
+        val doc = JSONObject().put("version", 1).put("entries", JSONArray(durable)).put("deletedSources", tombstones)
+        // A content-free marker recording that deletion metadata was unrecoverable. It carries no transcript
+        // text, only the fact that recovery is blocked, and it re-arms the refusal on the next start so the
+        // block cannot be lifted by simply restarting (critic M3).
+        if (recoveryBlocked) doc.put("recoveryBlocked", true)
+        writeTextAtomic(snapshotFile, doc.toString())
         cached = durable.toMutableList()
         journal.truncateLeading(journalOffset)
         journalOffset = 0
@@ -243,10 +256,18 @@ internal class CorrectionMemory(private val dir: File) {
         val snapshot = readSnapshot()
         // A snapshot that could not be preserved must not be written back over: mutations fail closed.
         writable = snapshot.loaded
+        // A malformed deletion-metadata snapshot cannot know which sources were deleted: refuse learning until
+        // the operator resolves it, and keep the marker durable across restarts (critic M3).
+        recoveryBlocked = snapshot.recoveryBlocked
         val rows = snapshot.rows
-        // Seed the tombstones known from the snapshot before replay.
-        deletedSources += snapshot.deletedSources
+        // The tombstones the snapshot carried (recovered even when its entries were incompatible).
+        val snapshotTombstones = snapshot.deletedSources
+        deletedSources += snapshotTombstones
         val tombstoneCountBefore = deletedSources.size
+        // Recovered tombstones and the recovery-blocked marker are known only in memory after readSnapshot; they
+        // must reach the on-disk snapshot, or a restart with no intervening mutation drops them and a late learn
+        // re-adds a deleted excerpt (critic TB2). Track that a durable rewrite is owed.
+        var tombstoneNeedsPersist = !snapshot.persisted
         journalOffset = journal.size()
         // A journal line can carry an excerpt for a source the snapshot already tombstoned (a crash after the
         // snapshot was written but before the journal was truncated). `apply` skips such a line so it never
@@ -257,10 +278,11 @@ internal class CorrectionMemory(private val dir: File) {
         for (record in journal.read()) apply(rows, record)
         // After replay, every tombstone is known (from the snapshot or a journal line). Drop any evidence they
         // suppress from the rows. Rewrite the snapshot when a strip removed something, when replay learned a
-        // tombstone the snapshot did not yet carry, or when a journal line held a tombstoned source's excerpt,
-        // so the excerpt bytes and the tombstone list are gone from EVERY file, not merely suppressed in memory
-        // (critic R1, N1). Only a writable store is rewritten, so a clean load stays a no-op.
-        var scrubbed = deletedSources.size > tombstoneCountBefore || skippedTombstonedEvidence
+        // tombstone the snapshot did not yet carry, when a journal line held a tombstoned source's excerpt, or
+        // when a snapshot tombstone or the recovery-blocked marker still needs to become durable, so the excerpt
+        // bytes and the tombstone list are gone from EVERY file and the deletion survives a restart with no
+        // mutation (critic R1, N1, TB2). Only a writable store is rewritten, so a clean load stays a no-op.
+        var scrubbed = deletedSources.size > tombstoneCountBefore || skippedTombstonedEvidence || tombstoneNeedsPersist
         for (source in deletedSources) if (stripSource(rows, source)) scrubbed = true
         cached = rows
         if (scrubbed && writable) save(rows)
@@ -360,30 +382,60 @@ internal class CorrectionMemory(private val dir: File) {
         }
         // The deleted-source tombstones are privacy-critical and are recovered INDEPENDENTLY of the entries.
         // A snapshot whose entries are incompatible can still carry valid tombstone keys; dropping them would
-        // let a late learn re-add a deleted note's excerpt (critic T1g). Recovery is best-effort and never loses
-        // a string key: an array contributes each string element, and a bare string is itself one key. A
-        // `deletedSources` that is neither (a number, object or boolean) is malformed: there is no key to keep,
-        // so the snapshot is quarantined and the store fails closed (critic T1e).
+        // let a late learn re-add a deleted note's excerpt (critic T1g). Recovery never guesses: an array
+        // contributes each string element and a bare string is itself one key. A `deletedSources` that is a
+        // number, object or boolean carries no key we can trust, so the store cannot know which sources were
+        // deleted; recovery is BLOCKED (learning refused) rather than silently losing every deletion, and the
+        // block is persisted as a content-free marker so it survives a restart (critic M3).
         val tombstones = linkedSetOf<String>()
-        var tombstonesMalformed = false
+        var recoveryBlocked = root?.optBoolean("recoveryBlocked", false) ?: false
         if (root != null && root.has("deletedSources")) {
             when (val tombValue = root.opt("deletedSources")) {
                 is JSONArray -> for (i in 0 until tombValue.length()) {
                     (tombValue.opt(i) as? String)?.takeIf { it.isNotBlank() }?.let(tombstones::add)
                 }
                 is String -> tombValue.takeIf { it.isNotBlank() }?.let(tombstones::add)
-                else -> tombstonesMalformed = true
+                else -> recoveryBlocked = true
             }
         }
-        if (root == null || version != 1 || !entriesValid || tombstonesMalformed) {
-            // Preserve the exact bytes before any chance of replacement; fail closed if that cannot be verified.
-            // The validated tombstones are retained even when the entries are incompatible, so the deletion
-            // still suppresses a late learn.
+        // A snapshot whose shape is incompatible is moved aside: the original is replaced by a sanitized copy,
+        // so no excerpt survives in `snapshotFile`. When the file parsed, its recovered tombstones are valid
+        // keys and the store stays writable: a later load writes a clean canonical snapshot carrying them, so
+        // the deletion survives a restart (critic M2/TB2, and Q1 requires the store usable after quarantine).
+        // A file that did not parse, or one whose deletion metadata is malformed, is genuinely unrecoverable:
+        // the store is blocked (learning refused) so a late enrichment cannot re-add a deleted excerpt
+        // (critic M3, TB6).
+        val unparseable = root == null
+        val shapeIncompatible = unparseable || version != 1 || !entriesValid
+        if (shapeIncompatible || recoveryBlocked) {
             val preserved = quarantineSnapshot()
-            return Snapshot(rows = mutableListOf(), loaded = preserved, deletedSources = tombstones)
+            val block = recoveryBlocked || unparseable || !preserved
+            if (block) {
+                // A blocked store must re-arm the refusal on the next start. The quarantined copy is not on the
+                // live path, so write a clean canonical snapshot carrying the recovered tombstones and the
+                // content-free block marker to `snapshotFile` itself. It holds no transcript text, so it is safe
+                // to be the live file, and it makes the block durable without any in-memory-only state (M3).
+                val blockedDoc = JSONObject().put("version", 1)
+                    .put("entries", JSONArray())
+                    .put("deletedSources", JSONArray().also { arr -> tombstones.forEach { arr.put(it) } })
+                    .put("recoveryBlocked", true)
+                runCatching { writeTextAtomic(snapshotFile, blockedDoc.toString()) }
+            }
+            // `persisted = true` when blocked (we just wrote the marker) or when the file parsed: the recovered
+            // tombstones must reach a clean snapshot in `load`, or a restart with no mutation would drop them
+            // (critic M2/TB2).
+            return Snapshot(rows = mutableListOf(), loaded = !block, deletedSources = tombstones,
+                recoveryBlocked = block, persisted = block)
         }
-        val array = entries as? JSONArray ?: return Snapshot(mutableListOf(), true, tombstones)
-        return Snapshot(MutableList(array.length()) { array.optJSONObject(it) ?: JSONObject() }, true, tombstones)
+        val array = entries as? JSONArray ?: return Snapshot(mutableListOf(), true, tombstones, false, persisted = false)
+        val rows = MutableList(array.length()) { array.optJSONObject(it) ?: JSONObject() }
+        // The decoded tombstones and marker are already exactly what `save` would write when the snapshot
+        // carried them in the canonical shape (an array, and the marker only when set): then no durable rewrite
+        // is owed and a clean open stays a no-op. A bare-string list is not canonical and does owe one rewrite
+        // (critic TB3, and the N1 no-op requirement).
+        val tombstonesCanonical = root.opt("deletedSources") is JSONArray &&
+            (root.optJSONArray("deletedSources")?.length() ?: 0) == tombstones.size
+        return Snapshot(rows, true, tombstones, false, persisted = tombstonesCanonical)
     }
 
     /**
@@ -419,21 +471,28 @@ internal class CorrectionMemory(private val dir: File) {
     }
 
     /**
-     * Returns the snapshot with every transcript excerpt removed, at any depth and in any JSON shape.
+     * Returns the snapshot content to quarantine: every transcript excerpt removed, at any depth and in any
+     * JSON shape, for a document we can actually parse.
      *
-     * The old shape only removed `entries[].evidence` and returned the bytes unchanged whenever `entries` was
-     * not an array (an object, an unknown shape), so a damaged snapshot in a different shape was copied aside
-     * with its excerpts intact (critic R3). This walks the whole document and removes every `context` value and
-     * every `evidence` array wherever they appear.
+     * A parseable document (valid `JSONObject`) is walked and every `context` value and `evidence` array is
+     * removed wherever they appear, so an unknown/damaged shape is still scrubbed (critic R3). The approved
+     * vocabulary, ids and person scope are preserved, so the quarantined copy stays a useful recovery record.
      *
-     * Unparseable bytes cannot be walked. The excerpt always lives in a `"context":"..."` JSON string, so those
-     * values are textually blanked; if even that cannot be applied the caller must not preserve raw bytes.
+     * A document that cannot be parsed has no trustworthy structure. Rather than guess at keys with a scanner
+     * (whose quote/escape parity could itself leak, critic P1/P2/P3), the quarantine gets a FIXED content-free
+     * diagnostic: no original bytes, no excerpts and no guessed vocabulary are retained. Losing the vocabulary
+     * of an unparseable file is the accepted, documented policy (a damaged blob cannot be trusted to yield the
+     * user's real rules, and retaining it verbatim would retain the transcript text).
      */
     private fun stripExcerpts(bytes: ByteArray): ByteArray {
         val text = String(bytes, Charsets.UTF_8)
         val root = runCatching { JSONObject(text) }.getOrNull()
-        return if (root != null) scrubJson(root).toString().toByteArray(Charsets.UTF_8)
-        else redactExcerptText(text).toByteArray(Charsets.UTF_8)
+            ?: return UNPARSEABLE_QUARANTINE.toByteArray(Charsets.UTF_8)
+        // A root JSONArray parses as a JSONObject in json-java only when wrapped; JSONObject(text) throws for a
+        // bare array, so a root array also takes the content-free path above. Everything reaching here is an
+        // object we can walk.
+        scrubJson(root)
+        return root.toString().toByteArray(Charsets.UTF_8)
     }
 
     /** Recursively removes every `context` value and `evidence` array from a parsed JSON document. */
@@ -464,110 +523,26 @@ internal class CorrectionMemory(private val dir: File) {
         else -> value
     }
 
-    /**
-     * Conservative redaction for an unparseable snapshot: the excerpt always lives in a `"context":"..."` JSON
-     * string, so blanking those values removes the transcript text even when the surrounding file is too damaged
-     * to parse. Any residual `"evidence":[...]` block is also dropped textually as a second line of defence.
-     */
-    private fun redactExcerptText(text: String): String {
-        val out = StringBuilder(text.length)
-        var i = 0
-        val n = text.length
-        while (i < n) {
-            val c = text[i]
-            if (c != '"') { out.append(c); i++; continue }
-            // Reached a string. Scan it to its closing quote, honouring backslash escapes.
-            val str = scanString(text, i)
-            // The current string is a KEY only when a colon follows its closing quote. A key that is not
-            // `context` or `evidence` is emitted verbatim; a torn (unterminated) string is emitted verbatim too
-            // and the surrounding structure handles any leak.
-            val valueStart = if (str.terminated) colonValueStart(text, str.end) else -1
-            val key = if (valueStart >= 0) text.substring(i + 1, str.end - 1) else null
-            if (key != "context" && key != "evidence") { out.append(text, i, str.end); i = str.end; continue }
-            // Emit the key, the colon and any whitespace, then a sanitized value.
-            out.append(text, i, valueStart)
-            i = valueStart
-            if (i < n && text[i] == '"') {
-                // A string value: blank its contents but keep it a well-formed (escaped) JSON string.
-                val value = scanString(text, i)
-                out.append("\"\"")
-                i = if (value.terminated) value.end else n // unterminated: strip through end of input
-            } else if (i < n && text[i] == '[') {
-                // An array value: skip through its matching close with a depth counter; strip through EOF if torn.
-                val arrayEnd = skipBalanced(text, i, '[', ']')
-                out.append("[]")
-                i = arrayEnd
-            } else if (i < n && text[i] == '{') {
-                val objectEnd = skipBalanced(text, i, '{', '}')
-                out.append("{}")
-                i = objectEnd
-            } else {
-                // A bare/ill-formed value (or end of input): conservatively strip through the end.
-                i = n
-            }
-        }
-        return out.toString()
-    }
-
-    /** A JSON string span found by [scanString]. */
-    private data class StrSpan(val end: Int, val terminated: Boolean)
-
-    /**
-     * Scans a JSON string starting at [start] (which must be `"`). Returns the index just past the closing quote
-     * when [terminated], or the end of input when unterminated. Backslash escapes are honoured so an escaped
-     * quote does not end the string.
-     */
-    private fun scanString(text: String, start: Int): StrSpan {
-        var i = start + 1
-        while (i < text.length) {
-            when (text[i]) {
-                '\\' -> i += 2
-                '"' -> return StrSpan(i + 1, true)
-                else -> i++
-            }
-        }
-        return StrSpan(text.length, false)
-    }
-
-    /**
-     * If the string ending at [end] is followed by `ws : ws`, returns the index of the first value byte after the
-     * colon; otherwise returns -1 (so the string is a value, not a key). Used to recognise a `context` or
-     * `evidence` key and locate the value to sanitize.
-     */
-    private fun colonValueStart(text: String, end: Int): Int {
-        var i = end
-        while (i < text.length && text[i].isWhitespace()) i++
-        if (i >= text.length || text[i] != ':') return -1
-        i++
-        while (i < text.length && text[i].isWhitespace()) i++
-        return i
-    }
-
-    /**
-     * Skips a balanced [open]/[close] group starting at [start], honouring strings and escapes, returning the
-     * index just past the matching close. If the group is unterminated the scan strips through the end of input.
-     * Iterative depth counter only, so arbitrarily long malformed input cannot overflow the stack (critic N3).
-     */
-    private fun skipBalanced(text: String, start: Int, open: Char, close: Char): Int {
-        var depth = 0
-        var i = start
-        while (i < text.length) {
-            when (text[i]) {
-                '"' -> i = scanString(text, i).end
-                open -> { depth++; i++ }
-                close -> { depth--; i++; if (depth == 0) return i }
-                else -> i++
-            }
-        }
-        return text.length
-    }
-
     /** The snapshot state, whether it may be written back, and its persisted deleted-source tombstones. */
     private data class Snapshot(
         val rows: MutableList<JSONObject>,
         val loaded: Boolean,
         val deletedSources: Set<String> = emptySet(),
+        val recoveryBlocked: Boolean = false,
+        /** True when the tombstone list and block marker are already on disk in the canonical shape. */
+        val persisted: Boolean = true,
     )
+
+    private companion object {
+        /**
+         * The quarantine content written in place of a snapshot whose bytes cannot be parsed. It is FIXED and
+         * content-free: no original bytes, no transcript excerpts and no guessed vocabulary are retained, so an
+         * unparseable blob cannot leak the transcript text it may have held. It parses as an empty v1 document so
+         * the file remains inspectable.
+         */
+        const val UNPARSEABLE_QUARANTINE =
+            "{\"version\":1,\"entries\":[],\"deletedSources\":[],\"quarantine\":\"snapshot-unparseable\"}"
+    }
 
     private fun append(record: JSONObject) {
         if (!writable) return

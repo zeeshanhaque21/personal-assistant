@@ -1,6 +1,29 @@
 # Note Buddy gauntlet live progress
 
+## Simplified memory recovery validation
+
+The memory builder removed the damaged-JSON scanner in favor of a fixed content-free diagnostic for unparseable snapshots.
+Recovered tombstones are persisted immediately, and unreadable deletion metadata causes durable learning refusal rather than silently clearing deletion history.
+Lead full Gradle validation on the current integration tree passes 368 core tests with zero failures/errors and two skips, and 33 app tests with zero failures/errors/skips.
+All result XML files were fresh; counts include other current integration tests, not only memory additions.
+Independent round-five verification is running.
+No new candidate was deployed; physical review/delete/restart remains open.
+
+## Date independent review outcome
+
+The date critic confirms the original already-correct-date travel regression is repaired at `d9b9ca7`.
+It independently reproduces grounding bypass for alternate model date shapes, lenient/partial parsing that loses offsets or normalizes invalid dates, and inverted shifted overnight event spans.
+The date builder has resumed with a strict shared parsing and span-preservation brief.
+The report is preserved in `DATE_SAFETY_CRITIC.md`.
+Physical warning rendering and AlarmManager behavior remain unverified.
+
 ## Latest round-four memory candidate
+
+Independent round-four criticism confirms all 156 earlier assertions pass but reports seven failures in 52 additional assertions.
+Remaining cases involve quote-damaged quarantine content, recovered tombstones lost before the next mutation and malformed deletion metadata not actually refusing learning.
+The lead has directed simpler content-free recovery for unparseable snapshots instead of another heuristic parser, plus durable tombstone recovery and explicit fail-closed learning.
+The builder is implementing that narrow policy; the gate remains open.
+Evidence is preserved in `MEMORY_PRIVACY_CRITIC_ROUND_4.md`.
 
 The builder completed a linear malformed-quarantine sanitizer and load-time cleanup of skipped tombstoned journal evidence.
 It also preserves recoverable tombstones independently of unsupported entry versions and documents the non-eviction policy.
@@ -10,6 +33,11 @@ Independent round-four review is running; worker-reported 156/156 critic-harness
 No candidate was deployed, and physical review/delete/restart remains open.
 
 ## Persistence round-two handoff
+
+Independent recheck of `fec036f` is FAIL despite confirming its full 357-test suite passes.
+Five additional executed falsifiers fail: reprocess enrichment loss, pre-READY edit loss, review-write rename loss, address-less backfill starvation and version overflow.
+The builder has resumed against the exact scratch tests, with the candidate still unintegrated.
+Evidence and integration follow-ups are preserved in `CONTEXT_PERSISTENCE_CRITIC_ROUND_2.md`.
 
 The persistence builder reports pushed candidate `fec036f5193f3c5f630e53c177d40740ae72e6b0` on `fix/gauntlet-context-persistence`.
 Reported changes cover revision-based queue merge, mutex-protected repository writes, review-refresh deadlock removal, bounded connectivity-triggered geocoding, start-first freshness, version/clear wire handling and fixed failure messages.

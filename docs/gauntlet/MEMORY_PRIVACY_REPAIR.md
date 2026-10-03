@@ -1,5 +1,15 @@
 # Correction memory privacy and durability repair
 
+## Lead integrated validation of simplified recovery
+
+Actual full Gradle core and app unit-test tasks completed successfully on the integration working tree after round-five memory changes.
+Fresh results report 368 core tests with zero failures/errors and two skips, plus 33 app tests with zero failures/errors/skips.
+All 45 core and six app XML result files were refreshed during this run.
+The suite count includes the integration tree's current tests and is not a count of new memory tests alone.
+Independent round-five verification is pending.
+The recovery contract intentionally does not retain raw bytes or guessed vocabulary from unparseable snapshots.
+No new candidate APK was deployed, and physical review/delete/restart remains unverified.
+
 ## Lead integrated validation of round four
 
 Actual full Gradle core and app unit-test tasks completed successfully on the round-four candidate.
@@ -260,13 +270,17 @@ Fix: `apply` sets a `skippedTombstonedEvidence` flag when it skips an evidence l
 
 The regex fallback required a closed quote and a balanced `evidence` array. A snapshot torn mid-excerpt, mid-escape or right after the key colon, and an excerpt inside an `evidence` array with no `context` key, all passed through with plaintext intact.
 
-Fix: `redactExcerptText` is now a single iterative left-to-right scan with a small string state machine and an explicit depth counter. It honours JSON string escapes, accepts optional whitespace around the key colon, blanks every `context`/`evidence` value it sees, and conservatively strips through end-of-input for an unterminated `context` or `evidence` value.
+Round-4 fix: `redactExcerptText` was a single iterative `scanString`/`colonValueStart`/`skipBalanced` scanner.
+
+Superseded in round 5: that scanner judged a string to be a key by scan position, so a damaged quote BEFORE the private key desynchronized it and the excerpt leaked again (critic P1, P2, P3). The scanner is deleted. An unparseable file now gets a fixed content-free quarantine instead of a best-effort textual redaction, see the round-5 section.
 
 ### N3 (robustness): the nested-group regex overflowed the stack on long input
 
 The nested-bracket alternation in the `evidence` regex caused a `StackOverflowError` at roughly 4000 characters of malformed input.
 
-Fix: the same iterative scanner replaces the regex. It never recurses per character and only uses a bounded depth counter, so 400 KB malformed input is redacted in linear time without a stack overflow.
+Round-4 fix: the same iterative scanner replaced the regex, with only a bounded depth counter.
+
+Superseded in round 5: the scanner is deleted along with N2. An unparseable file is no longer scanned at all, so arbitrarily long malformed input cannot overflow the stack by construction.
 
 ### T1g (privacy): an unsupported-version snapshot dropped its tombstones
 
@@ -278,7 +292,9 @@ Fix: the tombstone keys are recovered independently of the entries. Validated st
 
 A bare-string `deletedSources` was ignored, so a late learn for a deleted source re-added the excerpt.
 
-Fix: recovery is best-effort and never loses a string key. An array contributes each string element and a bare string is itself one key, so the deletion is enforced. A `deletedSources` that is a number, object or boolean has no key to keep: the snapshot is quarantined and the store fails closed.
+Fix: recovery is best-effort and never loses a string key. An array contributes each string element and a bare string is itself one key, so the deletion is enforced. A `deletedSources` that is a number, object or boolean has no key to keep: the snapshot is quarantined and the store blocks learning.
+
+Round 5 strengthened this: "fails closed" in round four meant the store was unwritable in memory only, and the block was not durable, so a restart with no mutation lifted it (critic TB4). The block is now a persisted content-free marker, see the round-5 section.
 
 ### Tombstone growth (T1f): no arbitrary cap
 
@@ -301,6 +317,81 @@ Prior suites re-run against the repair with no regression: full harness 34 of 34
 ## Critic round 4 status
 
 N1, N2, N3, T1e and T1g are repaired and differentially proven, with the no-cap decision documented.
-The total repaired JUnit suite is 22 tests, all passing; against the round-3 committed source, 5 fail.
+N2, N3 and the "fails closed" wording of T1e are superseded by round 5.
+The total repaired JUnit suite was 22 tests, all passing; against the round-3 committed source, 5 fail.
+Remaining outside this worker's ownership: lead runs the real Gradle core and app suites, performs the device learn/delete/restart confirmation, and commits the owned files (currently uncommitted in the shared tree).
+This is evidence from an isolated local source harness, distinct from device acceptance, and is not a self-approval.
+
+## Critic round 5 repair (M1, M2, M3, TB2, TB4, TB6, S8 policy)
+
+A fresh-context critic pass (`build/gauntlet-memory-critic-round4/Falsify4.kt`, 52 assertions) was run against the round-4 committed source `08503d8` before any edit: 52 assertions, 8 fail. The 156-assertion `Falsify3.kt` passed 156 of 156 at the baseline. Every failure was reproduced from the critic's own falsifier at the committed baseline first; no additional speculation was introduced.
+
+The round-4 attempt to repair M1 by making the damaged-JSON scanner smarter was itself the defect: a positional scanner cannot be made trustworthy against adversarial quote damage. It was removed rather than enlarged. The lead set the policy for this round: a file that cannot be parsed gets a FIXED content-free quarantine diagnostic, while a file that does parse is still recursively scrubbed and keeps its vocabulary.
+
+### M1 / P1, P2, P3 (privacy): damaged quotes desynchronized the scanner and leaked the excerpt
+
+The round-4 scanner treated a string as a key only when a colon followed its close, judged from quote scan parity. A missing closing quote on an earlier value, a stray extra quote inside an earlier value, or a stray quote before the `evidence` key all shifted parity, so the `context` key was no longer recognized and `We need teh report.` passed through to disk verbatim.
+
+Fix: no scanner. `stripExcerpts` parses the bytes with `JSONObject`; if that succeeds the document is walked and every `context` value and `evidence` array is removed at any depth, preserving ids, person scope and approved vocabulary. If parsing fails the quarantine receives the fixed constant `UNPARSEABLE_QUARANTINE`, a content-free v1 document with an empty `entries` and a `quarantine` marker. Quote parity and escape handling cannot leak a field that is never textually interpreted.
+
+### N2, N3 superseded by M1
+
+The `redactExcerptText`/`scanString`/`colonValueStart`/`skipBalanced`/`StrSpan` scanner family is deleted. The torn-and-escaped excerpt cases (Q5d to Q5g, S1 to S8) now land in the content-free quarantine because a torn document does not parse. The stack-overflow surface is gone by construction: malformed input of any length is never scanned.
+
+### M2 / TB2 (durability + privacy): recovered tombstones were dropped on a restart with no mutation
+
+Tombstones recovered from an unsupported-version or otherwise incompatible snapshot lived only in memory and in the quarantine copy. The live-path snapshot was deleted, so a restart with no intervening mutation found no file, seeded no tombstone, and a late learn re-added the excerpt.
+
+Fix: `readSnapshot` reports whether the decoded tombstone list and block marker are ALREADY on disk in the canonical shape (`Snapshot.persisted`). `load` sets `tombstoneNeedsPersist = !snapshot.persisted` and rewrites a clean canonical snapshot carrying the recovered tombstones, so the deletion is durable after a single read. A clean open with an already-canonical snapshot stays a no-op, so a second open does not rewrite (critic N1 no-op requirement).
+
+### M3 / TB4 (privacy): a malformed `deletedSources` claimed fail-closed but stayed writable
+
+With `deletedSources` a number, object or boolean, round four set an in-memory flag and quarantined the original. The live path then did not exist on the next start, so the flag was lost and the late learn was accepted: `learn` returned `true` and the excerpt reached the store.
+
+Fix: an unrecoverable deletion-metadata snapshot writes a clean canonical blocked snapshot to the LIVE path carrying any recovered tombstones plus a content-free `recoveryBlocked` marker, and deletes the damaged bytes only after the sanitized copy is verified. `readSnapshot` re-arms `recoveryBlocked` from that marker, and `load` refuses learning while it is set. The refusal therefore survives a restart. A healthy empty store, a legacy store with no `deletedSources` field, and an unsupported-version store with valid tombstones are NOT blocked: only genuinely unrecoverable deletion metadata is (see the policy table below).
+
+### TB6 (privacy): an unparseable snapshot that may have carried tombstones accepted a late learn
+
+An unparseable file dropped every byte including any tombstone keys, and the store stayed writable, so a late learn was accepted.
+
+Fix: an unparseable file is treated as unrecoverable deletion metadata: the store is blocked and the content-free marker is persisted, so the late learn is refused after a restart too.
+
+### S8 (policy change): vocabulary from an unparseable file is unrecoverable
+
+The round-4 critic asserted that an unparseable snapshot's vocabulary is preserved in the quarantined copy. Under the authorized policy that assertion encodes the old, unsafe behaviour: retaining the bytes of a blob that cannot be parsed risks retaining the transcript text it may have held, and a damaged blob cannot be trusted to yield the user's real rules.
+
+The critic's `qcase` helper now distinguishes the two policies honestly: a PARSEABLE document must keep its vocabulary (asserted unchanged), an UNPARSEABLE document must keep NO vocabulary (asserted). This is a deliberate contract change, not a fabricated pass, and it is recorded here rather than hidden.
+
+### Recovery policy table
+
+| Snapshot shape | On-disk result | Store writable | Late learn |
+| --- | --- | --- | --- |
+| Absent (first run) | untouched | yes | accepted |
+| v1, `entries` array, no `deletedSources` | untouched | yes | accepted |
+| v1, valid tombstones, canonical | untouched (no rewrite) | yes | refused for tombstoned source |
+| v1, bare-string `deletedSources` | rewritten canonical | yes | refused for the recovered source |
+| Unsupported version, valid tombstones | canonical rewrite with tombstones | yes | refused for tombstoned source |
+| Unsupported version, no tombstones | canonical rewrite | yes | accepted |
+| Unparseable bytes | content-free diagnostic, blocked marker | no | refused |
+| `deletedSources` number/object/bool | content-free blocked marker | no | refused |
+
+Recovery from a blocked store is a deliberate operator action outside this task: remove the corrupted `correction-memory.json` (or its `.corrupt-*` sibling) after confirming no deleted-note excerpt is needed. Nothing in this code lifts the block automatically.
+
+## Critic round 5 differential evidence
+
+Baseline source: the round-4 commit `08503d8` (`git show 08503d8:.../CorrectionMemory.kt` into `build/gauntlet-memory-only/r5-head-src/pkg/`), compiled fresh with the round-4 `Journal.kt`.
+
+- `Falsify3` (156 assertions): baseline 156 pass / 0 fail, repair 156 pass / 0 fail. No regression.
+- `Falsify4` (52 assertions): baseline 44 pass / 8 fail, repair 52 pass / 0 fail.
+  - Baseline failures: P1, P2, P3 (parity leaks), TB2 (restart drop), TB4 number/object/boolean (learn accepted while it claimed fail-closed), and S8 (old policy asserting unparseable vocabulary preserved).
+  - Repair: all pass, S8 now asserts the deliberate content-free policy.
+
+JUnit `CorrectionMemoryPrivacyDurabilityTest`: five new regressions added (`damagedQuoteBeforeThePrivateKeyStillLeavesNoExcerpt`, `recoveredTombstonesSurviveRestartWithoutAnyMutation`, `malformedDeletedSourcesValueRefusesLearningAndStaysBlocked`, `unparseableSnapshotCarryingTombstonesRefusesLearning`, `unparseableQuarantineIsContentFree`). Against the round-4 baseline these five fail; against the repair the suite reports 27 of 27 passing.
+
+Prior suites re-run against the repair with no regression: full harness 34 of 34, critic round-2 harness 14 of 14, R1R2 7 of 7, R3R4 12 of 12, concurrency 4x80 5 of 5, E2E store 11 of 11.
+
+## Critic round 5 status
+
+M1 (with P1, P2, P3), M2 / TB2, M3 / TB4, TB6 and the S8 policy are repaired and differentially proven. N2 and N3 are resolved by deletion of the scanner they lived in. `Journal.kt` needed no change (byte-identical to HEAD).
 Remaining outside this worker's ownership: lead runs the real Gradle core and app suites, performs the device learn/delete/restart confirmation, and commits the owned files (currently uncommitted in the shared tree).
 This is evidence from an isolated local source harness, distinct from device acceptance, and is not a self-approval.

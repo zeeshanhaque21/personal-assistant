@@ -489,4 +489,103 @@ class CorrectionMemoryPrivacyDurabilityTest {
         assertFalse("the bare-string tombstone still refuses the late learn",
             dir.listFiles().orEmpty().any { it.readText().contains("We need teh report.") })
     }
+
+    /**
+     * Round-5 M1/P1-P3: a damaged quote before the private key must not desynchronize redaction. The old
+     * scanner treated a value as a key depending on quote parity, so a missing or stray quote earlier in the
+     * document moved the `context` key out of alignment and the excerpt passed through. The unparseable file
+     * now gets a content-free quarantine instead, so no excerpt can survive regardless of quote parity.
+     */
+    @Test fun damagedQuoteBeforeThePrivateKeyStillLeavesNoExcerpt() = runBlocking {
+        val excerpt = "We need teh report."
+        val shapes = listOf(
+            "missing closing quote on an earlier value" to "{\"version\":1,\"entries\":[{\"id\":\"x\",\"original\":\"teh,\"replacement\":\"the\",\"evidence\":[{\"source\":\"phone:u1\",\"context\":\"$excerpt\"}]}]}",
+            "stray extra quote inside an earlier value" to "{\"version\":1,\"entries\":[{\"id\":\"x\",\"original\":\"te\"h\",\"replacement\":\"the\",\"evidence\":[{\"source\":\"phone:u1\",\"context\":\"$excerpt\"}]}]}",
+            "stray quote before the evidence key" to "{\"version\":1,\"entries\":[{\"id\":\"x\",\"original\":\"teh\",\"replacement\":\"the\"\",\"evidence\":[{\"source\":\"phone:u1\",\"context\":\"$excerpt\"}]}]}",
+        )
+        for ((i, shape) in shapes.withIndex()) {
+            val dir = tmp.newFolder("damaged-quote-$i")
+            File(dir, "correction-memory.json").writeText(shape.second)
+            CorrectionMemory(dir).entries()
+            assertFalse("${shape.first}: no raw excerpt survives on disk",
+                dir.listFiles().orEmpty().any { it.readText().contains(excerpt) })
+        }
+    }
+
+    /**
+     * Round-5 M2/TB2: tombstones recovered from an unsupported-version snapshot must become durable on load,
+     * so a restart with NO intervening mutation still refuses a late learn for the deleted source.
+     */
+    @Test fun recoveredTombstonesSurviveRestartWithoutAnyMutation() = runBlocking {
+        val dir = memoryDir()
+        File(dir, "correction-memory.json").writeText(
+            "{\"version\":2,\"entries\":[],\"deletedSources\":[\"phone:u1\",\"phone:u2\"]}")
+        CorrectionMemory(dir).entries() // first open recovers the tombstones and owes a durable rewrite
+        // A brand-new instance, no mutation in between: the recovered tombstones must already be durable.
+        val afterRestart = CorrectionMemory(dir)
+        afterRestart.learn(note(listOf(CorrectionDecision.MANUAL), identity = SpeakerIdentity.UNKNOWN,
+            personId = null, raw = "We need teh report.", original = "teh", replacement = "the"), "phone:u1")
+        assertFalse("the deleted source's excerpt never returns after a mutation-free restart",
+            dir.listFiles().orEmpty().any { it.readText().contains("We need teh report.") })
+    }
+
+    /**
+     * Round-5 M3/TB4: a malformed `deletedSources` (a number, object or boolean) carries no trustworthy key,
+     * so the store cannot know which sources were deleted. Learning must be refused, not silently accepted,
+     * and the refusal must survive a restart through a persisted content-free marker.
+     */
+    @Test fun malformedDeletedSourcesValueRefusesLearningAndStaysBlocked() = runBlocking {
+        for ((i, value) in listOf("5", "{\"phone:u1\":true}", "true").withIndex()) {
+            val dir = tmp.newFolder("malformed-ds-$i")
+            File(dir, "correction-memory.json").writeText(
+                "{\"version\":1,\"entries\":[],\"deletedSources\":$value}")
+            val m = CorrectionMemory(dir)
+            m.entries()
+            m.learn(note(listOf(CorrectionDecision.MANUAL), identity = SpeakerIdentity.UNKNOWN, personId = null,
+                raw = "We need teh report.", original = "teh", replacement = "the"), "phone:u1")
+            assertFalse("a malformed tombstone value ($value) refuses the late learn",
+                dir.listFiles().orEmpty().any { it.readText().contains("We need teh report.") })
+            // A second instance must still refuse: the block is persisted, not an in-memory flag.
+            val reloaded = CorrectionMemory(dir)
+            reloaded.learn(note(listOf(CorrectionDecision.MANUAL), identity = SpeakerIdentity.UNKNOWN,
+                personId = null, raw = "We need teh report.", original = "teh", replacement = "the"), "phone:u1")
+            assertFalse("the refusal survives a restart for a malformed tombstone value ($value)",
+                dir.listFiles().orEmpty().any { it.readText().contains("We need teh report.") })
+        }
+    }
+
+    /**
+     * Round-5 TB6: an unparseable snapshot that may have carried tombstones is a genuinely unrecoverable case;
+     * the store is blocked so a late learn cannot re-add a deleted excerpt, and no original bytes survive.
+     */
+    @Test fun unparseableSnapshotCarryingTombstonesRefusesLearning() = runBlocking {
+        val dir = memoryDir()
+        File(dir, "correction-memory.json").writeText(
+            "{\"version\":1,\"entries\":[{\"id\":\"i1\"},\"deletedSources\":[\"phone:u1\"]")
+        val m = CorrectionMemory(dir)
+        m.entries()
+        m.learn(note(listOf(CorrectionDecision.MANUAL), identity = SpeakerIdentity.UNKNOWN, personId = null,
+            raw = "We need teh report.", original = "teh", replacement = "the"), "phone:u1")
+        assertFalse("an unparseable snapshot blocks a late learn for its deleted source",
+            dir.listFiles().orEmpty().any { it.readText().contains("We need teh report.") })
+    }
+
+    /**
+     * Round-5 policy: an unparseable snapshot is quarantined with a FIXED content-free diagnostic. No original
+     * bytes, excerpts or guessed vocabulary are retained. This is the accepted, documented trade-off for bytes
+     * that cannot be parsed: a damaged blob cannot be trusted to yield the user's real rules, and keeping it
+     * would risk retaining transcript text. A parseable document is still scrubbed in place and keeps its
+     * vocabulary (see the other quarantine tests).
+     */
+    @Test fun unparseableQuarantineIsContentFree() = runBlocking {
+        val dir = memoryDir()
+        val secret = "We need teh report."
+        File(dir, "correction-memory.json").writeText(
+            "{\"version\":1,\"entries\":[{\"id\":\"i1\",\"original\":\"teh\",\"replacement\":\"the\"," +
+                "\"evidence\":[{\"source\":\"phone:u1\",\"context\":\"$secret\"}]},{\"id\":\"i2\",\"original\":\"adn\"")
+        CorrectionMemory(dir).entries()
+        val all = dir.listFiles().orEmpty().joinToString("\n") { it.readText() }
+        assertFalse("the unparseable quarantine keeps no excerpt", all.contains(secret))
+        assertFalse("the unparseable quarantine does not fabricate the damaged vocabulary", all.contains("adn"))
+    }
 }
