@@ -15,7 +15,7 @@ Every spawn carries explicit context-mode, codebase-memory-mcp, rtk, caveman ult
 
 | Track | Branch | State | Owned outcome |
 | --- | --- | --- | --- |
-| Review and learning | `feat/note-review-learning` | Snapshot-loader corruption spike and fix active | Required review, inline correction decisions, raw preservation, local correction memory and its UI |
+| Review and learning | `feat/note-review-learning` | Snapshot-loader repair under focused critique | Required review, inline correction decisions, raw preservation, local correction memory and its UI |
 | Combined sharing | `feat/note-share-audio-transcript` | Hardening complete; focused independent retest running | Audio plus complete transcript/metadata, safe URI grants, unreviewed warning and explicit ZIP fallback |
 | Recording context | `feat/note-recording-context` | Delivery, freshness and clock-trust fix loop active | Firmware/phone recording-start time/location snapshots, transfer metadata and native reverse geocoding |
 | Global speakers | `feat/note-speaker-library-ui` | Persisted-lifecycle repair under fresh critique | Local enrollment, provisional identity matching, unknown-speaker prompts, forget/deletion lifecycle |
@@ -28,6 +28,7 @@ Every spawn carries explicit context-mode, codebase-memory-mcp, rtk, caveman ult
 | Sharing hardening critique | `docs/share-candidate-gauntlet-v3` | Fresh focused critic launched | Verify file-validation races, nonempty plans and actual shipped confirmation seam |
 | Review/learning corrected-candidate critique | `docs/review-learning-gauntlet-v2` | Candidate rejected; snapshot-loader failure routed | Verify malformed-anchor isolation, persisted evidence and damaged-row tolerance |
 | Speaker persisted-lifecycle critique | `docs/speaker-candidate-gauntlet-v3` | Fresh focused critic launched | Verify restart enrollment, consenting-source provenance and actual local recompute wiring |
+| Learning snapshot-loader critique | `docs/review-learning-gauntlet-v3` | Fresh focused critic launched | Verify mixed-row recovery, corrupt-byte quarantine and failure-safe later persistence |
 | Review/learning candidate critique | `docs/review-learning-candidate-gauntlet` | Candidate rejected; findings routed | Independently verify approval gates, persistence, learning eligibility, metadata refresh and concurrent-edit safety |
 
 ## Review and learning candidate
@@ -44,6 +45,9 @@ A fresh critic is independently testing malformed anchors, mixed valid evidence,
 The [learning retest](REVIEW_LEARNING_CANDIDATE_REVIEW_V2.md) confirmed the previous fixes but found strict snapshot-root parsing still throws before tolerant row decoding can run.
 Malformed version fields, missing arrays and non-object array entries reproduced the failure in actual compiled classes.
 The builder must reproduce a snapshot-loader spike, preserve corrupt original bytes and recover valid neighboring rows without silently overwriting the store with empty data.
+Snapshot candidate `3dfdd1e`, fix `2a4d65c`, was preceded by a real persisted-loader spike reproducing nine failures; identical falsifiers then reported 25 passes.
+The builder reports tolerant root/row handling, exact-byte quarantine for unsupported or unparseable snapshots, 180 core tests and 12 app tests with zero failures, and a live build.
+A fresh critic is testing actual recovery and subsequent persistence, including quarantine failures and preservation of original corrupt bytes.
 Actual Pixel rendering, badge/notification persistence and Finish-review behavior remain pending.
 
 ## Sharing candidate
