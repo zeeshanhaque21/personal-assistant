@@ -15,7 +15,7 @@ Every spawn carries explicit context-mode, codebase-memory-mcp, rtk, caveman ult
 
 | Track | Branch | State | Owned outcome |
 | --- | --- | --- | --- |
-| Review and learning | `feat/note-review-learning` | Snapshot-loader repair under focused critique | Required review, inline correction decisions, raw preservation, local correction memory and its UI |
+| Review and learning | `feat/note-review-learning` | Strict-schema and fail-closed preservation repair active | Required review, inline correction decisions, raw preservation, local correction memory and its UI |
 | Combined sharing | `feat/note-share-audio-transcript` | Hardening complete; focused independent retest running | Audio plus complete transcript/metadata, safe URI grants, unreviewed warning and explicit ZIP fallback |
 | Recording context | `feat/note-recording-context` | Corrected delivery/clock candidate under fresh critique | Firmware/phone recording-start time/location snapshots, transfer metadata and native reverse geocoding |
 | Global speakers | `feat/note-speaker-library-ui` | Concurrent-deletion enrollment repair active | Local enrollment, provisional identity matching, unknown-speaker prompts, forget/deletion lifecycle |
@@ -28,7 +28,7 @@ Every spawn carries explicit context-mode, codebase-memory-mcp, rtk, caveman ult
 | Sharing hardening critique | `docs/share-candidate-gauntlet-v3` | Fresh focused critic launched | Verify file-validation races, nonempty plans and actual shipped confirmation seam |
 | Review/learning corrected-candidate critique | `docs/review-learning-gauntlet-v2` | Candidate rejected; snapshot-loader failure routed | Verify malformed-anchor isolation, persisted evidence and damaged-row tolerance |
 | Speaker persisted-lifecycle critique | `docs/speaker-candidate-gauntlet-v3` | Candidate rejected; deletion race routed | Verify restart enrollment, consenting-source provenance and actual local recompute wiring |
-| Learning snapshot-loader critique | `docs/review-learning-gauntlet-v3` | Fresh focused critic launched | Verify mixed-row recovery, corrupt-byte quarantine and failure-safe later persistence |
+| Learning snapshot-loader critique | `docs/review-learning-gauntlet-v3` | Candidate rejected; lead persisted permission-blocked report | Verify mixed-row recovery, corrupt-byte quarantine and failure-safe later persistence |
 | Recording-context corrected-candidate critique | `docs/context-candidate-gauntlet-v2` | Fresh focused critic launched | Verify bounded real transport, clock trust, reachable geocoding and capture latency |
 | Review/learning candidate critique | `docs/review-learning-candidate-gauntlet` | Candidate rejected; findings routed | Independently verify approval gates, persistence, learning eligibility, metadata refresh and concurrent-edit safety |
 
@@ -49,6 +49,9 @@ The builder must reproduce a snapshot-loader spike, preserve corrupt original by
 Snapshot candidate `3dfdd1e`, fix `2a4d65c`, was preceded by a real persisted-loader spike reproducing nine failures; identical falsifiers then reported 25 passes.
 The builder reports tolerant root/row handling, exact-byte quarantine for unsupported or unparseable snapshots, 180 core tests and 12 app tests with zero failures, and a live build.
 A fresh critic is testing actual recovery and subsequent persistence, including quarantine failures and preservation of original corrupt bytes.
+The [snapshot recovery retest](REVIEW_LEARNING_CANDIDATE_REVIEW_V3.md) reproduced coercion of invalid schema versions and row types, wrong-typed arrays silently treated as empty, and original-byte loss after quarantine failure followed by save.
+The lead persisted the critic's report because that read-only agent could not write its artifact; no critic commit is claimed.
+The builder must add these exact persisted falsifiers before repair, use strict typed decoding and prevent all replacement writes unless exact original-byte preservation succeeds.
 Actual Pixel rendering, badge/notification persistence and Finish-review behavior remain pending.
 
 ## Sharing candidate
