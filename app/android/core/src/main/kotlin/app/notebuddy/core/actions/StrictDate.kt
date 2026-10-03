@@ -91,11 +91,7 @@ internal object StrictDate {
         return null
     }
 
-    /** Why a wall time could not be placed in a zone, so the caller can word its warning. */
-    enum class ZoneProblem { NONE, NONEXISTENT, AMBIGUOUS }
-
-    /**
-     * The accepted shapes, most specific first. `XXX` is a colon offset (`-07:00`) and `Z` a literal `Z`; the
+    /** The accepted shapes, most specific first. `XXX` is a colon offset (`-07:00`) and `Z` a literal `Z`; the
      * compact `-0700` and fractional `.SSS` forms the on-device models actually emit are listed explicitly. A
      * date-only and a time-only shape are included because the model emits both.
      */
@@ -150,6 +146,9 @@ internal object StrictDate {
         }
         return Result.Invalid
     }
+
+    /** Why a wall time could not be placed in a zone, so the caller can word its warning. */
+    enum class ZoneProblem { NONE, NONEXISTENT, AMBIGUOUS }
 
     /**
      * The zone issue a [Result.Wall] would hit in [zone]: NONEXISTENT for a wall time inside a DST gap (the
@@ -224,21 +223,6 @@ internal object StrictDate {
         val offsets = zoneId.rules.getValidOffsets(local)
         if (offsets.size != 1) return null
         return local.toInstant(offsets[0]).toEpochMilli()
-    }
-
-    /**
-     * The zone issue a millis value's wall time would have on a different calendar day, so a shift can refuse a
-     * target that is a DST gap or overlap. Returns NONEXISTENT/AMBIGUOUS/NONE for the same clock time on the day
-     * [days] away.
-     */
-    fun zoneProblemAfterDays(millis: Long, days: Int, zone: TimeZone): ZoneProblem {
-        val zoneId = zone.toZoneId()
-        val local = java.time.Instant.ofEpochMilli(millis).atZone(zoneId).toLocalDateTime().plusDays(days.toLong())
-        return when (zoneId.rules.getValidOffsets(local).size) {
-            1 -> ZoneProblem.NONE
-            0 -> ZoneProblem.NONEXISTENT
-            else -> ZoneProblem.AMBIGUOUS
-        }
     }
 
     private data class Pattern(

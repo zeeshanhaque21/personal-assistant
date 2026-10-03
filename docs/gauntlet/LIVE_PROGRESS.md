@@ -1,5 +1,38 @@
 # Note Buddy gauntlet live progress
 
+## Shifted-DST repair validation
+
+The date builder completed atomic endpoint fallback and typed local grounding-failure evidence for the remaining shifted-DST warning case.
+Lead full Gradle validation passes 383 core tests with zero failures/errors and two skips, plus 33 app tests with zero failures/errors/skips, with all result XML fresh.
+Independent round-four date review is running; no physical rendering or scheduling proof is claimed.
+The integration working tree still contains separately owned memory work; the date commit does not include that source.
+
+## Persistence independently accepted software slice
+
+Candidate `4356b2c` has independent software-slice PASS.
+The critic reran all five blocking production interleavings successfully, the full 375-test core suite with zero failures/errors and two skips, and both app compilations.
+This closes the prior persistence software blockers, not combined integration or physical acceptance.
+Named minor follow-ups and provider/geocoder/domain/firmware seams are preserved in `CONTEXT_PERSISTENCE_CRITIC_ROUND_3.md`.
+The candidate is not yet merged into the integration branch.
+
+## Persistence round-three candidate
+
+The builder pushed `4356b2c69824e7f2dce1e09e6f236bdab4d008b4` on `fix/gauntlet-context-persistence`.
+It reports the unchanged seven critic falsifiers now pass after five observed baseline failures, with corresponding tracked regressions.
+Reported full-suite evidence is 375 core tests with zero failures and two skips, plus both app flavors compiling.
+Independent review has resumed against the exact candidate and prior executable cases.
+The candidate remains unintegrated and is not self-approved.
+Explicit clearLocation/domain contextVersion propagation, provider uncertainty decoding and ActionRunner atomic mutation still require coordinated integration.
+Physical offline geocoding, permission and BLE transport gates remain open.
+
+## Latest narrowed independent findings
+
+Date round-three criticism closes B1/B2/B4/B5 and earlier parsing failures, leaving shifted-DST uncertainty lost between grounding and warning generation, including a mixed-endpoint span.
+Memory round-six criticism confirms earlier 156/52/42 assertion sets and blocked deletion/marker/stability fixes, leaving actual failed-write atomic ordering as one defect with two failing assertions.
+One additional memory harness failure was identified by the critic as its own healthy-store assertion bug, not a product failure.
+Both builders have resumed against the exact remaining caller and fault-injection cases.
+Reports are preserved in `DATE_SAFETY_CRITIC_ROUND_3.md` and `MEMORY_PRIVACY_CRITIC_ROUND_6.md`.
+
 ## Latest integrated validation
 
 Actual full Gradle tasks pass on the completed date round-three and memory round-six working tree: 379 core tests with zero failures/errors and two skips, plus 33 app tests with zero failures/errors/skips.

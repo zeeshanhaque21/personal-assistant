@@ -163,8 +163,13 @@ internal class ActionSuggester(
         return firstLineSummary(text)
     }
 
-    /** One decoded tool call: the intent plus its parameters, already flattened to strings. */
-    internal data class RawCall(val intent: String, val params: Map<String, String>)
+    /**
+     * One decoded tool call: the intent plus its parameters, already flattened to strings. [groundingFailure]
+     * is internal-only metadata: it records that a deterministic date shift could not be placed in the recording
+     * zone (a DST gap or overlap), so the reduce step must surface an uncertainty warning instead of trusting the
+     * raw date. It is never written into [params], so it can never reach the intent or a provider payload.
+     */
+    internal data class RawCall(val intent: String, val params: Map<String, String>, val groundingFailure: Boolean = false)
 
     /** Tool calls arrive as `run_intent(intent, parameters-json)`; anything else is ignored. */
     private fun parseCalls(reply: LlmReply): List<RawCall> = reply.toolCalls.mapNotNull { call ->
@@ -209,8 +214,13 @@ internal class ActionSuggester(
                 val begin = action.arguments["begin_time"]?.let { parse(it, anchor.zone, anchor.millis) }
                 val rawEnd = action.arguments["end_time"]
                 val end = rawEnd?.let { parse(it, anchor.zone, anchor.millis) }
+                // A shift the merge step could not place in the recording zone already carries the fixed
+                // uncertainty warning, so this pass must not repeat it.
+                val alreadyUncertain = action.evidence?.contains(GROUNDING_FAILURE) == true
                 val warnings = buildList {
-                    if (anchor.uncertain || begin == null) add("Recording time, timezone or proposed date is uncertain")
+                    if (!alreadyUncertain && (anchor.uncertain || begin == null)) {
+                        add(GROUNDING_FAILURE)
+                    }
                     if (begin != null && begin < nowMillis) add("Proposed date is in the past")
                     // A present but invalid end, or one not after the begin, must warn: the calendar prefill would
                     // otherwise open a zero or negative span. A blank end is missing, not invalid, so it does not
@@ -226,6 +236,14 @@ internal class ActionSuggester(
         private const val TAG = "ActionSuggester"
 
         /**
+         * The fixed local warning a DST-unresolvable shift raises. It is a constant, not model text, so a remote
+         * tool cannot inject an unbounded reason; the card selects it by the same `Review date:` prefix as every
+         * other date warning.
+         */
+        private const val GROUNDING_FAILURE = "Recording time, timezone or proposed date is uncertain"
+        private const val GROUNDING_FAILURE_EVIDENCE = "Review date: $GROUNDING_FAILURE"
+
+        /**
          * Reduce step: same intent plus same primary parameter = the same action, and the first occurrence wins.
          * The id is derived from the note and that key, so re-running SUGGEST keeps each card's identity and the
          * UI keeps the DONE/DISMISSED state the user already set. Pure, so the reduce is unit-tested on the JVM.
@@ -237,13 +255,16 @@ internal class ActionSuggester(
                 val action = DeviceAction.from(call.intent) ?: return@forEach
                 val key = "${call.intent}|${primary(call.params, action).lowercase()}"
                 if (!seen.add(key)) return@forEach
+                // A grounding failure is a fixed local string, never model text, so it cannot inject an
+                // unbounded reason. It rides in `evidence`, which the card surfaces; it is never a parameter.
+                val groundingEvidence = if (call.groundingFailure) GROUNDING_FAILURE_EVIDENCE else null
                 out += SuggestedAction(
                     id = stableId(noteUid, key),
                     type = typeOf(action),
                     arguments = call.params,
                     tier = tierOf(action),
                     state = ActionState.PENDING,
-                    evidence = null,
+                    evidence = groundingEvidence,
                 )
                 // Q19: a reminder is the in-app notification *and* a calendar event the user can confirm. The
                 // second card is derived here rather than asked of the model, so one call still yields one
@@ -257,7 +278,7 @@ internal class ActionSuggester(
                             arguments = call.params,
                             tier = ActionTier.CONFIRM,
                             state = ActionState.PENDING,
-                            evidence = null,
+                            evidence = groundingEvidence,
                         )
                     }
                 }
@@ -309,15 +330,27 @@ internal class ActionSuggester(
                 // bogus multi-day span, and an explicit offset fixes only the ZONE, not the day the transcript
                 // named. A zero delta leaves the model's own instants untouched.
                 val shiftDays = if (alreadyRight) 0 else StrictDate.daysBetween(begin, said!!.dayMillis, zone)
-                val day = shiftOrRaw(begin, shiftDays, zone)
                 val rawEnd = call.params["end_time"]
-                val endDay = rawEnd?.let { parse(it, zone, nowMillis) }?.let { end ->
-                    shiftOrRaw(end, shiftDays, zone)
+                val parsedEnd = rawEnd?.let { parse(it, zone, nowMillis) }
+                if (shiftDays == 0) {
+                    // No shift: the model's own instants are re-stamped in the recording zone (F4), so the
+                    // offset travels with the card. An invalid begin never reached here (it returned raw above),
+                    // and an invalid end is left raw for flagActionDates to warn about.
+                    val stampBegin = mapOf("begin_time" to stamp(begin, zone))
+                    val stampEnd = parsedEnd?.let { mapOf("end_time" to stamp(it, zone)) }.orEmpty()
+                    return@map call.copy(params = call.params + stampBegin + stampEnd)
                 }
-                // A shift that lands on a DST gap or overlap cannot be placed in the zone; leave that endpoint
-                // raw so flagActionDates keeps it uncertain instead of stamping a guessed instant.
-                val stampBegin = day?.let { mapOf("begin_time" to stamp(it, zone)) }.orEmpty()
-                val stampEnd = if (day != null && endDay != null) mapOf("end_time" to stamp(endDay, zone)) else emptyMap()
+                // A nonzero shift must move the whole pairing or none of it. When either endpoint cannot be placed
+                // in the recording zone (a DST gap or overlap), keeping a shifted begin beside a raw end would be
+                // a bogus multi-day span, and a raw endpoint that still parses on its own day would drop the
+                // uncertainty. So both endpoints stay exactly as the model wrote them and a fixed local warning is
+                // raised through the intermediate call, never as a parameter.
+                val day = shiftOrRaw(begin, shiftDays, zone)
+                val endDay = parsedEnd?.let { shiftOrRaw(it, shiftDays, zone) }
+                val endUnresolvable = rawEnd != null && (parsedEnd == null || endDay == null)
+                if (day == null || endUnresolvable) return@map call.copy(groundingFailure = true)
+                val stampBegin = mapOf("begin_time" to stamp(day, zone))
+                val stampEnd = endDay?.let { mapOf("end_time" to stamp(it, zone)) }.orEmpty()
                 call.copy(params = call.params + stampBegin + stampEnd)
             }
         }

@@ -293,4 +293,66 @@ class DateSafetyRegressionTest {
         assertTrue(StrictDate.parse("2026-10-03T10:00:00-0700") is StrictDate.Result.Instant)
         assertTrue(StrictDate.parse("2026-10-03T10:00:00.123-07:00") is StrictDate.Result.Instant)
     }
+
+    /**
+     * Critic B3: when a nonzero shift cannot place an endpoint in the recording zone (a DST gap or overlap), the
+     * whole pairing stays as the model wrote it and the card still warns. The production chain is exercised, not
+     * just [ActionSuggester.groundDates], so the uncertainty reaches the action the UI reads.
+     */
+    private fun laNote(recMillis: Long) = Note("n", NoteOrigin.Phone, Instant.ofEpochMilli(recMillis), 1000L,
+        null, emptyList(), NoteStatus.READY, null, null, null,
+        recordingContext = RecordingContext(startedAtUtcMs = recMillis, timezoneId = "America/Los_Angeles",
+            timeSynchronized = true))
+
+    private fun flagged(text: String, begin: String, end: String?, recIso: String, flagIso: String): SuggestedAction {
+        val params = mutableMapOf("title" to "T", "begin_time" to begin)
+        if (end != null) params["end_time"] = end
+        val rec = Instant.parse(recIso).toEpochMilli()
+        val la = TimeZone.getTimeZone("America/Los_Angeles")
+        val grounded = ActionSuggester.groundDates(rec, la, text, listOf(ActionSuggester.RawCall("create_calendar_event", params)))
+        val merged = ActionSuggester.merge("n", grounded)
+        return ActionSuggester.flagActionDates(laNote(rec), merged, Instant.parse(flagIso).toEpochMilli()).single()
+    }
+
+    @Test fun shiftOntoDstGapOrOverlapKeepsRawPairAndWarns() {
+        // Spring gap day 2027-03-14 (02:00 -> 03:00); fall overlap day 2026-11-01 (01:00 twice).
+        val gap = flagged("Meet tomorrow", "2027-03-20T02:30:00", null, "2027-03-13T17:00:00Z", "2027-03-13T17:00:00Z")
+        assertEquals("2027-03-20T02:30:00", gap.arguments.getValue("begin_time"))
+        assertTrue(gap.evidence!!.contains("uncertain"))
+        val overlap = flagged("Meet tomorrow", "2026-11-07T01:30:00", null, "2026-10-31T17:00:00Z", "2026-10-31T17:00:00Z")
+        assertEquals("2026-11-07T01:30:00", overlap.arguments.getValue("begin_time"))
+        assertTrue(overlap.evidence!!.contains("uncertain"))
+        // An explicit-offset begin that shifts onto the gap also keeps raw and warns.
+        val explicit = flagged("Meet tomorrow", "2027-03-13T02:30:00-08:00", null, "2027-03-13T17:00:00Z", "2027-03-13T17:00:00Z")
+        assertEquals("2027-03-13T02:30:00-08:00", explicit.arguments.getValue("begin_time"))
+        assertTrue(explicit.evidence!!.contains("uncertain"))
+    }
+
+    @Test fun mixedEndpointOntoGapStaysAtomicAndWarnsWithNoBogusSpan() {
+        // Begin fine, END onto the gap: both must stay on the model's own day (no single-endpoint shift), and the
+        // warning must be present so the card never opens a six-day span.
+        val endGap = flagged("Meet tomorrow", "2027-03-20T01:00:00", "2027-03-20T02:30:00", "2027-03-13T17:00:00Z", "2027-03-01T00:00:00Z")
+        assertEquals("2027-03-20T01:00:00", endGap.arguments.getValue("begin_time"))
+        assertEquals("2027-03-20T02:30:00", endGap.arguments.getValue("end_time"))
+        assertTrue(endGap.evidence!!.contains("uncertain"))
+        // Begin onto the gap, end fine: same atomic rule.
+        val beginGap = flagged("Meet tomorrow", "2027-03-20T02:30:00", "2027-03-20T03:30:00", "2027-03-13T17:00:00Z", "2027-03-01T00:00:00Z")
+        assertEquals("2027-03-20T02:30:00", beginGap.arguments.getValue("begin_time"))
+        assertEquals("2027-03-20T03:30:00", beginGap.arguments.getValue("end_time"))
+        assertTrue(beginGap.evidence!!.contains("uncertain"))
+    }
+
+    /** A normal shift still stamps the named day with the recording-zone offset and leaves no uncertainty. */
+    @Test fun aValidShiftIsStillStampedAndSilent() {
+        val old = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+        try {
+            val a = flagged("Meet tomorrow", "2026-10-03T10:00:00", "2026-10-03T11:00:00", "2026-09-20T17:00:00Z", "2026-09-20T15:00:00Z")
+            assertEquals("2026-09-21T10:00:00-07:00", a.arguments.getValue("begin_time"))
+            assertEquals("2026-09-21T11:00:00-07:00", a.arguments.getValue("end_time"))
+            assertNull(a.evidence)
+        } finally {
+            TimeZone.setDefault(old)
+        }
+    }
 }

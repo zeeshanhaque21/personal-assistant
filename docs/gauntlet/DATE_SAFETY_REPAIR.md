@@ -1,5 +1,13 @@
 # Date safety repair (critic F3 and F4)
 
+## Lead validation of shifted-DST warning repair
+
+Actual full integrated Gradle tasks pass: 383 core tests with zero failures/errors and two skips, plus 33 app tests with zero failures/errors/skips.
+All 45 core and six app result XML files are fresh for this run.
+The date candidate preserves both raw endpoints together on failed DST shifting and carries a fixed local review warning through the actual merge/flag chain without adding action argument keys.
+Independent round-four review is running; physical warning rendering and AlarmManager behavior remain unverified.
+Suite totals include the current memory tests as well as date changes and are not a count of date-only tests.
+
 ## Lead full-suite validation of date round three
 
 Actual integrated Gradle validation passes 379 core tests with zero failures/errors and two skips, plus 33 app tests with zero failures/errors/skips.
@@ -285,3 +293,66 @@ executed. A `DateRound3Probe` B1 pairing with an offset-less end reads the end i
 it by the same delta; the explicit-offset and offset-less permutations are both covered.
 
 Round 3 has not been self-approved. It awaits a further fresh independent date critic.
+
+## Round 4 repair (critic B3 at the caller boundary)
+
+The fresh critic confirmed criterion 3 closed and B1, B2, B4, B5 closed, with a single remaining defect at the
+caller boundary. `groundDates` shifted one endpoint and left the other raw when a nonzero shift landed it on a DST
+gap or overlap. The raw date was valid on its own day, so `flagActionDates` saw a parseable date and dropped the
+uncertainty; a mixed pair produced a shifted begin beside a raw end, a six-day span with no warning.
+
+The repair applies the atomic-pair rule. When a nonzero shift leaves either endpoint unresolvable in the recording
+zone, both endpoints stay exactly as the model wrote them and the call carries a fixed local grounding-failure flag.
+No endpoint is ever shifted alone.
+
+### Changes by file (round 4)
+
+- `ActionSuggester.kt`: `RawCall` gains an internal `groundingFailure` flag, defaulting to false and never written
+  into `params`, so it cannot reach the intent or a provider payload. `groundDates` keeps both original params and
+  sets the flag when a nonzero shift cannot place an endpoint; the zero-shift path still re-stamps both endpoints in
+  the recording zone, preserving the F4 always-stamp contract. `merge` turns the flag into the fixed
+  `Review date: ...` evidence line, a compile-time constant rather than model text, so a remote tool cannot inject
+  an unbounded reason. `flagActionDates` skips the duplicate uncertainty warning when the evidence already carries
+  it.
+- `StrictDate.kt`: removed the unused `zoneProblemAfterDays` helper; kept `zoneProblem` and the `ZoneProblem` enum,
+  which the D4 test exercises.
+
+### Tests (round 4)
+
+`DateSafetyRegressionTest` gains three tests that drive the real production chain `groundDates -> merge ->
+flagActionDates`, not `groundDates` alone: a shift onto a spring-forward gap and a fall-back overlap keeps the raw
+pair and warns; an explicit-offset begin that shifts onto a gap keeps raw and warns; the two mixed pairings stay
+atomic on the model's own day with the warning and no bogus span; and a valid shift is still stamped with the
+recording-zone offset and stays silent.
+
+## Executed proof (round 4)
+
+Executed in the isolated freshly compiled JVM harness at `build/gauntlet-date-only/fresh4`, with no Gradle, no adb,
+no serial, no shared device and no backend call:
+
+- Fail-first before the fix, compiled against the committed HEAD sources: `Round4Probe` reproduced the critic's
+  exact losses, including the dropped uncertainty and the six-day mixed span.
+- Kotlin compile of the four changed core sources plus the four core test files: exit 0, zero errors, zero warnings.
+- `Round4Probe` 7 cases PASS, 0 FAIL after the fix: every loss case keeps both raw endpoints and warns, every mixed
+  pair stays atomic with no bogus span, and a valid shift still stamps and stays silent.
+- Marker-leak check: the merged and flagged action `arguments` equal the model's own parameters exactly, with no
+  marker key and no marker value; only `evidence` carries the fixed `Review date:` line.
+- The critic's own probes recompiled against the fresh source: the B3 section now warns on every previously silent
+  case, and `Gap.kt` shows no loss.
+- `DateRound2Probe` 15 cases PASS, 0 FAIL; `DateRound3Probe` 21 cases PASS, 0 FAIL.
+- `DateCriticHarness` multi-zone: America/Los_Angeles, UTC and Asia/Tokyo all yield
+  `2026-09-21T10:00:00-07:00`.
+- JUnitCore: `ActionSuggesterTest` 23 OK, `RecordingDateGroundingTest` 7 OK, `DateSafetyRegressionTest` 20 OK,
+  `ActionRunnerTest` 5 OK. Fifty-five tests, all green.
+
+The probe reflection had to select the `RawCall` constructor by parameter shape after the flag was added; this is a
+probe-only adjustment and does not touch production sources.
+
+## Executed versus source-only (round 4)
+
+Source-only, not executed here, awaiting the lead's serialized Gradle run: the app-module
+`SuggestionWarningVisibilityTest.kt` (compile-pending, its logic still proved by the standalone warning probe), the
+`SuggestionCard` Compose rendering of the warning row, and the real `AlarmManager` path. Nothing here claims they
+executed.
+
+Round 4 has not been self-approved. It awaits a further fresh independent date critic.
