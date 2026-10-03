@@ -47,6 +47,12 @@ data class Note(
  * is where the PHONE was when this note started, never a claim about the device's current position.
  */
 data class RecordingContext(
+    /**
+     * Metadata version of the context shape, or null for a legacy context that predates versioning.
+     * Null is "unknown/legacy", never 0-as-a-real-version; a reader must not treat a missing version as
+     * an understood v1 shape. The device writes `rctx_v` in the frozen note and `contextVersion` on the wire.
+     */
+    val contextVersion: Int? = null,
     /** Phone UTC time when the context update was sent, epoch ms, or null when unknown. */
     val startedAtUtcMs: Long? = null,
     /** When the phone gathered this update, epoch ms, or null when unknown. */
@@ -89,7 +95,22 @@ data class RecordingContext(
     companion object {
         /** A fix older than this is shown as an old fix, not as "now". */
         const val STALE_FIX_MS: Long = 30L * 60L * 1000L
+
+        /** The context schema version this build writes and fully understands. */
+        const val CURRENT_VERSION: Int = 1
+
+        /**
+         * True when a wire or stored context version can be interpreted by this build.
+         *
+         * Null (absent) is legacy and always accepted. A version above [CURRENT_VERSION] is a future
+         * shape this build cannot prove it understands; it must not be half-applied (a v2 "time only"
+         * update would otherwise silently drop v1 fields). Callers reject such an update whole.
+         */
+        fun isVersionAccepted(version: Int?): Boolean = version == null || version <= CURRENT_VERSION
     }
+
+    /** True when this context was written by a build that predates versioning. */
+    val isLegacy: Boolean get() = contextVersion == null
 }
 
 /** Where a note's audio came from. Device notes are keyed by the device MAC; phone notes by "phone". */

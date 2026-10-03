@@ -20,6 +20,10 @@ recctx::Context loadFromNvs() {
   recctx::Context c;
   if (!prefs.isKey("rcv")) return c;          // nothing stored yet
   c.present = true;
+  // Stored shape version.  Absent/oversize degrades to 0 (legacy) rather than a
+  // guessed version, so an unknown future value never looks understood.
+  uint8_t stored = prefs.getUChar("rcv", 0);
+  c.version = (stored <= recctx::CONTEXT_VERSION_MAX) ? stored : 0;
   if (prefs.isKey("rctime"))  { c.hasTime = true; c.startedAtUtcMs = (uint64_t)prefs.getULong64("rctime", 0); }
   if (prefs.isKey("rcsync"))  { c.hasContextSync = true; c.contextSyncedAtUtcMs = (uint64_t)prefs.getULong64("rcsync", 0); }
   if (prefs.isKey("rctz")) {
@@ -42,7 +46,10 @@ recctx::Context loadFromNvs() {
 }
 
 void saveToNvs(const recctx::Context& c) {
-  prefs.putUChar("rcv", recctx::CONTEXT_VERSION);
+  // Persist the shape version this context was understood as, so a reader can
+  // distinguish a legacy (v0) stored context from a v1 one without guessing
+  // from which keys happen to be present.
+  prefs.putUChar("rcv", c.version ? c.version : recctx::CONTEXT_VERSION);
   // Only write keys for present fields; erase the others so a later update that
   // drops a field (for example location revoked) does not leave a stale value.
   if (c.hasTime) prefs.putULong64("rctime", c.startedAtUtcMs); else prefs.remove("rctime");
@@ -81,61 +88,82 @@ bool hasContext() {
 // Parse one phone context update.  Every field is optional; validation rejects
 // out-of-range and non-finite values individually so one bad coordinate does
 // not discard an otherwise usable time update.
+//
+// The update is parsed into its OWN Context and merged via recctx::mergeUpdate,
+// never applied field-by-field onto the stored one.  Two hazards that caused:
+//   * a time-only update retained whatever coordinates were stored before,
+//     including ones the phone had explicitly revoked;
+//   * a replacement fix inherited the previous fix's accuracy and fix time.
+// mergeUpdate makes a mentioned group replace wholesale, an omitted group stay,
+// and `clearLocation` an explicit revocation that wins over both.
 bool applyUpdate(const String& jsonBody) {
   ensureInit();
   JsonDocument doc;
   if (deserializeJson(doc, jsonBody)) return false;
 
-  recctx::Context c = loadFromNvs();   // start from what we have, then overwrite
-  c.present = true;
+  // Wire version gate: absent = legacy (v0).  A version above what we know is
+  // rejected whole rather than partially applied, so a newer phone cannot make
+  // this device silently drop fields it does not understand.
+  uint32_t wireVersion = doc["contextVersion"] | 0u;
+  if (!recctx::versionAccepted(wireVersion)) return false;
+
+  recctx::Context update;   // the delta described by THIS payload
+  update.present = true;
+  update.version = (uint8_t)wireVersion;
   bool any = false;
 
   // Bounded timestamps. ArduinoJson stores 64-bit ints; ms values exceed 2^31.
   if (doc["startedAtUtcMs"].is<uint64_t>()) {
     uint64_t v = doc["startedAtUtcMs"].as<uint64_t>();
-    if (recctx::tsInRange(v)) { c.hasTime = true; c.startedAtUtcMs = v; any = true; }
+    if (recctx::tsInRange(v)) { update.hasTime = true; update.startedAtUtcMs = v; any = true; }
   }
   if (doc["contextSyncedAtUtcMs"].is<uint64_t>()) {
     uint64_t v = doc["contextSyncedAtUtcMs"].as<uint64_t>();
-    if (recctx::tsInRange(v)) { c.hasContextSync = true; c.contextSyncedAtUtcMs = v; any = true; }
+    if (recctx::tsInRange(v)) { update.hasContextSync = true; update.contextSyncedAtUtcMs = v; any = true; }
   }
   if (doc["timezoneId"].is<const char*>()) {
-    if (recctx::copyBounded(c.timezoneId, sizeof(c.timezoneId), doc["timezoneId"].as<const char*>(), recctx::MAX_TZ_LEN)) {
-      c.hasTz = true; any = true;
+    if (recctx::copyBounded(update.timezoneId, sizeof(update.timezoneId), doc["timezoneId"].as<const char*>(), recctx::MAX_TZ_LEN)) {
+      update.hasTz = true; any = true;
     }
   }
   if (doc["timezoneOffsetMinutes"].is<int32_t>()) {
     int32_t v = doc["timezoneOffsetMinutes"].as<int32_t>();
     if (v >= -recctx::MAX_TZ_OFFSET_MIN && v <= recctx::MAX_TZ_OFFSET_MIN) {
-      c.hasTzOffset = true; c.timezoneOffsetMinutes = v; any = true;
+      update.hasTzOffset = true; update.timezoneOffsetMinutes = v; any = true;
     }
   }
 
-  // Location is only accepted as a pair, both finite and in range.
+  // Location is only accepted as a pair, both finite and in range.  A fix is a
+  // group: position, fix time, accuracy and approximate travel together.
   bool hasLat = doc["latitude"].is<double>();
   bool hasLon = doc["longitude"].is<double>();
   if (hasLat && hasLon) {
     double lat = doc["latitude"].as<double>();
     double lon = doc["longitude"].as<double>();
     if (recctx::latOk(lat) && recctx::lonOk(lon)) {
-      c.hasLocation = true; c.latitude = lat; c.longitude = lon; any = true;
-      if (doc["approximate"].is<bool>()) c.approximate = doc["approximate"].as<bool>();
-      else c.approximate = false;
+      update.hasLocation = true; update.latitude = lat; update.longitude = lon; any = true;
+      update.approximate = doc["approximate"].is<bool>() ? doc["approximate"].as<bool>() : false;
     }
   }
   if (doc["locationFixUtcMs"].is<uint64_t>()) {
     uint64_t v = doc["locationFixUtcMs"].as<uint64_t>();
     // A fix time is only meaningful alongside a fix; a stale-but-known fix is
     // kept with its time rather than dropped.
-    if (recctx::tsInRange(v)) { c.hasFixTime = true; c.locationFixUtcMs = v; any = true; }
+    if (recctx::tsInRange(v)) { update.hasFixTime = true; update.locationFixUtcMs = v; any = true; }
   }
   if (doc["accuracyMeters"].is<float>()) {
     float v = doc["accuracyMeters"].as<float>();
-    if (recctx::finiteF(v) && v >= 0.0f && v <= recctx::MAX_ACCURACY_M) { c.hasAccuracy = true; c.accuracyMeters = v; any = true; }
+    if (recctx::finiteF(v) && v >= 0.0f && v <= recctx::MAX_ACCURACY_M) { update.hasAccuracy = true; update.accuracyMeters = v; any = true; }
   }
-  if (doc["timeSynchronized"].is<bool>()) { c.timeSynchronized = doc["timeSynchronized"].as<bool>(); any = true; }
+  if (doc["timeSynchronized"].is<bool>()) { update.timeSynchronized = doc["timeSynchronized"].as<bool>(); any = true; }
+  // Explicit revocation of the stored fix.  This alone is a usable update: it
+  // must be accepted so the device can clear a previously-stored location even
+  // when the phone sends nothing else.
+  if (doc["clearLocation"].is<bool>() && doc["clearLocation"].as<bool>()) { update.clearLocation = true; any = true; }
 
-  if (!any || !recctx::usable(c)) return false;
+  if (!any) return false;
+  recctx::Context c = recctx::mergeUpdate(loadFromNvs(), update);
+  if (!recctx::usable(c)) return false;
   saveToNvs(c);
 
   // Keep the device clock aligned with the phone anchor when it looks sane, so

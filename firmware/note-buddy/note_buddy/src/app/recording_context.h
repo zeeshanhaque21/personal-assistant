@@ -35,8 +35,18 @@ constexpr uint32_t MAX_ADDRESS_LEN = 160;
 
 // Bumped whenever the stored/wire shape changes.  Absent version = 0 = legacy.
 constexpr uint8_t CONTEXT_VERSION = 1;
+// The highest wire/stored version this firmware knows how to interpret.  A
+// payload advertising a version ABOVE this is a future shape we cannot prove we
+// understand: we must not half-apply it (that is how a v2 "time only" update
+// silently drops v1-known fields).  Such an update is rejected whole.
+constexpr uint8_t CONTEXT_VERSION_MAX = 1;
 
 struct Context {
+  // Metadata version of the shape this context was written/understood as.
+  // 0 = legacy/absent (a note or payload that predates versioning).  Kept in
+  // the frozen note context so a reader can tell a legacy note from a v1 one
+  // without inferring it from which keys happen to be present.
+  uint8_t  version = 0;
   // Set when any field arrived over the wire.  Absence is distinct from zeros.
   bool     present = false;
   // Phone UTC time at the moment the update was sent, and when it synced.
@@ -67,6 +77,13 @@ struct Context {
   // when the device clock was not trusted at open.
   bool     hasSegmentStart = false;
   uint64_t segmentStartUtcMs = 0;
+  // Explicit revocation of the stored location.  Distinct from "no location
+  // field in this update": a time-only update historically left the previous
+  // (possibly revoked) coordinates in NVS, so a note opened after revocation
+  // still carried the old fix.  When the phone sets `clearLocation`, the merge
+  // below drops latitude/longitude/fix-time/accuracy/approximate regardless of
+  // what was stored before, and the frozen note context carries no fix.
+  bool     clearLocation = false;
 };
 
 inline bool finiteD(double v) { return v == v && v - v == 0.0 && fabs(v) <= 1e308; }
@@ -78,6 +95,14 @@ inline bool tsInRange(uint64_t ms) {
 }
 inline bool latOk(double v) { return finiteD(v) && v >= LAT_MIN && v <= LAT_MAX; }
 inline bool lonOk(double v) { return finiteD(v) && v >= LON_MIN && v <= LON_MAX; }
+
+// Wire/runtime version gate.  A payload with no version is legacy (accepted as
+// v0).  A payload advertising a version above what this firmware understands is
+// rejected whole, rather than partially applied, so a newer phone cannot make
+// an older device silently drop fields it does not know about.
+inline bool versionAccepted(uint32_t wireVersion) {
+  return wireVersion <= (uint32_t)CONTEXT_VERSION_MAX;
+}
 
 // Copy a source string into a fixed buffer, trimming to the max length and
 // rejecting embedded NULs; returns false when the source is unusable.
@@ -122,6 +147,70 @@ inline bool fixIsStale(const Context& c, uint64_t nowMs) {
   if (!c.hasLocation || !c.hasFixTime) return false;
   if (nowMs <= c.locationFixUtcMs) return false;
   return (nowMs - c.locationFixUtcMs) >= STALE_FIX_MS;
+}
+
+// ── Update merge (the actual applyUpdate policy, host-testable) ─────────────
+// applyUpdate historically started from the OLD NVS context and overwrote only
+// the fields the new payload mentioned.  A time-only update therefore retained
+// whatever coordinates were stored before (including ones the phone had
+// revoked), and a replacement fix silently inherited the previous accuracy and
+// fix time.  The policy below makes each field group explicit:
+//
+//   * A group the update MENTIONS is replaced wholesale from the update; a
+//     group the update OMITS is kept from [base] (legacy "only what changed").
+//   * `clearLocation` is the one explicit revocation: it wins over both the
+//     update's own location fields (a clear beats a same-payload fix) and the
+//     base, so a revoked fix can never survive into a later note.
+//   * A replacement fix does NOT inherit base accuracy/fix-time: if the update
+//     carries coordinates but no accuracy, the merged context has no accuracy
+//     (absent, not the previous fix's precision).
+//
+// [update.version] must be <= CONTEXT_VERSION_MAX; the caller rejects a higher
+// version before merging.  The merged version keeps the base version when the
+// update omits one, so a legacy stored context stays legacy until a versioned
+// update arrives.
+inline Context mergeUpdate(const Context& base, const Context& update) {
+  Context c = base;
+
+  // Version: an explicit update version wins; otherwise keep what we had.
+  if (update.version != 0) c.version = update.version;
+  c.present = base.present || update.present;
+
+  if (update.hasTime) { c.hasTime = true; c.startedAtUtcMs = update.startedAtUtcMs; }
+  if (update.hasContextSync) { c.hasContextSync = true; c.contextSyncedAtUtcMs = update.contextSyncedAtUtcMs; }
+  if (update.hasTz) { c.hasTz = true; copyBounded(c.timezoneId, sizeof(c.timezoneId), update.timezoneId, MAX_TZ_LEN); }
+  if (update.hasTzOffset) { c.hasTzOffset = true; c.timezoneOffsetMinutes = update.timezoneOffsetMinutes; }
+
+  // Location is a group: a fix replaces the whole group (position, fix time,
+  // accuracy, approximate) so a new fix never inherits the old fix's metadata.
+  if (update.hasLocation) {
+    c.hasLocation = true;
+    c.latitude = update.latitude;
+    c.longitude = update.longitude;
+    c.hasFixTime = update.hasFixTime;
+    c.locationFixUtcMs = update.locationFixUtcMs;
+    c.hasAccuracy = update.hasAccuracy;
+    c.accuracyMeters = update.accuracyMeters;
+    c.approximate = update.approximate;
+  } else if (!update.clearLocation && base.hasLocation) {
+    // A location-only field (for example a newer fix time/accuracy with no new
+    // coordinate) may refine the base fix, but only when the base still has one.
+    if (update.hasFixTime) { c.hasFixTime = true; c.locationFixUtcMs = update.locationFixUtcMs; }
+    if (update.hasAccuracy) { c.hasAccuracy = true; c.accuracyMeters = update.accuracyMeters; }
+    if (update.hasFixTime || update.hasAccuracy) c.approximate = update.approximate;
+  }
+
+  // Explicit revocation wins over everything, including the update's own fix.
+  if (update.clearLocation) {
+    c.hasLocation = false; c.latitude = 0.0; c.longitude = 0.0;
+    c.hasFixTime = false; c.locationFixUtcMs = 0;
+    c.hasAccuracy = false; c.accuracyMeters = 0.0f;
+    c.approximate = false;
+  }
+
+  if (update.timeSynchronized) c.timeSynchronized = true;
+  c.clearLocation = update.clearLocation;
+  return c;
 }
 
 // ── Fixed-point double formatting ───────────────────────────────────────────
@@ -296,7 +385,7 @@ inline bool parseMeta(const char* text, size_t len, Context& c) {
   forEachMetaLine(text, len, [&](const char* k, size_t klen, const char* v, size_t vlen) {
     if (eqKey(k, klen, "rctx_v")) {
       int32_t ver = 0;
-      if (parseInt32(v, vlen, ver)) sawVersion = true;
+      if (parseInt32(v, vlen, ver) && ver >= 0 && ver <= CONTEXT_VERSION_MAX) { c.version = (uint8_t)ver; sawVersion = true; }
     }
     else if (eqKey(k, klen, "rctx_time_ms")) {
       uint64_t t = 0;
