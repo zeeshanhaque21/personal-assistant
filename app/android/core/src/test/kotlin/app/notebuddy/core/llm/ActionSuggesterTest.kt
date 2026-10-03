@@ -258,10 +258,12 @@ class ActionSuggesterTest {
     /**
      * A date the model already got right keeps its instant but is re-stamped with its recording-zone offset,
      * so a travelled device reads back the same clock time (F4 residual). A transcript with no relative day
-     * changes nothing about the day and likewise only gains the offset.
+     * changes nothing about the day and likewise only gains the offset. The old name said "untouched", which
+     * described the pre-repair pass-through; the value is now deliberately touched (re-stamped) to carry the
+     * offset, so the name says so.
      */
     @Test
-    fun correctDateAndWeekdaylessTranscriptAreUntouched() {
+    fun correctDateAndWeekdaylessTranscriptAreRestampedWithTheRecordingZoneOffset() {
         val zone = java.util.TimeZone.getTimeZone("America/Los_Angeles")
         val now = 1_790_558_545_000L
         val right = ActionSuggester.RawCall("create_calendar_event", mapOf("begin_time" to "2026-09-29T15:00:00"))

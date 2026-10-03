@@ -1,5 +1,58 @@
 # Note Buddy gauntlet live progress
 
+## Latest integrated validation
+
+Actual full Gradle tasks pass on the completed date round-three and memory round-six working tree: 379 core tests with zero failures/errors and two skips, plus 33 app tests with zero failures/errors/skips.
+All 45 core and six app XML files are fresh for this run.
+Independent date and memory rechecks are running, and physical acceptance remains open.
+Firmware host checks pass but independent runtime inspection rejects unchecked persistence, interrupted-write handling, metadata injection and frozen version downgrade.
+Firmware repair is active against those findings, preserved in `FIRMWARE_CONTEXT_CRITIC_ROUND_2.md`.
+
+Two worker launches reported Model unavailable for the requested WorkBuddy route.
+The lead's initial claim of general model unavailability was unsupported and was corrected after a fresh exact catalog lookup returned the original route active.
+Provider and persistence workers were relaunched explicitly on `omniroute/wbuddy/deepseek-v4.1-flash`, without model substitution.
+
+## Latest provider and firmware evidence
+
+Provider independent review confirms the 353-test suite but fails 14 of 37 additional tests, including parent timeout, clear intent, grant provenance and production uncertainty decoding.
+The provider builder has resumed against those exact tests; codec/firmware propagation remains an integration gate rather than a provider-only proof.
+Evidence is preserved in `CONTEXT_PROVIDER_CRITIC_ROUND_2.md`.
+Firmware actual host recompilation now passes all 67 merge/typed-parse checks plus the existing context suite.
+Independent firmware review is running; no production compile or flash acceptance is claimed.
+Enrichment follow-up runs exceeded their deadlines without completed test evidence, so enrichment remains unvalidated.
+
+## Strict date candidate independent outcome
+
+Independent date round-two review is FAIL, while confirming the earlier input-format, invalid-date parsing, display-zone and refusal-wording repairs.
+Remaining blockers cover explicit-offset end spans after date shifting, invalid/negative calendar prefill times, shifted DST gap/overlap times and time-only values anchored to processing day instead of recording day.
+Named timezone abbreviations also bypass the intended numeric-offset grammar.
+The builder has resumed against the existing project-local critic probes, with actual calendar-range validation requested rather than an unused parsing helper.
+The critic's report is in `DATE_SAFETY_CRITIC_ROUND_2.md`.
+No date candidate is independently accepted or deployed.
+
+## Source handoff validation results
+
+Lead actual firmware host compilation succeeds for both suites, but the new runtime merge/parse suite fails four approximate/version assertions while the existing context suite passes.
+Lead enrichment Gradle validation fails before executing tests due to unresolved providerCode/providerCodeOf symbols.
+Both builders have resumed against these executed failures; source-only handoffs are not counted as passing.
+The strict date parser candidate is under independent recheck.
+Details are preserved in `SOURCE_HANDOFF_VALIDATION.md`.
+
+## Memory round-five independent outcome
+
+The critic confirms the previous 156-assertion and 52-assertion harnesses pass under simplified recovery.
+Its new 42-assertion harness reports 39 passes and three failures, plus non-atomic recovery and repeated-quarantine observations.
+Remaining blockers are journal excerpts surviving deletion while learning is blocked, lenient recovery marker handling and unsafe blocked-state transitions.
+The builder has resumed against the exact existing falsifiers, separating learning refusal from privacy cleanup.
+Detailed evidence is preserved in `MEMORY_PRIVACY_CRITIC_ROUND_5.md`; the software gate remains failed and physical review/delete/restart unverified.
+
+## Provider round-two candidate
+
+The provider builder pushed `5a5851f0a0839c69a493025b4dee80931bacaf8b` on `fix/gauntlet-context-provider`.
+It reports 353 core tests passing with two skips and live app compilation passing; these are builder claims pending independent verification.
+Independent review is running against permission downgrade, cancellation, clear-location intent and clock uncertainty semantics.
+The candidate is not integrated or deployed.
+
 ## Simplified memory recovery validation
 
 The memory builder removed the damaged-JSON scanner in favor of a fixed content-free diagnostic for unparseable snapshots.

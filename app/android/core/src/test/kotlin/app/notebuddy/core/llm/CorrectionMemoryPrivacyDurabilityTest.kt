@@ -588,4 +588,129 @@ class CorrectionMemoryPrivacyDurabilityTest {
         assertFalse("the unparseable quarantine keeps no excerpt", all.contains(secret))
         assertFalse("the unparseable quarantine does not fabricate the damaged vocabulary", all.contains("adn"))
     }
+
+    private fun allBytes(dir: File) = dir.walkTopDown().filter { it.isFile }
+        .joinToString("\n") { it.readText() + "\n" + it.readText(Charsets.ISO_8859_1) }
+
+    /** A note whose raw text is [secret] with the manual correction `teh` -> `the`. */
+    private fun secretNote(secret: String = "We need teh report.", uid: String = "u1") =
+        note(listOf(CorrectionDecision.MANUAL), identity = SpeakerIdentity.UNKNOWN, personId = null,
+            raw = secret, original = "teh", replacement = "the", uid = uid)
+
+    /**
+     * Round-6 N1: a blocked store still owes the operator deletion cleanup. `removeSource` must forget the
+     * source and scrub its excerpt from EVERY file, including a quarantined journal, without lifting the block.
+     * Adoption and deletion are separate authorities: learning stays refused, deletion still works.
+     */
+    @Test fun deleteWhileBlockedScrubsEveryFileIncludingQuarantine() = runBlocking {
+        val secret = "We need teh report."
+        // Malformed deletion metadata beside live rows: still contaminated, so it must be quarantined.
+        for (damage in listOf<(String) -> String>(
+            { s -> org.json.JSONObject(s).put("deletedSources", 5).toString() },
+            { s -> s.dropLast(7) },
+        )) {
+            val dir = tmp.newFolder("blocked-delete-${System.nanoTime()}")
+            val m = CorrectionMemory(dir)
+            m.learn(secretNote(secret), "phone:u1")
+            assertTrue("precondition: the journal held the raw excerpt", allBytes(dir).contains(secret))
+            File(dir, "correction-memory.json").writeText(damage(File(dir, "correction-memory.json").readText()))
+            val blocked = CorrectionMemory(dir)
+            blocked.entries()
+            blocked.removeSource("phone:u1")
+            assertFalse("deleting while blocked removes the excerpt from EVERY file", allBytes(dir).contains(secret))
+            // The block must not have been lifted by the cleanup.
+            val again = CorrectionMemory(dir)
+            again.learn(secretNote(secret), "phone:u1")
+            assertFalse("the cleanup did not re-enable learning", allBytes(dir).contains(secret))
+        }
+    }
+
+    /**
+     * Round-6 N2: the blocked marker is presence-typed. A damaged marker (`1`, `"yes"`, an object or an array)
+     * must block, not be coerced to false by `optBoolean`. Only boolean `false` and JSON `null` leave the store
+     * unblocked. The refusal must survive a restart.
+     */
+    @Test fun damagedBlockedMarkerStillBlocksAcrossRestart() = runBlocking {
+        val secret = "We need teh report."
+        for (marker in listOf("1", "\"yes\"", "\"TRUE\"", "{}", "[true]", "true")) {
+            val dir = tmp.newFolder("marker-${System.nanoTime()}")
+            File(dir, "correction-memory.json").writeText(
+                "{\"version\":1,\"entries\":[],\"deletedSources\":[],\"recoveryBlocked\":$marker}")
+            val m = CorrectionMemory(dir)
+            m.entries()
+            m.learn(secretNote(secret), "phone:probe")
+            assertFalse("a present marker ($marker) refuses learning", allBytes(dir).contains(secret))
+            val reloaded = CorrectionMemory(dir)
+            reloaded.learn(secretNote(secret), "phone:probe")
+            assertFalse("the refusal survives a restart for marker ($marker)", allBytes(dir).contains(secret))
+        }
+    }
+
+    /**
+     * Round-6 N3: a canonical blocked store is a stable terminal state. Re-opening it must not quarantine or
+     * rewrite anything, so the file count is constant across many opens (the runaway-growth defect) and the
+     * live snapshot bytes are unchanged.
+     */
+    @Test fun canonicalBlockedStoreReopenIsANoOp() = runBlocking {
+        val dir = memoryDir()
+        File(dir, "correction-memory.json").writeText(
+            "{\"version\":1,\"entries\":[],\"deletedSources\":[],\"recoveryBlocked\":true}")
+        CorrectionMemory(dir).entries()
+        val after = dir.listFiles().orEmpty().map { it.name }.sorted()
+        val bytes = File(dir, "correction-memory.json").readBytes()
+        for (i in 1..8) CorrectionMemory(dir).entries()
+        assertEquals("re-opening a canonical blocked store creates no new files",
+            after, dir.listFiles().orEmpty().map { it.name }.sorted())
+        assertTrue("the live snapshot is unchanged across re-opens",
+            File(dir, "correction-memory.json").readBytes().contentEquals(bytes))
+    }
+
+    /**
+     * Round-6 N4: the blocked transition replaces the live snapshot atomically with the durable content-free
+     * blocked document. The excerpt never survives on a restart with no mutation, and the store is blocked from
+     * the first open.
+     */
+    @Test fun blockedTransitionIsDurableAndContentFree() = runBlocking {
+        val dir = memoryDir()
+        val secret = "We need teh report."
+        File(dir, "correction-memory.json").writeText(
+            "{\"version\":1,\"entries\":[{\"id\":\"i1\",\"original\":\"teh\",\"replacement\":\"the\"," +
+                "\"personId\":\"\",\"evidence\":[{\"source\":\"phone:u1\",\"context\":\"$secret\"}]}]," +
+                "\"deletedSources\":7}")
+        val m = CorrectionMemory(dir)
+        m.entries()
+        val snap = File(dir, "correction-memory.json").readText()
+        assertTrue("the live snapshot carries the content-free blocked marker", snap.contains("\"recoveryBlocked\":true"))
+        assertFalse("the live snapshot carries no excerpt", snap.contains(secret))
+        assertFalse("no file anywhere carries the excerpt", allBytes(dir).contains(secret))
+        // Restart with no mutation: still blocked, still clean.
+        val reloaded = CorrectionMemory(dir)
+        reloaded.entries()
+        reloaded.learn(secretNote(secret), "phone:u1")
+        assertFalse("the block and the scrub survive a mutation-free restart", allBytes(dir).contains(secret))
+    }
+
+    /**
+     * Round-6 end to end: learn a real note, damage the snapshot, open (transition to blocked), delete the note
+     * while blocked, restart. The excerpt must be gone from every file at every step, the deletion must be
+     * durable, and learning must stay refused.
+     */
+    @Test fun learnDamageOpenDeleteRestartEndToEnd() = runBlocking {
+        val dir = memoryDir()
+        val secret = "We need teh report."
+        val seeded = CorrectionMemory(dir)
+        seeded.learn(secretNote(secret), "phone:u1")
+        assertTrue("learn seeded the journal excerpt", allBytes(dir).contains(secret))
+        File(dir, "correction-memory.json").writeText(
+            org.json.JSONObject(File(dir, "correction-memory.json").readText()).put("deletedSources", 9).toString())
+        val blocked = CorrectionMemory(dir)
+        blocked.entries()
+        assertFalse("the transition scrubbed the excerpt", allBytes(dir).contains(secret))
+        blocked.removeSource("phone:u1")
+        assertFalse("delete while blocked scrubbed every file", allBytes(dir).contains(secret))
+        val restarted = CorrectionMemory(dir)
+        restarted.entries()
+        restarted.learn(secretNote(secret), "phone:u1")
+        assertFalse("a mutation-free restart still refuses the late learn", allBytes(dir).contains(secret))
+    }
 }

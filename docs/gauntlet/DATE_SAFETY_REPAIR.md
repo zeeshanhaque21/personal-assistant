@@ -1,5 +1,113 @@
 # Date safety repair (critic F3 and F4)
 
+## Lead full-suite validation of date round three
+
+Actual integrated Gradle validation passes 379 core tests with zero failures/errors and two skips, plus 33 app tests with zero failures/errors/skips.
+All result XML files are fresh for this run.
+This includes compilation and execution of the app warning-helper tests, superseding the builder's standalone compile-pending limitation.
+Independent round-three date review, physical warning rendering and actual AlarmManager behavior remain unverified.
+
+## Round 2 - strict parsing, refusal specificity, overnight span (critic D1-D6)
+
+The first round fixed the F3 refusal and the F4 travel grounding, but a fresh independent date critic found six
+further defects on build `d9b9ca7` before the production date. All six are addressed here.
+
+### D1 - one strict parser for every date consumer
+
+Three lenient copies of date logic had drifted: `ActionSuggester.parse`, `ActionRunnerImpl.parseTimestamp` and
+`EventWhen.parseIso`. A new `StrictDate.kt` in `app.notebuddy.core.actions` is the single shared parser. It uses
+`SimpleDateFormat` with `isLenient = false` and a `ParsePosition` index check, so it accepts the shapes the
+on-device model actually emits (`yyyy-MM-dd HH:mm:ss`, `HH:mm`, `yyyy-MM-dd'T'HH:mm`, date-only, `Z`, `-07:00`,
+compact `-0700`, fractional `.000`) and returns `Invalid` for anything else. It reports the outcome as `Instant`
+(an explicit offset was present, so the instant is authoritative), `Wall` (no offset, so the fields are wall-clock
+in the caller's zone) or `Invalid` (do not invent an instant). All three consumers now call it.
+
+### D2 - invalid input is refused, not rolled
+
+Lenient `SimpleDateFormat` rolled `2026-02-31` to March 3, `25:61` to the next day and silently dropped a
+trailing `banana`. `StrictDate` requires full-string consumption and in-range fields, so all three are `Invalid`.
+The runner no longer turns a non-blank but unparseable `begin_time` into a silent now+1h alarm: it refuses with
+`Reminder time could not be read; re-suggest the action before scheduling`. A blank value is still the model
+giving no time at all, so the documented one-hour default is kept. The suggester leaves an invalid `begin_time`
+exactly as the model wrote it, so `flagActionDates` keeps it uncertain rather than stamping a rolled instant.
+
+### D3 - an overnight end keeps its own next day
+
+The old shift re-anchored every endpoint onto the named day, so a 23:00 to 01:00 next-day pairing collapsed onto
+one day and produced a negative span. The shift is now computed as the calendar-day delta that moves the begin
+onto the named day (`daysBetween`), and the same delta is applied to the end (`addDays`), so the end's own
+next-day relationship survives. A zero delta (already-correct day, or an explicit offset) leaves the model's own
+instants untouched; a zero delta must not re-anchor, which would snap a correct future date onto today.
+
+### D4 - DST gap and overlap are uncertain, not guessed
+
+A wall time inside a spring-forward gap does not exist in the recording zone, and one inside a fall-back overlap
+happens twice. `StrictDate.zoneProblem` classifies both via `ZoneId.rules.getValidOffsets`, and
+`StrictDate.resolve` returns null for either, so the caller surfaces uncertainty instead of letting `Calendar`
+silently roll 02:30 to 03:30 or silently pick one 01:30.
+
+### D5 - the display comment told the truth about the zone
+
+`EventWhen` claimed to format the recording wall time but formatted the device zone. It now shows an
+offset-bearing stamp in the zone it names (`StrictDate.explicitZone`) so a travelled device keeps the recorded
+clock, and only an offset-less legacy value falls back to the device zone. The comment matches the code.
+
+### D6 - the refusal points at recovery, not a missing edit surface
+
+Both refusal messages said "re-suggest or edit", but there is no edit surface. Both now say "re-suggest the
+action before scheduling".
+
+### Round 2 changes by file
+
+- `StrictDate.kt` (new): the shared strict parser, `Result.Instant`/`Result.Wall`/`Result.Invalid`,
+  `zoneProblem`, `resolve`, `explicitZone`, `hasExplicitOffset`.
+- `ActionSuggester.kt`: `parse` delegates to `StrictDate`; `groundDates` leaves an invalid begin unstamped,
+  shifts the end by the begin's day delta and never re-anchors a correct or explicit date; new `daysBetween` and
+  `addDays` helpers.
+- `ActionRunnerImpl.kt`: `parseTimestamp` delegates to `StrictDate`; `parseReminderInstant` refuses a non-blank
+  invalid value and both messages say "re-suggest".
+- `EventWhen.kt`: offset-aware display zone via `StrictDate.explicitZone`; the comment matches the code.
+- `ActionSuggesterTest.kt`: `correctDateAndWeekdaylessTranscriptAreUntouched` renamed to
+  `correctDateAndWeekdaylessTranscriptAreRestampedWithTheRecordingZoneOffset`, since the value is deliberately
+  re-stamped rather than left untouched.
+- `DateSafetyRegressionTest.kt`: six more tests (strict accept/reject, explicit offset wins, DST gap and
+  overlap, invalid begin left unstamped, correct day survives travel, overnight end keeps its day).
+
+### Round 2 executed proof
+
+Executed in the isolated freshly compiled JVM harness at `build/gauntlet-date-only`, no Gradle, no adb, no device,
+no backend:
+
+- `DateRound2Probe` (project-local, `build/gauntlet/DateRound2Probe.java`, literal cases) against the fixed
+  sources: fifteen cases, all pass, zero fail. D1 all eight accepted shapes stamp with the recording offset; D2
+  all three invalid shapes stay unstamped and the runner refuses both garbage values; D3 the overnight span is
+  120 minutes; D6 the past message no longer says "edit".
+- The same probe against the pre-fix sources showed the fail-first: `2026-02-31` to March 3, `25:61` rolled,
+  `banana` stripped, the runner scheduled garbage, and the message said "edit".
+- JUnitCore: `ActionSuggesterTest` 23 OK, `RecordingDateGroundingTest` 6 OK, `DateSafetyRegressionTest` 12 OK,
+  `ActionRunnerTest` 5 OK. Forty-six tests, all green.
+- `DateCriticHarness` multi-zone: device defaults America/Los_Angeles, UTC and Asia/Tokyo all yield
+  `2026-09-21T10:00:00-07:00`.
+- `EventWhenProbe`: offset stamp reads as `Mon 21 Sep, 10:00 AM`, legacy form the same, garbage returns null.
+
+Still source-only, awaiting the lead's serialized Gradle run: `SuggestionWarningVisibilityTest.kt` cannot compile
+standalone because `Suggestions.kt` mixes the pure helper with Compose; the Compose warning row is not rendered;
+the real `AlarmManager` path is not executed, only the pure `parseReminderInstant` seam.
+
+### Round 2 owned files
+
+- `app/android/core/src/main/kotlin/app/notebuddy/core/actions/StrictDate.kt` (new)
+- `app/android/core/src/main/kotlin/app/notebuddy/core/llm/ActionSuggester.kt`
+- `app/android/core/src/main/kotlin/app/notebuddy/core/actions/ActionRunnerImpl.kt`
+- `app/android/core/src/main/kotlin/app/notebuddy/core/actions/EventWhen.kt` (lead-approved narrow scope)
+- `app/android/app/src/main/kotlin/app/notebuddy/ui/note/Suggestions.kt`
+- `app/android/core/src/test/kotlin/app/notebuddy/core/llm/ActionSuggesterTest.kt`
+- `app/android/core/src/test/kotlin/app/notebuddy/core/llm/RecordingDateGroundingTest.kt`
+- `app/android/core/src/test/kotlin/app/notebuddy/core/actions/DateSafetyRegressionTest.kt`
+- `app/android/app/src/test/kotlin/app/notebuddy/ui/note/SuggestionWarningVisibilityTest.kt` (compile-pending)
+- `build/gauntlet/DateRound2Probe.java` (project-local reproducing probe)
+- `docs/gauntlet/DATE_SAFETY_REPAIR.md` (this file)
+
 ## Lead validation supplement
 
 The lead approved the narrow `EventWhen.kt` display-consumer ownership extension.
@@ -78,7 +186,7 @@ Covers the `warning(action)` extraction that feeds the visible card row: past, u
 Executed in an isolated freshly compiled JVM harness at `build/gauntlet-date-only`, with no Gradle, no adb, no serial, no shared device and no backend call:
 
 - Kotlin compile of the changed core sources plus the three core test files against `android.jar`, the existing compiled core and domain class dirs, kotlin-stdlib 2.4.10, coroutines 1.11.0 and junit 4.13.2. Compile exit 0, zero errors.
-- JUnitCore run: `RecordingDateGroundingTest` 6 tests OK, `DateSafetyRegressionTest` 6 tests OK, `ActionRunnerTest` 5 tests OK. Seventeen tests, all green.
+- JUnitCore run: `RecordingDateGroundingTest` 6 tests OK, `DateSafetyRegressionTest` 6 tests OK, `ActionRunnerTest` 5 tests OK. Seventeen tests, all green in round 1. Round 2 raises the total to forty-six: `ActionSuggesterTest` 23, `RecordingDateGroundingTest` 6, `DateSafetyRegressionTest` 12, `ActionRunnerTest` 5.
 - The original `DateCriticHarness` recompiled against the fixed overlay: device defaults America/Los_Angeles, UTC and Asia/Tokyo all now yield `2026-09-21T10:00:00-07:00`, closing the F4 baseline that previously yielded 10:00, 03:00 and 18:00.
 - A standalone compile and run of the exact `warning()` body against the real `SuggestedAction` class confirmed the extraction for all five cases.
 - A reflection probe of `EventWhenKt.eventWhen` confirmed the offset stamp reads as `Mon 21 Sep, 10:00 AM` and the legacy form still parses.
@@ -101,4 +209,79 @@ Self-Review: Types clean. Imports verified. No debug artifacts. All acceptance c
 
 ## Open item flagged for the lead
 
-`EventWhen.kt` was edited outside the assigned ownership list; it is the display consumer of the changed stamp shape and the change is one offset-aware parse fallback. Confirm ownership before merge.
+`EventWhen.kt` is now in the lead-approved narrow consumer scope, so the round-1 ownership flag is closed. The
+round-2 change there is one offset-aware display zone plus a corrected comment.
+
+Round 2 has not been self-approved. It awaits the fresh independent date critic.
+
+The `SuggestionWarningVisibilityTest.kt` file, the Compose warning row and the real `AlarmManager` path remain
+awaiting the lead's serialized Gradle and device runs; nothing here claims they executed.
+
+## Round 3: the second independent date critic's B1-B5 (build after `08503d8`)
+
+The second fresh date critic returned verdict FAIL on five blockers, all reproduced fail-first against the round-2
+source by `build/gauntlet/DateRound3Probe.java` (21 cases) before any fix. The five are:
+
+- B1: an explicit-offset begin was shifted onto the named day but its end was not, splitting a correct span into a
+  bogus multi-day gap (the critic measured 17370 and 17400 minutes where 120 was intended).
+- B2: the calendar prefill defaulted a non-blank invalid begin to now and passed a negative end, and the card only
+  flagged an invalid begin, never an invalid or negative end.
+- B3: a shift that landed on a DST gap or overlap was silently resolved and stamped as a certain instant.
+- B4: a time-only begin was anchored to the real clock day (the day the note was processed), not the recording day.
+- B5: the `Z` patterns accepted named zones (`PST`, `CST`, `IST`, `BST`) and loose shapes (`26-10-03`, `.5`).
+
+## Changes by file (round 3)
+
+### StrictDate.kt
+
+A structural `SHAPE` regex gates every parse before any formatter runs, allowing only a numeric ISO offset or `Z`,
+a four-digit year, and an exactly three-digit fraction; named zones, two-digit years and one-digit fractions are
+refused as `Invalid`. A `TIME_ONLY` regex marks a bare clock time, and `Result.Wall` carries a `timeOnly` flag so a
+caller knows its day must come from the recording anchor. New `daysBetween`, `addDays` and `zoneProblemAfterDays`
+helpers do local-calendar arithmetic: `addDays` works on the `LocalDateTime` so a spring-forward target stays at its
+named wall time and `getValidOffsets` can report the gap (returning null instead of rolling 02:30 to 03:30).
+
+### ActionSuggester.kt
+
+`groundDates` computes one `shiftDays` delta from the begin and applies it to BOTH endpoints through `shiftOrRaw`,
+whether or not either carries an explicit offset, so an explicit begin and end keep their true span. A shift landing
+on a DST gap or overlap yields null and the endpoint is left raw for the uncertain flag. `parse` takes an optional
+recording anchor so a time-only value anchors to the recording day; `flagActionDates` passes `anchor.millis` and now
+also warns when a present end is invalid or not after the begin.
+
+### ActionRunnerImpl.kt
+
+A new pure `calendarRange(beginTime, endTime, nowMillis, format)` decision seam, called by the real
+`startCalendarEvent`, refuses an explicit invalid begin or end and an end not after the begin with a fixed actionable
+message, while a blank begin keeps the documented now-plus-one-hour default. The now-unused `parseTime` wrapper was
+removed.
+
+### Tests
+
+`DateSafetyRegressionTest` gains five tests (B1 uniform delta over four pairings, B2 refusal and blank default, B3 gap
+and overlap left raw, B4 time-only recording-day anchor, B5 named-zone and loose-shape rejection with the numeric
+shapes still accepted). `RecordingDateGroundingTest` gains one test for the B2 end warning, including the blank end
+that must not warn.
+
+## Executed proof (round 3)
+
+Executed in the isolated freshly compiled JVM harness at `build/gauntlet-date-only/fresh3`, with no Gradle, no adb,
+no serial, no shared device and no backend call:
+
+- Kotlin compile of the four changed core sources plus the four core test files: exit 0, zero errors, zero warnings.
+- `DateRound3Probe` 21 cases PASS, 0 FAIL, covering every B1-B5 falsifier.
+- `DateRound2Probe` 15 cases PASS, 0 FAIL, no regression on the round-2 D1-D6 fixes.
+- `DateCriticHarness` multi-zone: device defaults America/Los_Angeles, UTC and Asia/Tokyo all yield
+  `2026-09-21T10:00:00-07:00` for a delayed-processed `tomorrow at ten`, closing the F4 baseline.
+- JUnitCore: `ActionSuggesterTest` 23 OK, `RecordingDateGroundingTest` 7 OK, `DateSafetyRegressionTest` 17 OK,
+  `ActionRunnerTest` 5 OK. Fifty-two tests, all green.
+
+## Executed versus source-only (round 3)
+
+Source-only, not executed here, awaiting the lead's serialized Gradle run: the app-module
+`SuggestionWarningVisibilityTest.kt` (compile-pending, its logic still proved by the standalone warning probe), the
+`SuggestionCard` Compose rendering of the warning row, and the real `AlarmManager` path. Nothing here claims they
+executed. A `DateRound3Probe` B1 pairing with an offset-less end reads the end in the recording zone and then shifts
+it by the same delta; the explicit-offset and offset-less permutations are both covered.
+
+Round 3 has not been self-approved. It awaits a further fresh independent date critic.

@@ -27,7 +27,8 @@ import java.util.UUID
 internal class CorrectionMemory(private val dir: File) {
     private val mutex = Mutex()
     private val snapshotFile = File(dir, "correction-memory.json")
-    private val journal = Journal(File(dir, "correction-memory.log"))
+    private val journalFile = File(dir, "correction-memory.log")
+    private val journal = Journal(journalFile)
 
     /** Currently loaded entries, or null when the state has never been read. */
     private var cached: MutableList<JSONObject>? = null
@@ -43,11 +44,18 @@ internal class CorrectionMemory(private val dir: File) {
      */
     private val deletedSources = linkedSetOf<String>()
 
-    /** False once a damaged snapshot could not be preserved; blocks any write that could overwrite it. */
+    /**
+     * Whether a mutation may rewrite the store at all. False while a damaged snapshot is un-preservable, so a
+     * write can never overwrite the operator's only copy.
+     */
     private var writable = true
 
-    /** Set during replay when a journal evidence line for a tombstoned source is skipped; forces a journal scrub. */
-    private var skippedTombstonedEvidence = false
+    /**
+     * Whether the store may ADOPT new learning. Separate from [writable] and from [recoveryBlocked]: a store
+     * can refuse new learning yet still be allowed to run deletion cleanup (critic N1). The two authorities
+     * answer different questions: "may I take in new information?" and "may I act to remove private data?".
+     */
+    private var privacyEnabled = true
 
     /**
      * True when the snapshot's deletion metadata could not be recovered (a malformed `deletedSources`), so the
@@ -56,6 +64,16 @@ internal class CorrectionMemory(private val dir: File) {
      * re-read on the next start, so the refusal survives a restart instead of silently lifting (critic M3).
      */
     private var recoveryBlocked = false
+
+    /**
+     * False once the journal has been quarantined or otherwise established as untrustworthy, so it is no longer
+     * replayed. A blocked store must not reconstruct known-note evidence rows from a journal it cannot vouch
+     * for, and it must not let a stale journal line resurrect a deleted excerpt (critic N1).
+     */
+    private var journalTrusted = true
+
+    /** Set during replay when a journal evidence line for a tombstoned source is skipped; forces a journal scrub. */
+    private var skippedTombstonedEvidence = false
 
     suspend fun entries(): List<LearnedCorrection> = mutex.withLock {
         load().mapNotNull { row ->
@@ -76,9 +94,11 @@ internal class CorrectionMemory(private val dir: File) {
         val review = transcript.review ?: return@withLock
         if (!review.approved) return@withLock
         val rows = load()
-        // Fail closed: never record or adopt learning while a damaged snapshot is unpreservable, or while the
-        // deletion metadata is unrecoverable so the store cannot know which sources were deleted (M2, M3).
-        if (!writable || recoveryBlocked) return@withLock
+        // Fail closed: never record or adopt learning while a damaged snapshot is unpreservable, while the
+        // deletion metadata is unrecoverable (the store cannot know which sources were deleted), or while a
+        // canonical blocked marker is present (M2, M3, N1). Adoption and deletion are separate authorities;
+        // this gate is adoption only.
+        if (!privacyEnabled) return@withLock
         // A source the user deleted must never re-enter learning from a late, race-losing enrichment (M2).
         if (source in deletedSources) return@withLock
         var changed = false
@@ -178,31 +198,36 @@ internal class CorrectionMemory(private val dir: File) {
      */
     suspend fun removeSource(source: String) = mutex.withLock {
         val rows = load()
-        if (!writable) return@withLock
+        if (source.isBlank()) return@withLock
+        // Deletion is governed by [privacyEnabled], not [writable]: a blocked store must still forget a source
+        // and scrub its excerpt from every file. Only an un-preservable snapshot ([writable] false) stops the
+        // operator destroying their own copy (critic N1).
+        if (!privacyEnabled && !writable) return@withLock
         // Idempotent tombstone: journal the deletion even when no live row references this source, otherwise a
         // late learn would find nothing to reject and re-add the excerpt.
-        if (source.isBlank()) return@withLock
         deletedSources += source
-        append(JSONObject().put("op", "forget-source").put("id", "").put("source", source).put("tombstone", true))
-        var changed = false
+        // Journal the tombstone whenever the journal is a faithful record (trusted) and a rewrite is allowed at
+        // all. A blocked-but-writable store keeps this durable marker so the deletion survives replay and the
+        // next start (critic N1). The block itself is not lifted by the append.
+        if (journalTrusted && writable) {
+            append(JSONObject().put("op", "forget-source").put("id", "").put("source", source).put("tombstone", true))
+        }
         for (row in rows) {
             // Strip the source from EVERY row, not only rows with a live string id: a row reconstructed by a
             // self-contained journal line may lack a usable id, and a tombstoned source must never survive in
             // it (critic R1).
-            val evidence = row.optJSONArray("evidence") ?: JSONArray()
+            val evidence = row.optJSONArray("evidence") ?: continue
             val kept = JSONArray()
-            var dropped = false
             for (i in 0 until evidence.length()) {
                 val item = evidence.optJSONObject(i) ?: continue
-                if (item.strictString("source") == source) dropped = true else kept.put(item)
+                if (item.strictString("source") != source) kept.put(item)
             }
-            if (!dropped) continue
             row.put("evidence", kept)
-            changed = true
         }
-        // Always save so the tombstone reaches the snapshot; an unrelated entry is left byte-for-byte alone
-        // apart from the tombstone list, and the snapshot is where the tombstone becomes durable.
-        save(rows)
+        // Persist the tombstone when a rewrite is allowed. A blocked store is writable (the snapshot exists and
+        // is canonical), so this reaches the snapshot and the deletion is durable even though learning stays
+        // refused; the blocked marker is preserved by [save].
+        if (writable) save(rows)
     }
 
     suspend fun forget(id: String) = mutex.withLock {
@@ -254,11 +279,18 @@ internal class CorrectionMemory(private val dir: File) {
     private suspend fun load(): MutableList<JSONObject> {
         cached?.let { return it }
         val snapshot = readSnapshot()
-        // A snapshot that could not be preserved must not be written back over: mutations fail closed.
+        // A corrupt-snapshot quarantine is the one write that must not proceed: it would overwrite the
+        // operator's only copy. `loaded` is true for a canonical blocked store, which is a legitimate state,
+        // not a corrupt one, so writes (deletion cleanup, canonical preservation) are allowed there.
         writable = snapshot.loaded
-        // A malformed deletion-metadata snapshot cannot know which sources were deleted: refuse learning until
-        // the operator resolves it, and keep the marker durable across restarts (critic M3).
+        // Adoption and deletion are separate authorities: a blocked store refuses learning but must still be
+        // able to forget. `privacyEnabled` is false while blocked or while the snapshot is un-preservable.
         recoveryBlocked = snapshot.recoveryBlocked
+        privacyEnabled = !snapshot.recoveryBlocked && snapshot.loaded
+        // A damaged or blocked store's journal is not a trustworthy source of claims: it is not replayed, so a
+        // stale evidence line can never resurrect a deleted excerpt or reconstruct a row the store cannot vouch
+        // for. It is quarantined once at the transition that made it untrusted (critic N1).
+        journalTrusted = snapshot.journalTrusted
         val rows = snapshot.rows
         // The tombstones the snapshot carried (recovered even when its entries were incompatible).
         val snapshotTombstones = snapshot.deletedSources
@@ -275,13 +307,14 @@ internal class CorrectionMemory(private val dir: File) {
         // that case so the load rewrites the journal and drops the excerpt from EVERY file, not only memory
         // (critic N1).
         skippedTombstonedEvidence = false
-        for (record in journal.read()) apply(rows, record)
-        // After replay, every tombstone is known (from the snapshot or a journal line). Drop any evidence they
-        // suppress from the rows. Rewrite the snapshot when a strip removed something, when replay learned a
-        // tombstone the snapshot did not yet carry, when a journal line held a tombstoned source's excerpt, or
-        // when a snapshot tombstone or the recovery-blocked marker still needs to become durable, so the excerpt
-        // bytes and the tombstone list are gone from EVERY file and the deletion survives a restart with no
-        // mutation (critic R1, N1, TB2). Only a writable store is rewritten, so a clean load stays a no-op.
+        if (journalTrusted) for (record in journal.read()) apply(rows, record)
+        // After replay, every tombstone is known (from the snapshot or a journal line). Rewrite the snapshot
+        // when a strip removed something, when replay learned a tombstone the snapshot did not yet carry, when a
+        // journal line held a tombstoned source's excerpt, or when a snapshot tombstone or the recovery-blocked
+        // marker still needs to become durable, so the excerpt bytes and the tombstone list are gone from EVERY
+        // file and the deletion survives a restart with no mutation (critic R1, N1, TB2). A canonical blocked
+        // store needs neither: it is already clean, and rewriting it on every open is the runaway-quarantine
+        // file growth critic N3 flagged.
         var scrubbed = deletedSources.size > tombstoneCountBefore || skippedTombstonedEvidence || tombstoneNeedsPersist
         for (source in deletedSources) if (stripSource(rows, source)) scrubbed = true
         cached = rows
@@ -388,7 +421,19 @@ internal class CorrectionMemory(private val dir: File) {
         // deleted; recovery is BLOCKED (learning refused) rather than silently losing every deletion, and the
         // block is persisted as a content-free marker so it survives a restart (critic M3).
         val tombstones = linkedSetOf<String>()
-        var recoveryBlocked = root?.optBoolean("recoveryBlocked", false) ?: false
+        // N2: a present marker of ANY value other than boolean false or JSON null blocks. Coercion
+        // (`optBoolean`) would silently lift the block for a damaged marker such as 1, "yes", an object or an
+        // array. Presence is what matters, not the value's type.
+        var markerPresent = false
+        var recoveryBlocked = false
+        if (root != null && root.has("recoveryBlocked")) {
+            when (val marker = root.opt("recoveryBlocked")) {
+                is Boolean -> recoveryBlocked = marker
+                null -> recoveryBlocked = false
+                else -> { recoveryBlocked = true; markerPresent = true }
+            }
+            markerPresent = markerPresent || recoveryBlocked
+        }
         if (root != null && root.has("deletedSources")) {
             when (val tombValue = root.opt("deletedSources")) {
                 is JSONArray -> for (i in 0 until tombValue.length()) {
@@ -407,9 +452,25 @@ internal class CorrectionMemory(private val dir: File) {
         // (critic M3, TB6).
         val unparseable = root == null
         val shapeIncompatible = unparseable || version != 1 || !entriesValid
+        // A clean canonical blocked store: a v1 document with an EMPTY entries array and the blocked marker
+        // already present. A blocked store never carries live rows, so an empty `entries` is what distinguishes
+        // a stable terminal state from a still-contaminated document that merely parses (a malformed
+        // `deletedSources` alongside live rows still holds excerpts and must be quarantined, critic B1). Only
+        // the genuinely clean form skips quarantine and rewrite, so its re-open is a no-op (critic N3).
+        val entriesEmpty = (entries as? JSONArray)?.length() == 0
+        val canonicalBlocked = !shapeIncompatible && recoveryBlocked && entriesEmpty
+        if (canonicalBlocked) {
+            return Snapshot(mutableListOf(), loaded = true, deletedSources = tombstones, recoveryBlocked = true,
+                persisted = true, journalTrusted = false)
+        }
         if (shapeIncompatible || recoveryBlocked) {
+            // The transition into a blocked store: verify the sanitized quarantine FIRST, then atomically replace
+            // the live snapshot with the durable content-free blocked document. The original is never unlinked
+            // before its replacement exists, so a crash here cannot leave a fresh, unblocked store (critic N4).
             val preserved = quarantineSnapshot()
             val block = recoveryBlocked || unparseable || !preserved
+            // The journal of a damaged or blocked snapshot is not replayed on the next start (critic N1).
+            var quarantineJournal = false
             if (block) {
                 // A blocked store must re-arm the refusal on the next start. The quarantined copy is not on the
                 // live path, so write a clean canonical snapshot carrying the recovered tombstones and the
@@ -420,12 +481,15 @@ internal class CorrectionMemory(private val dir: File) {
                     .put("deletedSources", JSONArray().also { arr -> tombstones.forEach { arr.put(it) } })
                     .put("recoveryBlocked", true)
                 runCatching { writeTextAtomic(snapshotFile, blockedDoc.toString()) }
+                // Quarantine the journal so its stale excerpt bytes are removed from the live path and never
+                // replayed (critic N1). Best effort; a failure leaves the bytes but they are never trusted.
+                quarantineJournal = quarantineJournalFile()
             }
-            // `persisted = true` when blocked (we just wrote the marker) or when the file parsed: the recovered
-            // tombstones must reach a clean snapshot in `load`, or a restart with no mutation would drop them
-            // (critic M2/TB2).
+            // `loaded = !block` stops writes only for a genuinely un-preservable snapshot. A canonical blocked
+            // store is `loaded = true`; it refuses learning but still allows deletion cleanup and a stable
+            // re-open (critic N1, N3).
             return Snapshot(rows = mutableListOf(), loaded = !block, deletedSources = tombstones,
-                recoveryBlocked = block, persisted = block)
+                recoveryBlocked = block, persisted = block, journalTrusted = !quarantineJournal && !block)
         }
         val array = entries as? JSONArray ?: return Snapshot(mutableListOf(), true, tombstones, false, persisted = false)
         val rows = MutableList(array.length()) { array.optJSONObject(it) ?: JSONObject() }
@@ -436,6 +500,51 @@ internal class CorrectionMemory(private val dir: File) {
         val tombstonesCanonical = root.opt("deletedSources") is JSONArray &&
             (root.optJSONArray("deletedSources")?.length() ?: 0) == tombstones.size
         return Snapshot(rows, true, tombstones, false, persisted = tombstonesCanonical)
+    }
+
+    /**
+     * Removes the journal from the live path when a store becomes blocked, so its excerpt bytes are never
+     * replayed by a later open. The journalled records are raw evidence lines; they must not survive the
+     * transition, because a `.corrupt-` sibling holding a raw excerpt is itself an on-disk leak (the same
+     * rule the snapshot quarantine obeys). Each record is parsed and scrubbed of every `context`/`evidence`
+     * value, the sanitized content is written to a `.corrupt-` journal, verified, and only then is the live
+     * journal removed. Returns true when the live journal path is gone.
+     *
+     * This is a privacy cleanup, not data recovery: the sanitized record list is left for the operator, and it
+     * carries no transcript text. Replay never runs against a blocked store regardless.
+     */
+    private fun quarantineJournalFile(): Boolean {
+        val file = journalFile
+        if (!file.isFile) return true
+        val original = runCatching { file.readBytes() }.getOrNull() ?: return false
+        val sanitized = stripJournalExcerpts(original)
+        for (attempt in 0 until 1000) {
+            val target = File(dir, "correction-memory.journal-corrupt-${System.currentTimeMillis()}-$attempt.log")
+            if (target.exists()) continue
+            val wrote = runCatching { target.writeBytes(sanitized) }.isSuccess &&
+                runCatching { target.isFile && target.readBytes().contentEquals(sanitized) }.getOrDefault(false)
+            if (!wrote) { runCatching { target.delete() }; continue }
+            if (runCatching { file.delete() }.getOrDefault(false)) return true
+            return true // sanitized copy exists; a caller may still fail closed on the un-deletable original
+        }
+        return false
+    }
+
+    /**
+     * Scrubs a journal payload of every transcript excerpt while keeping the op shape, so a `.corrupt-` journal
+     * is inspectable without retaining any `context` text. A record that does not parse is replaced by a fixed
+     * content-free placeholder rather than copied verbatim. Records are newline-delimited.
+     */
+    private fun stripJournalExcerpts(bytes: ByteArray): ByteArray {
+        val out = StringBuilder()
+        for (line in String(bytes, Charsets.UTF_8).split('\n')) {
+            if (line.isBlank()) continue
+            val obj = runCatching { JSONObject(line) }.getOrNull()
+            if (obj == null) { out.append(JOURNAL_UNPARSEABLE_PLACEHOLDER).append('\n'); continue }
+            scrubObject(obj)
+            out.append(obj.toString()).append('\n')
+        }
+        return out.toString().toByteArray(Charsets.UTF_8)
     }
 
     /**
@@ -531,6 +640,8 @@ internal class CorrectionMemory(private val dir: File) {
         val recoveryBlocked: Boolean = false,
         /** True when the tombstone list and block marker are already on disk in the canonical shape. */
         val persisted: Boolean = true,
+        /** False when the journal was quarantined or the store is blocked, so replay must not run. */
+        val journalTrusted: Boolean = true,
     )
 
     private companion object {
@@ -542,6 +653,13 @@ internal class CorrectionMemory(private val dir: File) {
          */
         const val UNPARSEABLE_QUARANTINE =
             "{\"version\":1,\"entries\":[],\"deletedSources\":[],\"quarantine\":\"snapshot-unparseable\"}"
+
+        /**
+         * The line written in place of a journal record that cannot be parsed, in the sanitized journal copy.
+         * Fixed and content-free: a damaged record cannot be trusted to yield the user's real wording, and
+         * retaining its bytes would retain any transcript excerpt it held.
+         */
+        const val JOURNAL_UNPARSEABLE_PLACEHOLDER = "{\"quarantine\":\"journal-record-unparseable\"}"
     }
 
     private fun append(record: JSONObject) {

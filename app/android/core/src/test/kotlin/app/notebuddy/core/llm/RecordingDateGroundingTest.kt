@@ -97,4 +97,21 @@ class RecordingDateGroundingTest {
         val flagged = ActionSuggester.flagActionDates(note(), listOf(action), Instant.parse("2026-10-02T00:00:00Z").toEpochMilli()).single()
         assertNull(flagged.evidence)
     }
+
+    /**
+     * Critic B2: a present but invalid end, or one not after the begin, must warn even when the begin is fine,
+     * otherwise the calendar prefill would open a zero or negative span. A blank end is not a warning.
+     */
+    @Test fun invalidOrNegativeEndIsFlaggedWhileBlankEndIsNot() {
+        val now = Instant.parse("2026-10-02T00:00:00Z").toEpochMilli()
+        val invalid = SuggestedAction("a", ActionType.CALENDAR_EVENT,
+            mapOf("begin_time" to "2027-01-01T10:00:00-08:00", "end_time" to "garbage"), ActionTier.CONFIRM, ActionState.PENDING, null)
+        assertTrue(ActionSuggester.flagActionDates(note(), listOf(invalid), now).single().evidence!!.contains("End time"))
+        val negative = SuggestedAction("a", ActionType.CALENDAR_EVENT,
+            mapOf("begin_time" to "2027-01-01T10:00:00-08:00", "end_time" to "2027-01-01T09:00:00-08:00"), ActionTier.CONFIRM, ActionState.PENDING, null)
+        assertTrue(ActionSuggester.flagActionDates(note(), listOf(negative), now).single().evidence!!.contains("End time"))
+        val blankEnd = SuggestedAction("a", ActionType.CALENDAR_EVENT,
+            mapOf("begin_time" to "2027-01-01T10:00:00-08:00", "end_time" to ""), ActionTier.CONFIRM, ActionState.PENDING, null)
+        assertNull(ActionSuggester.flagActionDates(note(), listOf(blankEnd), now).single().evidence)
+    }
 }

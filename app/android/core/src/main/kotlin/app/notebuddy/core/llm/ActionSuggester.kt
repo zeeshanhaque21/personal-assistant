@@ -2,6 +2,7 @@ package app.notebuddy.core.llm
 
 import android.content.Context
 import android.util.Log
+import app.notebuddy.core.actions.StrictDate
 import app.notebuddy.domain.ActionState
 import app.notebuddy.domain.ActionTier
 import app.notebuddy.domain.ActionType
@@ -203,11 +204,20 @@ internal class ActionSuggester(
             return actions.map { action ->
                 if (action.type != ActionType.CALENDAR_EVENT && action.type != ActionType.REMINDER) return@map action
                 // F4: read the stamped time in the same zone it was written in. An offset-bearing stamp
-                // carries its own zone, so this also honours a string grounded elsewhere in an earlier run.
-                val begin = action.arguments["begin_time"]?.let { parse(it, anchor.zone) }
+                // carries its own zone, so this also honours a string grounded elsewhere in an earlier run. The
+                // recording anchor is passed so a time-only begin is read on the recording day.
+                val begin = action.arguments["begin_time"]?.let { parse(it, anchor.zone, anchor.millis) }
+                val rawEnd = action.arguments["end_time"]
+                val end = rawEnd?.let { parse(it, anchor.zone, anchor.millis) }
                 val warnings = buildList {
                     if (anchor.uncertain || begin == null) add("Recording time, timezone or proposed date is uncertain")
                     if (begin != null && begin < nowMillis) add("Proposed date is in the past")
+                    // A present but invalid end, or one not after the begin, must warn: the calendar prefill would
+                    // otherwise open a zero or negative span. A blank end is missing, not invalid, so it does not
+                    // warn here; the runner keeps its documented one-hour default.
+                    if (!rawEnd.isNullOrBlank() && (end == null || (begin != null && end <= begin))) {
+                        add("End time is invalid or before the start")
+                    }
                 }
                 if (warnings.isEmpty()) action else action.copy(evidence =
                     listOfNotNull(action.evidence, "Review date: ${warnings.joinToString("; ")}").joinToString("\n"))
@@ -271,10 +281,11 @@ internal class ActionSuggester(
             return calls.map { call ->
                 val action = DeviceAction.from(call.intent)
                 if (action != DeviceAction.CREATE_CALENDAR_EVENT && action != DeviceAction.SCHEDULE_NOTIFICATION) return@map call
-                // F4: the model read the wall clock out of the transcript, so parse it in the recording
-                // zone. An explicit offset on the string wins (parse tries that pattern first); a legacy
-                // offset-less string is read in the recording zone, never the device default.
-                val begin = call.params["begin_time"]?.let { parse(it, zone) } ?: return@map call
+                val rawBegin = call.params["begin_time"] ?: return@map call
+                // Strict: an unparseable or invalid begin (2026-02-31, 25:61, ...banana) is left exactly as the
+                // model wrote it, so flagActionDates keeps it uncertain - never a silently grounded instant. The
+                // recording anchor is passed so a time-only begin lands on the recording day, not the clock day.
+                val begin = parse(rawBegin, zone, nowMillis) ?: return@map call
                 // "next <weekday>" and "tomorrow" name one day exactly, so the date is compared as a date.
                 // A bare weekday is the table's first matching line, and the model naming any later Tuesday
                 // is still a Tuesday, so there only the weekday is compared and the date is left alone.
@@ -292,21 +303,22 @@ internal class ActionSuggester(
                         cal.get(java.util.Calendar.DAY_OF_WEEK) == named.get(java.util.Calendar.DAY_OF_WEEK)
                     }
                 }
-                // The day the transcript named (or the model's own correct day), keeping the time of day the
-                // model read out of the transcript.
-                val offset = said?.offsetDays ?: 0
-                val day = if (alreadyRight) begin else onDay(today, offset, begin, zone)
-                val end = call.params["end_time"]?.let { parse(it, zone) }
-                val endDay = end?.let { if (alreadyRight) it else onDay(today, offset, it, zone) }
-                // F4 residual: always re-stamp so the value carries the recording-zone offset, whether or not
-                // the date moved. Leaving the model's already-correct day offset-less let the runner read it
-                // back in the device's current zone after travel and fire at the wrong instant. Re-stamping an
-                // already-offset value keeps the same instant; a value that did not parse never reaches here.
-                call.copy(
-                    params = call.params +
-                        ("begin_time" to stamp(day, zone)) +
-                        (if (endDay != null) mapOf("end_time" to stamp(endDay, zone)) else emptyMap()),
-                )
+                // One shift delta, computed from the begin and applied to BOTH endpoints, so an overnight pairing
+                // (23:00 -> 01:00 next day) keeps its own next-day relationship. The delta is applied whether or
+                // not an endpoint carries an explicit offset: a shifted begin with an unshifted end would be a
+                // bogus multi-day span, and an explicit offset fixes only the ZONE, not the day the transcript
+                // named. A zero delta leaves the model's own instants untouched.
+                val shiftDays = if (alreadyRight) 0 else StrictDate.daysBetween(begin, said!!.dayMillis, zone)
+                val day = shiftOrRaw(begin, shiftDays, zone)
+                val rawEnd = call.params["end_time"]
+                val endDay = rawEnd?.let { parse(it, zone, nowMillis) }?.let { end ->
+                    shiftOrRaw(end, shiftDays, zone)
+                }
+                // A shift that lands on a DST gap or overlap cannot be placed in the zone; leave that endpoint
+                // raw so flagActionDates keeps it uncertain instead of stamping a guessed instant.
+                val stampBegin = day?.let { mapOf("begin_time" to stamp(it, zone)) }.orEmpty()
+                val stampEnd = if (day != null && endDay != null) mapOf("end_time" to stamp(endDay, zone)) else emptyMap()
+                call.copy(params = call.params + stampBegin + stampEnd)
             }
         }
 
@@ -353,6 +365,15 @@ internal class ActionSuggester(
         }
 
         /**
+         * [millis] moved by [days] calendar days in [zone], or null when the target wall time does not exist or
+         * is ambiguous there (a DST gap or overlap). A zero delta returns the value untouched, so an already
+         * correct instant is never re-anchored. The null is the caller's signal to leave the value raw and let
+         * the uncertain flag fire.
+         */
+        private fun shiftOrRaw(millis: Long, days: Int, zone: java.util.TimeZone): Long? =
+            if (days == 0) millis else StrictDate.addDays(millis, days, zone)
+
+        /**
          * The grounded time, written with its UTC offset (`2026-09-21T10:00:00-07:00`). The offset is what lets
          * the runner recover the recording-zone instant after the device has travelled: without it the
          * offset-less string is read back in whatever zone the device now sits in (F4 residual).
@@ -363,19 +384,23 @@ internal class ActionSuggester(
                 .format(java.util.Date(millis))
 
         /**
-         * Parse a stamped time. An explicit offset wins, because that records the zone the text meant. A
-         * legacy offset-less string (pre-repair notes, or a model that dropped the offset) is read in [zone],
-         * the recording zone, never the device default, so the wall clock survives a device zone change.
+         * Parse a stamped time through the shared [StrictDate] parser. An explicit offset wins, because that
+         * records the zone the text meant. A legacy offset-less string (pre-repair notes, or a model that
+         * dropped the offset) is read in [zone], the recording zone, never the device default, so the wall
+         * clock survives a device zone change. An invalid string (`2026-02-31`, `25:61`, `...banana`) parses to
+         * nothing, so the caller keeps its uncertainty instead of grounding a rolled-forward instant.
          */
-        private fun parse(text: String, zone: java.util.TimeZone): Long? =
-            listOf("yyyy-MM-dd'T'HH:mm:ssXXX", "yyyy-MM-dd'T'HH:mm:ss").firstNotNullOfOrNull { pattern ->
-                // runCatching per pattern: an offset-less stamp makes the offset pattern throw, and that
-                // throw must fall through to the plain pattern, not abort the whole parse.
-                runCatching {
-                    java.text.SimpleDateFormat(pattern, java.util.Locale.US)
-                        .apply { timeZone = zone }
-                        .parse(text)?.time
-                }.getOrNull()
+        private fun parse(text: String, zone: java.util.TimeZone, recordingAnchorMillis: Long? = null): Long? =
+            when (val r = StrictDate.parse(text)) {
+                is StrictDate.Result.Instant -> r.millis
+                // A time-only value names no date, so its day comes from the recording anchor. Without one it
+                // would fall back to the real clock and land on the processing day, so the caller must supply
+                // the anchor or accept uncertainty.
+                is StrictDate.Result.Wall -> {
+                    val anchor = if (r.timeOnly) recordingAnchorMillis else null
+                    if (r.timeOnly && anchor == null) null else StrictDate.resolve(r, zone, anchor)
+                }
+                StrictDate.Result.Invalid -> null
             }
 
         /** Weekday name to `Calendar.DAY_OF_WEEK`, in the order the skill's table prints them. */

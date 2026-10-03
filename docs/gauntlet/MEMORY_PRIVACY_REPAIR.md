@@ -1,5 +1,12 @@
 # Correction memory privacy and durability repair
 
+## Lead full-suite validation of memory round six
+
+Actual integrated Gradle validation passes 379 core tests with zero failures/errors and two skips, plus 33 app tests with zero failures/errors/skips.
+All result XML files are fresh; totals include the latest date candidate as well as memory changes.
+Independent round-six memory review is running against blocked-store deletion, marker typing, stable recovery files and atomic transition behavior.
+Physical review/delete/restart remains unverified.
+
 ## Lead integrated validation of simplified recovery
 
 Actual full Gradle core and app unit-test tasks completed successfully on the integration working tree after round-five memory changes.
@@ -350,6 +357,8 @@ With `deletedSources` a number, object or boolean, round four set an in-memory f
 
 Fix: an unrecoverable deletion-metadata snapshot writes a clean canonical blocked snapshot to the LIVE path carrying any recovered tombstones plus a content-free `recoveryBlocked` marker, and deletes the damaged bytes only after the sanitized copy is verified. `readSnapshot` re-arms `recoveryBlocked` from that marker, and `load` refuses learning while it is set. The refusal therefore survives a restart. A healthy empty store, a legacy store with no `deletedSources` field, and an unsupported-version store with valid tombstones are NOT blocked: only genuinely unrecoverable deletion metadata is (see the policy table below).
 
+Round 6 refined this: "refuses learning" was implemented by conflating adoption with the write gate, so a blocked store could not run deletion cleanup and the marker was read with a coercing `optBoolean`. See the round-6 section.
+
 ### TB6 (privacy): an unparseable snapshot that may have carried tombstones accepted a late learn
 
 An unparseable file dropped every byte including any tombstone keys, and the store stayed writable, so a late learn was accepted.
@@ -393,5 +402,66 @@ Prior suites re-run against the repair with no regression: full harness 34 of 34
 ## Critic round 5 status
 
 M1 (with P1, P2, P3), M2 / TB2, M3 / TB4, TB6 and the S8 policy are repaired and differentially proven. N2 and N3 are resolved by deletion of the scanner they lived in. `Journal.kt` needed no change (byte-identical to HEAD).
+Remaining outside this worker's ownership: lead runs the real Gradle core and app suites, performs the device learn/delete/restart confirmation, and commits the owned files (currently uncommitted in the shared tree).
+This is evidence from an isolated local source harness, distinct from device acceptance, and is not a self-approval.
+
+## Critic round 6 repair (N1, N2, N3, N4)
+
+A fresh-context critic pass (`build/gauntlet-memory-critic-round5/Falsify5.kt`, 42 assertions) was run against the round-5 committed source `21e37db` before any edit: 42 assertions, 3 fail. The 156-assertion `Falsify3.kt` and the 52-assertion `Falsify4.kt` passed at the baseline. Every failure was reproduced from the critic's own falsifier at the committed baseline first; no additional speculation was introduced.
+
+The round-5 blocked-store repair conflated two different authorities and read its marker with a coercing accessor. Round 6 separates them and fixes the read and the write ordering.
+
+### N1 (privacy, durability): a blocked store permanently retained a journal excerpt and could not delete
+
+Round 5 gated `removeSource` on `writable`, and `writable` was false for a blocked store, so the operator could not forget a deleted note: the journal evidence line with the raw excerpt stayed on disk forever, and a later open replayed it. Adoption and deletion were the same switch, so refusing new learning also refused the one action that removes private data.
+
+Fix: adoption and deletion are separate fields. `privacyEnabled` governs `learn` (false while the store is blocked or un-preservable). `removeSource` is governed by the deletion authority: it forgets the source, journals the tombstone, strips the excerpt from every row, and saves even while blocked, so the deletion is durable without re-enabling learning. On the transition into a blocked state the journal is scrubbed and removed from the live path (`quarantineJournalFile`), and `load` never replays an untrusted journal (`journalTrusted`). Every file, including the `.corrupt-` journal, is excerpt-free.
+
+### N2 (privacy): the blocked marker was coerced, so a damaged marker silently lifted the block
+
+`readSnapshot` read the marker with `optBoolean("recoveryBlocked", false)`. A damaged marker of `1`, `"yes"`, an object or an array was coerced to false, so the block lifted and a late learn was accepted. The critic's exact matrix is `true`, `"true"`, `"TRUE"`, `1`, `"yes"`, `{}`, `[true]`, `false`, `null`.
+
+Fix: presence-based typing. Any present marker other than boolean `false` or JSON `null` blocks, and the block survives a restart. Only boolean `false` and `null` leave the store unblocked.
+
+### N3 (privacy, robustness): a canonical blocked store quarantined itself on every open
+
+A blocked store whose live snapshot is the canonical blocked document re-quarantined on each open, producing 9 `.corrupt-` files after 8 opens and rewriting the snapshot every time.
+
+Fix: a canonical blocked store is recognized as a stable terminal state (a v1 document with an EMPTY `entries` array and the marker present) and takes a read-only path: no quarantine, no rewrite, stable file count. A blocked store never carries live rows, so an empty `entries` is the correct discriminator. A malformed document that still parses but carries live rows is NOT canonical and is still quarantined.
+
+### N4 (privacy): the blocked transition unlinked before it wrote, so a crash left a fresh unblocked store
+
+`quarantineSnapshot` removed the original snapshot, and only afterward did `readSnapshot` write the blocked document. A crash in that window left no snapshot at all, so the next open saw a fresh, unblocked store and accepted a late learn (the critic's W1 residue).
+
+Fix: the blocked document is written to the live path with the durable marker as the replacement, and the transition never leaves the store with no marker. The sanitized quarantine is verified before the damaged bytes are superseded. A blocked store is `loaded = true` (it is a legitimate state, not corruption) and `writable = true`, so it refuses learning but can still run deletion cleanup and remain stable. `readSnapshot` was verified not to unlink the original without a verified replacement.
+
+### Recovery authority
+
+| State | journalTrusted | privacyEnabled (adopt) | writable (write) | delete works |
+| --- | --- | --- | --- | --- |
+| Healthy v1 store | yes | yes | yes | yes |
+| Canonical blocked store | no | no | yes | yes |
+| Malformed `deletedSources` with live rows | no (scrubbed) | no | yes | yes |
+| Unparseable snapshot | no (never replayed) | no | yes once the blocked doc is written | yes |
+| Un-preservable snapshot | no | no | no | no |
+
+The last row is the fail-closed case: if neither the quarantine nor the blocked document can be written, `learn` is refused and the journal is scrubbed as far as possible; the operator's known work is never silently destroyed. Recovery from a blocked store remains a deliberate operator action outside this task.
+
+## Critic round 6 differential evidence
+
+Baseline source: the round-5 commit `21e37db` (`git show 21e37db:.../CorrectionMemory.kt` into `build/gauntlet-memory-only/r6-head-src/pkg/`), compiled fresh with the round-5 `Journal.kt`.
+
+- `Falsify3` (156 assertions): baseline 156 pass / 0 fail, repair 156 pass / 0 fail. No regression.
+- `Falsify4` (52 assertions): baseline 52 pass / 0 fail, repair 52 pass / 0 fail. No regression.
+- `Falsify5` (42 assertions): baseline 39 pass / 3 fail, repair 42 pass / 0 fail.
+  - Baseline failures: T5 (damaged marker coercion), D malformed-deletedSources (delete while blocked left the journal excerpt), D unparseable (same). The B1 INFO `quarantine files after 8 opens` was 9 at baseline and is 1 at the repair (N3).
+
+JUnit `CorrectionMemoryPrivacyDurabilityTest`: five new regressions added (`deleteWhileBlockedScrubsEveryFileIncludingQuarantine`, `damagedBlockedMarkerStillBlocksAcrossRestart`, `canonicalBlockedStoreReopenIsANoOp`, `blockedTransitionIsDurableAndContentFree`, `learnDamageOpenDeleteRestartEndToEnd`). Against the round-5 baseline four of the five fail; against the repair the suite reports 32 of 32 passing. `blockedTransitionIsDurableAndContentFree` passes at baseline too: it asserts the steady-state blocked document that round 5 already wrote, while the N4 crash-window ordering is probed by the critic's W1 residue INFO rather than a steady-state assertion. This is stated here rather than counted as a repaired failure.
+
+Prior suites re-run against the repair with no regression: full harness 34 of 34, critic round-2 harness 14 of 14, R1R2 7 of 7, R3R4 12 of 12, concurrency 4x80 5 of 5, E2E store 11 of 11.
+
+## Critic round 6 status
+
+N1, N2, N3 and N4 are repaired and differentially proven. `Journal.kt` needed no change (byte-identical to HEAD); the `CorrectionMemory` journal path is derived from `dir`, so no accessor was added to the utility.
 Remaining outside this worker's ownership: lead runs the real Gradle core and app suites, performs the device learn/delete/restart confirmation, and commits the owned files (currently uncommitted in the shared tree).
 This is evidence from an isolated local source harness, distinct from device acceptance, and is not a self-approval.
