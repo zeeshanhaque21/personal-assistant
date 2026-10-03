@@ -342,6 +342,16 @@ class DateSafetyRegressionTest {
         assertTrue(beginGap.evidence!!.contains("uncertain"))
     }
 
+    @Test fun aBlankOptionalEndDoesNotAbandonTheGroundedStart() {
+        for (end in listOf("", "   ")) {
+            val action = flagged("Meet tomorrow at ten", "2026-10-03T10:00:00", end,
+                "2026-09-20T17:00:00Z", "2026-09-20T15:00:00Z")
+            assertEquals("2026-09-21T10:00:00-07:00", action.arguments.getValue("begin_time"))
+            assertEquals(end, action.arguments.getValue("end_time"))
+            assertNull(action.evidence)
+        }
+    }
+
     /** A normal shift still stamps the named day with the recording-zone offset and leaves no uncertainty. */
     @Test fun aValidShiftIsStillStampedAndSilent() {
         val old = TimeZone.getDefault()

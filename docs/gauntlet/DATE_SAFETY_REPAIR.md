@@ -1,5 +1,13 @@
 # Date safety repair (critic F3 and F4)
 
+## Lead optional-end regression repair
+
+Independent round-four criticism confirms shifted-DST handling and all prior named cases but reproduces a blank optional end blocking otherwise valid grounding.
+The lead added a full ground/merge/flag test for empty and whitespace-only end values and observed its actual Gradle failure before changing the condition.
+The one-line fix treats a blank end as missing, preserving the existing end-default contract.
+Full actual Gradle validation passes 384 core tests with zero failures/errors and two skips, plus 33 app tests with zero failures/errors/skips.
+All result XML files are fresh; final independent date recheck is running and physical gates remain open.
+
 ## Lead validation of shifted-DST warning repair
 
 Actual full integrated Gradle tasks pass: 383 core tests with zero failures/errors and two skips, plus 33 app tests with zero failures/errors/skips.

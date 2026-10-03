@@ -1,5 +1,19 @@
 # Note Buddy gauntlet live progress
 
+## Recovery ordering independent outcome
+
+Memory round-seven criticism confirms all prior assertion sets and both original blocked-write fault shapes pass.
+It reproduces the same unlink-before-write window in non-blocked recovery and identifies a missing failed-copy-verification guard by inspection.
+The builder has resumed with a universal no-prior-unlink/no-unverified-replacement rule for both recovery branches.
+Evidence is preserved in `MEMORY_PRIVACY_CRITIC_ROUND_7.md`.
+
+## Optional-end date regression repaired
+
+Independent date review confirms shifted-DST warnings and all previous named repairs, with only a blank-end regression remaining.
+The lead reproduced that case with a tracked real-chain Gradle test, made the one-line blank-is-missing correction and reran full suites successfully.
+Fresh totals are 384 core tests, zero failures/errors and two skips, plus 33 app tests with zero failures/errors/skips.
+Final independent date recheck is running.
+
 ## Atomic memory recovery candidate validation
 
 The memory builder completed the no-prior-unlink ordering and verified blocked-document readback, with a real failed temporary-path write reproduced before repair.

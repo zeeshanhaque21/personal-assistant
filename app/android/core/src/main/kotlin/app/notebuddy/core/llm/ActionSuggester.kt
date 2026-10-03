@@ -347,7 +347,7 @@ internal class ActionSuggester(
                 // raised through the intermediate call, never as a parameter.
                 val day = shiftOrRaw(begin, shiftDays, zone)
                 val endDay = parsedEnd?.let { shiftOrRaw(it, shiftDays, zone) }
-                val endUnresolvable = rawEnd != null && (parsedEnd == null || endDay == null)
+                val endUnresolvable = !rawEnd.isNullOrBlank() && (parsedEnd == null || endDay == null)
                 if (day == null || endUnresolvable) return@map call.copy(groundingFailure = true)
                 val stampBegin = mapOf("begin_time" to stamp(day, zone))
                 val stampEnd = endDay?.let { mapOf("end_time" to stamp(it, zone)) }.orEmpty()
