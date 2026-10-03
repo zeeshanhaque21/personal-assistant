@@ -1,12 +1,24 @@
 # Correction memory privacy and durability repair
 
+## Lead integrated validation of round three
+
+The lead executed the actual full core and app Gradle unit-test tasks on the completed round-three source.
+Result: BUILD SUCCESSFUL, 352 core tests with zero failures or errors and two skips, plus 33 app tests with zero failures, errors or skips.
+All 45 core and six app result XML files were freshly written during this run.
+The first run exposed one legacy wrong-typed-root assertion that expected byte-identical quarantine JSON and attempted to read the relocated original file.
+The assertion now requires recoverable semantic entries and non-excerpt metadata in the sanitized quarantine, and verifies that later learning does not alter that recovery copy.
+It does not weaken the new excerpt-removal regressions.
+Independent round-three criticism is running; device learn, delete and restart remains unverified.
+
 ## Lead integration validation
 
 Candidate committed and pushed as `01a9fff`.
 The legacy repository-flow assertion requiring a raw source excerpt in hints was changed to forbid it.
 Lead ran real Gradle `:core:testDebugUnitTest` with filters for `CorrectionMemoryPrivacyDurabilityTest` and `ReviewLearningFlowTest`.
 JUnit reports six memory tests and ten repository-flow tests, zero failures, errors or skips.
-A fresh-context critic then raised further findings (M1, M2, quarantine, ungated hints, torn tail); those are addressed in "Critic round 2 repair" below and are UNCOMMITTED in this tree.
+A fresh-context critic then raised further findings (M1, M2, quarantine, ungated hints, torn tail); those are addressed in "Critic round 2 repair" below.
+A third fresh-context critic pass raised R1, R2, R3 and R4, addressed in "Critic round 3 repair" below.
+The round-2 and round-3 changes are UNCOMMITTED in this tree.
 Physical learn/delete/restart validation on device is still pending on the lead.
 
 Worker: integration leased tree, owns `CorrectionMemory.kt`, `Journal.kt`, `CorrectionMemoryPrivacyDurabilityTest.kt`, this document.
@@ -167,3 +179,60 @@ Compiled fresh over the real domain model and the working-tree source.
   M3 and mid-record truncation pass on HEAD too, confirming they were not live defects.
 
 JUnit: the six new regressions (`journalOnlyEvidenceReplaysToARowAndDeleteReachesIt`, `lateLearnForADeletedSourceCannotReAddEvidence`, `quarantinedSnapshotKeepsNoRawExcerpt`, `quarantinedUnparseableSnapshotBlanksContexts`, `sharedHintIsNotPromotedWhenItsOnlySourceIsDeleted`, `tornJournalTailDoesNotMergeWithTheNextRecord`) fail 6 of 6 against HEAD and pass against the repair, for 13 of 13 on the repaired source in the isolated classpath.
+
+## Critic round 3 repair (R1, R2, R3, R4)
+
+A second fresh-context critic pass raised four more findings on the round-2 state.
+Each was reproduced first with a real-derived spike over the working-tree source; the baseline failures below were produced by compiling the identical spike against the HEAD source (`01a9fff`).
+
+### R2 (HIGH, durability + privacy): the tombstone lived only in the journal and was lost on the next unrelated save
+
+Round 2 recorded the deleted-source tombstone in the journal and in memory, but not in the snapshot.
+An unrelated later `learn` calls `save`, which truncates the journal; after a restart the tombstone was gone and a late `learn` for the deleted source re-added its excerpt.
+
+Fix: `save` persists the validated tombstone source keys in the snapshot (`deletedSources`), and `readSnapshot` seeds them on load.
+The in-memory set and the journal record remain, so the rejection is durable whether the journal survives or not.
+
+### R1 (HIGH, privacy): a crash residue left the excerpt on disk, and a blank-id tombstone did not strip rows
+
+Two shapes.
+A crash between the snapshot write and the journal truncation leaves the snapshot carrying an evidence row whose source the journal has already tombstoned; the excerpt survived because the snapshot was written before the delete.
+Separately, `apply` on a blank-id `forget-source` registered the tombstone and returned without stripping, so a row reconstructed from a self-contained evidence line kept the excerpt.
+
+Fix: `apply`'s `forget-source` branch strips the source from EVERY row, and `load` strips every known tombstone's evidence after replay.
+When a strip removes something, or replay learns a tombstone the snapshot did not yet carry, `load` rewrites the snapshot so no raw excerpt remains in ANY file, not merely suppressed in memory.
+
+### R3 (MEDIUM, privacy): the quarantine scrub missed whole JSON shapes
+
+`stripExcerpts` only walked `entries[].evidence` and returned the bytes unchanged whenever `entries` was not an array (an object, an unknown shape), so a damaged snapshot in that shape was copied aside with its excerpts intact.
+
+Fix: a recursive scrub removes every `context` value and every `evidence` array at any depth, and the unparseable fallback textually blanks `"context":"..."` values and any residual `"evidence":[...]` block.
+
+### R4 (MEDIUM, correctness + privacy): an edit permanently muted a shared row, then promoted it to a global substitute
+
+`edit` cleared the row's evidence.
+A shared row with its contexts dropped is never served via the contextual path, so the edit silently disabled a hint the user can still see in the Learned list; on a baseline that treated empty contexts as contextual, the same edit made the row an ungated global substitute.
+
+Fix: `edit` changes the approved wording only and keeps the contextual evidence, so the row stays served exactly where its stored context overlaps and is not served for text that merely contains the confused token.
+`apply`'s `edit` branch matches this.
+
+## Critic round 3 differential evidence
+
+Spikes (gitignored, under `build/gauntlet-memory-only/`):
+`R1R2Probe.kt` (real learn/delete bytes, three crash-residue windows), `R3R4Probe.kt` (real-derived damaged shapes and edit gating), `ConcurrencyProbe.kt` (4 coroutines x 80 learns plus a delete).
+
+- R1R2: repair passes 7 of 7; HEAD fails 6 of 7.
+- R3R4: repair passes 12 of 12; HEAD fails 4 (three R3 shapes plus the R4 global-substitute check).
+- Concurrency 4x80: repair passes 5 of 5.
+
+JUnit: four new regressions added to `CorrectionMemoryPrivacyDurabilityTest.kt` (`deletedSourceTombstoneSurvivesUnrelatedSaveAndRestart`, `crashResidueLeavesNoRawExcerptInAnyFile`, `quarantineScrubRemovesExcerptsInEveryJsonShape`, `editKeepsContextualGatingOnASharedRow`).
+Against HEAD the suite reports 10 of 17 failures (all four new regressions plus the six round-2 ones); against the repair it reports 17 of 17 passing.
+
+All spikes and the JUnit suite are compiled fresh over the working-tree source with `kotlinc` and run on a plain JVM classpath; no Gradle, device or network LLM call is made in this tree.
+
+## Critic round 3 status
+
+R1, R2, R3 and R4 are repaired and differentially proven.
+The concurrency regression is retained and passing.
+The total repaired JUnit suite is 17 tests, all passing; against HEAD, 10 fail.
+Remaining outside this worker's ownership: lead runs the real Gradle core and app suites, performs the device learn/delete/restart confirmation, and commits the four owned files (currently uncommitted in the shared tree).

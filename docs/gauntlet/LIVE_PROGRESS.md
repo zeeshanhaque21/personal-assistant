@@ -1,5 +1,13 @@
 # Note Buddy gauntlet live progress
 
+## Latest round-three memory validation
+
+Actual integrated Gradle core and app unit suites pass: 352 core tests, zero failures/errors and two skips; 33 app tests, zero failures/errors/skips.
+Every result XML was fresh for this run.
+The round-three candidate adds durable tombstones, deletion replay cleanup, recursive quarantine sanitization and retained relevance evidence on entry editing.
+Independent round-three criticism is pending, and physical learn/delete/restart remains open.
+No new candidate APK or firmware was deployed by this validation.
+
 ## Current exit condition
 
 Every required gate in the approved full plan and acceptance contracts must pass independent verification before PR #15 merges.

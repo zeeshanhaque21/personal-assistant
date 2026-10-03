@@ -326,12 +326,15 @@ class CorrectionMemoryTest {
             val m = CorrectionMemory(dir)
             assertTrue("wrong-typed entries must yield no rows", m.entries().isEmpty())
             val quarantined = dir.listFiles()!!.filter { it.name.startsWith("correction-memory.corrupt-") }
-            assertTrue("wrong-typed entries root must be preserved",
-                quarantined.any { it.readText() == raw } || File(dir, "correction-memory.json").readText() == raw)
+            assertEquals("wrong-typed entries root must be quarantined", 1, quarantined.size)
+            val retained = quarantined.single().readText()
+            val recovered = org.json.JSONObject(retained)
+            assertEquals("non-excerpt metadata survives sanitization", "keep-me", recovered.getString("secret"))
+            assertEquals("wrong-typed entries value remains recoverable",
+                org.json.JSONObject(raw).get("entries").toString(), recovered.get("entries").toString())
             // A later mutation must not erase the preserved original.
             m.learn(note(listOf(CorrectionDecision.MANUAL)), "phone:u2")
-            assertTrue("original survives a later mutation",
-                quarantined.any { it.readText() == raw } || File(dir, "correction-memory.json").readText() == raw)
+            assertEquals("sanitized recovery survives a later mutation", retained, quarantined.single().readText())
         }
     }
 

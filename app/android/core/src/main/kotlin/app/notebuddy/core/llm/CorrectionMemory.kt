@@ -160,9 +160,9 @@ internal class CorrectionMemory(private val dir: File) {
      * so names and jargon learned from it stay useful on other recordings.
      *
      * Deleting is also a durable tombstone for the source key: a queued enrichment can finish AFTER the delete
-     * and call [learn] for the same source. Recording the deletion in the journal (not only as an in-memory
-     * edit) means the later learn is rejected in this process and after a restart, so a deleted note's excerpt
-     * cannot be re-written back to disk (critic M2).
+     * and call [learn] for the same source. The deletion is recorded in BOTH the journal (for crash replay) and
+     * the snapshot (so a later unrelated save that truncates the journal does not lose it), so the rejection
+     * survives a restart either way (critic R1/R2).
      */
     suspend fun removeSource(source: String) = mutex.withLock {
         val rows = load()
@@ -174,8 +174,9 @@ internal class CorrectionMemory(private val dir: File) {
         append(JSONObject().put("op", "forget-source").put("id", "").put("source", source).put("tombstone", true))
         var changed = false
         for (row in rows) {
-            val id = row.strictString("id")
-            if (id.isNullOrBlank()) continue // A row with no string id cannot carry evidence; leave it untouched.
+            // Strip the source from EVERY row, not only rows with a live string id: a row reconstructed by a
+            // self-contained journal line may lack a usable id, and a tombstoned source must never survive in
+            // it (critic R1).
             val evidence = row.optJSONArray("evidence") ?: JSONArray()
             val kept = JSONArray()
             var dropped = false
@@ -183,13 +184,13 @@ internal class CorrectionMemory(private val dir: File) {
                 val item = evidence.optJSONObject(i) ?: continue
                 if (item.strictString("source") == source) dropped = true else kept.put(item)
             }
-            // Only persist when this source actually had evidence here; an unrelated entry is left byte-for-byte
-            // alone rather than rewritten. The tombstone above is still journaled regardless.
             if (!dropped) continue
             row.put("evidence", kept)
             changed = true
         }
-        if (changed) save(rows)
+        // Always save so the tombstone reaches the snapshot; an unrelated entry is left byte-for-byte alone
+        // apart from the tombstone list, and the snapshot is where the tombstone becomes durable.
+        save(rows)
     }
 
     suspend fun forget(id: String) = mutex.withLock {
@@ -204,8 +205,12 @@ internal class CorrectionMemory(private val dir: File) {
         require(value.length in 1..80) { "Enter approved wording of at most 80 characters" }
         val rows = load()
         val row = rows.firstOrNull { it.strictString("id") == id } ?: error("Correction no longer exists")
-        // Conflicting examples stay evidence, not a universal rule: an edit clears them.
-        row.put("replacement", value).put("evidence", JSONArray())
+        // An edit changes the approved wording only. It must NOT clear the contextual evidence: a shared row
+        // with its contexts dropped would be permanently muted (an evidence-less shared row is never served),
+        // so the user's edit would silently disable a useful hint they can still see in the Learned list
+        // (critic R4). The contexts keep the row served only where the approved/confused pattern actually
+        // appears, so the edit cannot promote it to a global substitute either.
+        row.put("replacement", value)
         if (!writable) return@withLock
         append(JSONObject().put("op", "edit").put("id", id).put("replacement", value))
         save(rows)
@@ -218,8 +223,12 @@ internal class CorrectionMemory(private val dir: File) {
         // Inert placeholder rows (a non-object snapshot element decoded to an empty object) carry no wording
         // and no id; drop them so a damaged element does not become a permanent blank row once written back.
         val durable = rows.filter { it.strictString("id")?.isNotBlank() == true || it.strictString("original")?.isNotBlank() == true }
+        // The deleted-source tombstone list is persisted in the snapshot too, not only the journal. A later
+        // unrelated save truncates the journal; without the snapshot copy the tombstone would be lost and a
+        // late learn for the deleted source would re-add its excerpt (critic R2).
+        val tombstones = JSONArray().also { arr -> deletedSources.forEach { arr.put(it) } }
         writeTextAtomic(snapshotFile,
-            JSONObject().put("version", 1).put("entries", JSONArray(durable)).toString())
+            JSONObject().put("version", 1).put("entries", JSONArray(durable)).put("deletedSources", tombstones).toString())
         cached = durable.toMutableList()
         journal.truncateLeading(journalOffset)
         journalOffset = 0
@@ -232,10 +241,37 @@ internal class CorrectionMemory(private val dir: File) {
         // A snapshot that could not be preserved must not be written back over: mutations fail closed.
         writable = snapshot.loaded
         val rows = snapshot.rows
+        // Seed the tombstones known from the snapshot before replay.
+        deletedSources += snapshot.deletedSources
+        val tombstoneCountBefore = deletedSources.size
         journalOffset = journal.size()
         for (record in journal.read()) apply(rows, record)
+        // After replay, every tombstone is known (from the snapshot or a journal line). Drop any evidence they
+        // suppress from the rows. Rewrite the snapshot when a strip removed something OR when replay learned a
+        // tombstone the snapshot did not yet carry, so the excerpt bytes and the tombstone list are gone from
+        // EVERY file, not merely suppressed in memory (critic R1). Only a writable store is rewritten, so a
+        // clean load stays a no-op.
+        var scrubbed = deletedSources.size > tombstoneCountBefore
+        for (source in deletedSources) if (stripSource(rows, source)) scrubbed = true
         cached = rows
+        if (scrubbed && writable) save(rows)
         return rows
+    }
+
+    /** Removes every evidence item whose source is [source] from every row. Returns true when anything changed. */
+    private fun stripSource(rows: List<JSONObject>, source: String): Boolean {
+        var changed = false
+        for (row in rows) {
+            val evidence = row.optJSONArray("evidence") ?: continue
+            val kept = JSONArray()
+            var dropped = false
+            for (i in 0 until evidence.length()) {
+                val item = evidence.optJSONObject(i) ?: continue
+                if (item.strictString("source") == source) dropped = true else kept.put(item)
+            }
+            if (dropped) { row.put("evidence", kept); changed = true }
+        }
+        return changed
     }
 
     private fun apply(rows: MutableList<JSONObject>, record: String) {
@@ -272,23 +308,17 @@ internal class CorrectionMemory(private val dir: File) {
                 // the whole replay and suppresses any evidence line for it, so a late-learned excerpt cannot
                 // reappear after a restart.
                 deletedSources += source
-                // A record with no row id is a pure tombstone: nothing to strip from rows.
-                if (opId.isBlank()) return
-                val row = rows.firstOrNull { it.strictString("id") == opId } ?: return
-                val evidence = JSONArray()
-                val current = row.optJSONArray("evidence") ?: JSONArray()
-                for (i in 0 until current.length()) {
-                    val item = current.optJSONObject(i) ?: continue
-                    if (item.strictString("source") != source) evidence.put(item)
-                }
-                row.put("evidence", evidence)
+                // Strip the source from EVERY row. A blank-id tombstone previously returned here without
+                // stripping, so a row reconstructed from a self-contained evidence line kept the excerpt (R1).
+                stripSource(rows, source)
             }
             "forget" -> rows.removeAll { it.strictString("id") == opId }
             "edit" -> {
                 val replacement = op.strictString("replacement") ?: return
                 if (replacement.isBlank()) return
-                rows.firstOrNull { it.strictString("id") == opId }
-                    ?.put("replacement", replacement)?.put("evidence", JSONArray())
+                // Match `edit`: change the approved wording only and keep the contextual evidence, so an edit
+                // does not silently mute a shared row (critic R4).
+                rows.firstOrNull { it.strictString("id") == opId }?.put("replacement", replacement)
             }
         }
     }
@@ -322,8 +352,15 @@ internal class CorrectionMemory(private val dir: File) {
             val preserved = quarantineSnapshot()
             return Snapshot(rows = mutableListOf(), loaded = preserved)
         }
-        val array = entries as? JSONArray ?: return Snapshot(rows = mutableListOf(), loaded = true)
-        return Snapshot(rows = MutableList(array.length()) { array.optJSONObject(it) ?: JSONObject() }, loaded = true)
+        val tombstoned = linkedSetOf<String>()
+        val tombArray = root.optJSONArray("deletedSources")
+        if (tombArray != null) {
+            for (i in 0 until tombArray.length()) {
+                (tombArray.opt(i) as? String)?.takeIf { it.isNotBlank() }?.let(tombstoned::add)
+            }
+        }
+        val array = entries as? JSONArray ?: return Snapshot(mutableListOf(), true, tombstoned)
+        return Snapshot(MutableList(array.length()) { array.optJSONObject(it) ?: JSONObject() }, true, tombstoned)
     }
 
     /**
@@ -358,30 +395,71 @@ internal class CorrectionMemory(private val dir: File) {
         return false
     }
 
-    /** Returns [bytes] decoded as JSON with every evidence excerpt removed, or textually redacted otherwise. */
+    /**
+     * Returns the snapshot with every transcript excerpt removed, at any depth and in any JSON shape.
+     *
+     * The old shape only removed `entries[].evidence` and returned the bytes unchanged whenever `entries` was
+     * not an array (an object, an unknown shape), so a damaged snapshot in a different shape was copied aside
+     * with its excerpts intact (critic R3). This walks the whole document and removes every `context` value and
+     * every `evidence` array wherever they appear.
+     *
+     * Unparseable bytes cannot be walked. The excerpt always lives in a `"context":"..."` JSON string, so those
+     * values are textually blanked; if even that cannot be applied the caller must not preserve raw bytes.
+     */
     private fun stripExcerpts(bytes: ByteArray): ByteArray {
         val text = String(bytes, Charsets.UTF_8)
         val root = runCatching { JSONObject(text) }.getOrNull()
-        if (root == null) return redactExcerptText(text).toByteArray(Charsets.UTF_8)
-        val entries = root.optJSONArray("entries") ?: return bytes
-        // Rebuild each entry without its evidence contexts; the wording, id and person scope are kept.
-        for (i in 0 until entries.length()) {
-            val entry = entries.optJSONObject(i) ?: continue
-            entry.remove("evidence")
+        return if (root != null) scrubJson(root).toString().toByteArray(Charsets.UTF_8)
+        else redactExcerptText(text).toByteArray(Charsets.UTF_8)
+    }
+
+    /** Recursively removes every `context` value and `evidence` array from a parsed JSON document. */
+    private fun scrubJson(value: Any?): JSONObject {
+        val root = value as? JSONObject ?: JSONObject()
+        scrubObject(root)
+        return root
+    }
+
+    private fun scrubObject(obj: JSONObject) {
+        // Copy the keys first: removing while iterating a JSONObject is undefined.
+        val keys = obj.keys().asSequence().toList()
+        for (key in keys) {
+            when (key) {
+                "context", "evidence" -> obj.remove(key)
+                else -> scrubValue(obj.opt(key))?.let { obj.put(key, it) }
+            }
         }
-        return root.toString().toByteArray(Charsets.UTF_8)
+    }
+
+    /** Scrubs a nested value in place and returns it (scalars are returned unchanged). */
+    private fun scrubValue(value: Any?): Any? = when (value) {
+        is JSONObject -> { scrubObject(value); value }
+        is JSONArray -> {
+            for (i in 0 until value.length()) scrubValue(value.opt(i))
+            value
+        }
+        else -> value
     }
 
     /**
      * Conservative redaction for an unparseable snapshot: the excerpt always lives in a `"context":"..."` JSON
      * string, so blanking those values removes the transcript text even when the surrounding file is too damaged
-     * to parse. The bytes are kept (the only recoverable copy is not deleted), but no excerpt survives in it.
+     * to parse. Any residual `"evidence":[...]` block is also dropped textually as a second line of defence.
      */
-    private fun redactExcerptText(text: String): String =
-        Regex("\"context\"\\s*:\\s*\"(?:[^\"\\\\]|\\\\.)*\"").replace(text) { "\"context\":\"\"" }
+    private fun redactExcerptText(text: String): String {
+        val withoutContexts = Regex("\"context\"\\s*:\\s*\"(?:[^\"\\\\]|\\\\.)*\"")
+            .replace(text) { "\"context\":\"\"" }
+        // Drop a trailing `"evidence":[ ... ]` block by blanking the array body between its brackets.
+        return Regex("\"evidence\"\\s*:\\s*\\[(?:[^\\[\\]]|\\[(?:[^\\[\\]]|\\[[^\\[\\]]*\\])*\\])*\\]")
+            .replace(withoutContexts) { "\"evidence\":[]" }
+    }
 
-    /** The snapshot state and whether it may be written back. A failed preservation blocks mutation. */
-    private data class Snapshot(val rows: MutableList<JSONObject>, val loaded: Boolean)
+    /** The snapshot state, whether it may be written back, and its persisted deleted-source tombstones. */
+    private data class Snapshot(
+        val rows: MutableList<JSONObject>,
+        val loaded: Boolean,
+        val deletedSources: Set<String> = emptySet(),
+    )
 
     private fun append(record: JSONObject) {
         if (!writable) return

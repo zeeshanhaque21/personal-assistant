@@ -273,4 +273,112 @@ class CorrectionMemoryPrivacyDurabilityTest {
         assertTrue("no torn leading fragment remains", remaining.all { it.startsWith("{") })
         assertTrue("the surviving record is intact", remaining.any { it.contains("naïve") })
     }
+
+    /**
+     * R2: a deletion is durable in the snapshot as well as the journal. A later unrelated write truncates the
+     * journal; without the snapshot copy the tombstone would be lost and a late learn for the deleted source
+     * would re-add its excerpt. The tombstone must survive an unrelated save and a restart, and a late learn for
+     * that source must leave no excerpt in any file while the approved vocabulary stays retained.
+     */
+    @Test fun deletedSourceTombstoneSurvivesUnrelatedSaveAndRestart() = runBlocking {
+        val dir = memoryDir()
+        val m = CorrectionMemory(dir)
+        m.learn(note(listOf(CorrectionDecision.MANUAL), identity = SpeakerIdentity.UNKNOWN, personId = null,
+            raw = "We need teh report.", original = "teh", replacement = "the"), "phone:u1")
+        m.removeSource("phone:u1")
+        // An unrelated learn saves and truncates the journal, which must not lose the tombstone.
+        m.learn(note(listOf(CorrectionDecision.MANUAL), identity = SpeakerIdentity.UNKNOWN, personId = null,
+            raw = "Budget xyz ready.", original = "xyz", replacement = "budget"), "phone:u9")
+        val replayed = CorrectionMemory(dir)
+        // A late learn for the deleted source must not write its excerpt back.
+        replayed.learn(note(listOf(CorrectionDecision.MANUAL), identity = SpeakerIdentity.UNKNOWN, personId = null,
+            raw = "We need teh report.", original = "teh", replacement = "the"), "phone:u1")
+        val files = dir.listFiles().orEmpty().joinToString("\n") { it.readText() }
+        assertFalse("the deleted excerpt is gone from every file after a restart + late learn",
+            files.contains("We need teh report."))
+        assertTrue("approved vocabulary stays retained",
+            replayed.entries().any { it.replacement == "the" })
+    }
+
+    /**
+     * R1: a crash between the snapshot write and the journal truncation can leave the snapshot carrying evidence
+     * for a source the journal has already tombstoned. On restart the excerpt must be stripped from EVERY row
+     * (including a row only reconstructed from a self-contained journal line) and the on-disk snapshot must be
+     * rewritten so no raw excerpt survives in any file.
+     */
+    @Test fun crashResidueLeavesNoRawExcerptInAnyFile() = runBlocking {
+        val dir = memoryDir()
+        val m = CorrectionMemory(dir)
+        m.learn(note(listOf(CorrectionDecision.MANUAL), identity = SpeakerIdentity.UNKNOWN, personId = null,
+            raw = "We need teh report.", original = "teh", replacement = "the"), "phone:u1")
+        val snapBefore = File(dir, "correction-memory.json").readText()
+        val logBefore = File(dir, "correction-memory.log").readText()
+        m.removeSource("phone:u1")
+        val logAfterDelete = File(dir, "correction-memory.log").readText()
+        // Reconstruct the window with REAL captured bytes: snapshot written before the delete, journal carrying
+        // the evidence line plus the tombstone.
+        File(dir, "correction-memory.json").writeText(snapBefore)
+        File(dir, "correction-memory.log").writeText(logBefore + logAfterDelete)
+        val replayed = CorrectionMemory(dir)
+        replayed.entries()
+        val files = dir.listFiles().orEmpty().joinToString("\n") { it.readText() }
+        assertFalse("no raw excerpt in any file after the crash-residue restart",
+            files.contains("We need teh report."))
+        assertTrue("approved vocabulary stays retained",
+            replayed.entries().any { it.replacement == "the" })
+    }
+
+    /**
+     * R3: the quarantine scrub must remove excerpts in every JSON shape, not only `entries[].evidence`. An
+     * `entries` object, an excerpt nested deeper than `entries`, and an unparseable document whose excerpt lives
+     * in a `"context":"..."` string must all come out of the quarantined copy without the raw transcript text.
+     */
+    @Test fun quarantineScrubRemovesExcerptsInEveryJsonShape() = runBlocking {
+        // entries is an OBJECT, not an array: the shape the old scrub returned unchanged.
+        val objDir = tmp.newFolder("scrape-obj")
+        File(objDir, "correction-memory.json").writeText(
+            """{"version":1,"entries":{"u1":{"id":"u1","original":"teh","replacement":"the","evidence":[{"source":"phone:u1","context":"We need teh report."}]}}}""")
+        CorrectionMemory(objDir).entries()
+        assertFalse("no excerpt in the quarantine for an entries-object shape",
+            objDir.listFiles().orEmpty().any { it.readText().contains("We need teh report.") })
+
+        // The excerpt buried below entries in an unknown shape.
+        val nestedDir = tmp.newFolder("scrape-nested")
+        File(nestedDir, "correction-memory.json").writeText(
+            """{"version":7,"meta":{"note":{"context":"We need teh report."}}}""")
+        CorrectionMemory(nestedDir).entries()
+        assertFalse("no excerpt in the quarantine for a nested shape",
+            nestedDir.listFiles().orEmpty().any { it.readText().contains("We need teh report.") })
+
+        // Unparseable bytes: the excerpt still lives in a `"context":"..."` string.
+        val badDir = tmp.newFolder("scrape-unparse")
+        File(badDir, "correction-memory.json").writeText("""{"version":1,"entry":{"context":"We need teh report.","id":"u1"}""")
+        CorrectionMemory(badDir).entries()
+        assertFalse("no excerpt in the quarantine for an unparseable snapshot",
+            badDir.listFiles().orEmpty().any { it.readText().contains("We need teh report.") })
+    }
+
+    /**
+     * R4: an edit changes the approved wording only. It must not clear the contextual evidence, or a shared row
+     * would become an ungated global substitute. After the edit the row stays served only where its stored
+     * context overlaps, and text that merely contains the confused token is not served.
+     */
+    @Test fun editKeepsContextualGatingOnASharedRow() = runBlocking {
+        val dir = memoryDir()
+        val m = CorrectionMemory(dir)
+        m.learn(note(listOf(CorrectionDecision.MANUAL), identity = SpeakerIdentity.UNKNOWN, personId = null,
+            raw = "We need teh report.", original = "teh", replacement = "the"), "phone:u1")
+        val id = m.entries().first { it.original == "teh" }.id
+        m.edit(id, "the")
+        val reloaded = CorrectionMemory(dir)
+        val contextMatch = reloaded.hints("Please send teh report", emptySet())
+        assertTrue("the edited shared row is still served where its context appears",
+            contextMatch.contains("\"heard\":\"teh\"") && contextMatch.contains("\"approved\":\"the\""))
+        assertFalse("the served hint carries no raw excerpt",
+            contextMatch.contains("We need teh report."))
+        assertEquals("the edited shared row is not served for token-only unrelated text",
+            "[]", reloaded.hints("teh", emptySet()))
+        assertTrue("the edited wording stays inspectable",
+            reloaded.entries().any { it.replacement == "the" })
+    }
 }
