@@ -60,6 +60,27 @@ Enrichment worker delivered source and local HTTP integration tests but shell wa
 Lead's focused test attempt also timed out without a result; independent privacy/parser critique is running on the written candidate.
 No real Pixel enrichment success is claimed.
 
+Memory privacy repair is committed/pushed as `01a9fff`, with independent criticism still pending.
+The lead corrected the old repository-flow test that required another note's raw excerpt in a remote hint.
+Actual focused Gradle validation now passes six new memory regressions and ten repository review-flow tests, zero failures/errors/skips.
+This is current source compiled through Gradle, not reused stale harness classes.
+Real learn/delete/restart behavior on the Pixel remains unverified.
+
+## User-authorized physical test
+
+The user made both devices available, unlocked and charged the Pixel and explicitly removed the long transcription as an interruption constraint.
+The lead exercised real Standby to Always on to Standby acknowledgements on the shipped ESP32.
+The firmware finalized `note_053` after a synthetic test phrase and reported one note, zero dropped frames and no recording error over the 75-second always-on session.
+The sample is not yet independently WAV/transcript validated.
+Sync progressed on older large note `0-51` while the phone still showed the long note Transcribing, with a retained partial growing beyond 108 MB.
+The short sample is behind that older pending transfer; no partial or recording was discarded.
+USB power suppressed sleep, so standby battery/sleep acceptance remains open.
+Detailed observed versus pending proof is in `PHYSICAL_TEST_SESSION.md`.
+
+Fresh critics rejected the memory candidate's crash/delete races, the provider candidate's coarse-downgrade/cancellation gaps, the persistence candidate's review-merge/backfill/date-anchor gaps, the firmware candidate's runtime/version/clear gaps and the enrichment candidate's diagnostics privacy/cancellation/tool-call gaps.
+Normal-path passes do not close these failed invariants.
+No failed candidate was flashed or installed.
+
 ## New independent context findings
 
 The context critic found suspected address loss through stale queue upserts, successful-fix listener leaks, missing offline geocode backfill and incorrect approximate/freshness semantics.

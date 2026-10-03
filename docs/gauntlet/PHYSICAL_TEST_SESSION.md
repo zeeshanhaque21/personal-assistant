@@ -1,0 +1,48 @@
+# Physical test session
+
+## Authorization and safety
+
+The user confirmed both the ESP32 and Pixel were available for testing, unlocked the phone and allowed interrupting the long note if necessary.
+The phone initially had 7% battery and no power connection, then was connected to power and reached 14% during testing.
+The ESP32 was connected by USB on `/dev/cu.usbmodem2101`.
+Passive serial read confirmed the expected MAC `ac:27:6e:d1:ee:c8`, bonded state and BLE startup.
+No new firmware or APK was installed during this session.
+No recordings were deleted, no source excerpts were published and the long transcription was not interrupted.
+Screenshots remain local under gitignored `build/deployment-validation`.
+
+## Observed physical results
+
+The installed phone UI initially showed last-confirmed Standby.
+Selecting Always on caused a real device acknowledgement, not merely an optimistic UI state.
+The UI then displayed last-confirmed Always on and serial contained `ok:true,mode:always_on`.
+
+A synthetic phrase was spoken by the Mac's native speech synthesizer at 140 words per minute:
+
+> Note Buddy validation. This is a short recording test. The purple notebook has seven pages. End of recording test.
+
+The device opened and finalized `note_053`, reporting 208128 audio bytes.
+Returning to Standby received `ok:true,mode:standby`.
+The always-on session reported `75s 1 notes 0 drops err=0`.
+This proves physical mode command acknowledgement and firmware-reported capture/finalization without reported drops/errors.
+It does not yet prove playable WAV bytes, phrase recognition, clock accuracy or transcription quality.
+The captured waveform has not been independently downloaded or listened to yet.
+
+## Transfer behavior and current obstacle
+
+Phone Sync connected to the device and reported three notes waiting.
+The app showed Receiving notes while the existing long note still showed Transcribing.
+The transfer began with older pending note `0-51`, not the short sample `0-53`.
+Its retained `audio.wav.part` grew from 85824512 to 85854208 bytes in a five-second observation, then reached 108583936 bytes in a later read.
+This is measured transfer progress during existing processing, not proof of a finalized receipt or ACK.
+The phone still had 53 durable notes: 52 Ready and one Transcribing at the inspected point.
+The sample's note JSON and complete WAV were not yet present on the phone.
+No partial download was discarded to bypass the older recording.
+Serial also reported one ended sync window with `failures=1`; subsequent transfer progress does not erase that failure observation.
+
+## Gates not passed
+
+The sample's final WAV integrity, actual phrase transcript, full receipt/ACK, successful remote enrichment and sharing/playback remain pending.
+Capture during an actual transfer has not been exercised in this session.
+The board reported USB power present and sleep suppressed, so this session cannot prove battery-only standby/deep sleep or its power consumption.
+No device-context uncertainty, GPS permission, voice enrollment consent or speaker-calibration gate is marked passed.
+Independent critics still reject the current context and enrichment repair candidates; those candidates were not deployed.
