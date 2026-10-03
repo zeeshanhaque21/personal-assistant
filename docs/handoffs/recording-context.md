@@ -21,6 +21,10 @@ Absence vs stale vs zero is load-bearing and preserved end to end:
 |-----|------|
 | `40ca704` | `feat(firmware): phone-supplied recording context (time + location)` |
 | `32b475e` | `feat(android): recording context, native reverse geocoding and location UI` |
+| `e6d5d92` | round-1 gauntlet fix pass |
+| `ebdea97` | PR body (round 1) |
+| `5c760b0` | round-2 gauntlet fix pass (off-critical-path fix, atomic geocode merge) |
+| `d1a8fff` | PR body host-test paths (round 2) |
 
 ## Wire schema (firmware v1.9.0)
 
