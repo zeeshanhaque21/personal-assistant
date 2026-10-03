@@ -10,14 +10,12 @@ import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 
 /**
  * The device's LAN HTTP API (docs/PHONE_LINK_PROTOCOL.md, v1). Plain HTTP with a bearer token, served from a
  * literal IPv4/IPv6 address that came over BLE.
  */
-internal class DeviceHttp(private val token: String) {
+internal class DeviceHttp(private val token: String, private val client: okhttp3.OkHttpClient = Http.client) {
 
     data class DeviceInfo(
         val name: String,
@@ -52,7 +50,7 @@ internal class DeviceHttp(private val token: String) {
         .build()
 
     fun info(host: String): DeviceInfo {
-        Http.client.newCall(request(host, "/api/v1/info")).execute().use { resp ->
+        client.newCall(request(host, "/api/v1/info")).execute().use { resp ->
             if (!resp.isSuccessful) throw IOException("info HTTP ${resp.code}")
             val j = JSONObject(resp.body?.string() ?: throw IOException("empty info body"))
             return DeviceInfo(
@@ -71,7 +69,7 @@ internal class DeviceHttp(private val token: String) {
 
     fun listNotes(host: String, pendingOnly: Boolean): List<RemoteNote> {
         val path = if (pendingOnly) "/api/v1/notes?pending=1" else "/api/v1/notes"
-        Http.client.newCall(request(host, path)).execute().use { resp ->
+        client.newCall(request(host, path)).execute().use { resp ->
             if (!resp.isSuccessful) throw IOException("notes HTTP ${resp.code}")
             val arr = JSONArray(resp.body?.string() ?: "[]")
             return List(arr.length()) { i ->
@@ -93,16 +91,26 @@ internal class DeviceHttp(private val token: String) {
 
     /** Downloads one note to [target], resuming from a partial, and verifies the WAV before returning. */
     fun download(host: String, uid: String, expectedBytes: Long, target: File) {
+        if (expectedBytes < 44) throw IOException("$uid: invalid WAV size")
+        if (target.isFile && target.length() == expectedBytes && runCatching { verifyWav(target, uid) }.isSuccess) return
         val partial = File(target.parentFile, target.name + ".part")
         var offset = if (partial.isFile) partial.length() else 0L
-        if (offset >= expectedBytes) {
+        if (offset == expectedBytes) {
+            if (runCatching { verifyWav(partial, uid) }.isSuccess) {
+                if (!partial.renameTo(target)) throw IOException("could not atomically publish audio for $uid")
+                return
+            }
+            if (!partial.delete()) throw IOException("could not discard invalid partial audio for $uid")
+            offset = 0L
+        }
+        if (offset > expectedBytes) {
             partial.delete()
             offset = 0L
         }
         val req = request(host, "/api/v1/notes/$uid/audio").newBuilder()
             .apply { if (offset > 0) header("Range", "bytes=$offset-") }
             .build()
-        Http.streaming.newCall(req).execute().use { resp ->
+        client.newCall(req).execute().use { resp ->
             if (resp.code == 416) {
                 partial.delete()
                 throw IOException("range rejected for $uid")
@@ -110,6 +118,12 @@ internal class DeviceHttp(private val token: String) {
             if (!resp.isSuccessful) throw IOException("audio HTTP ${resp.code} for $uid")
             val body = resp.body ?: throw IOException("empty audio body for $uid")
             val append = resp.code == 206
+            if (append) {
+                val range = Regex("bytes (\\d+)-(\\d+)/(\\d+)").matchEntire(resp.header("Content-Range").orEmpty())
+                    ?: throw IOException("missing or invalid resume range for $uid")
+                val values = range.groupValues.drop(1).map { it.toLongOrNull() }
+                if (values != listOf(offset, expectedBytes - 1, expectedBytes)) throw IOException("wrong resume range for $uid")
+            }
             if (!append) offset = 0L
             body.contentLength().let { cl ->
                 if (cl >= 0 && offset + cl != expectedBytes && append) {
@@ -126,6 +140,7 @@ internal class DeviceHttp(private val token: String) {
                         if (n < 0) break
                         raf.write(buf, 0, n)
                         written += n
+                        if (written > expectedBytes) throw IOException("oversized audio for $uid")
                     }
                     raf.fd.sync()
                 }
@@ -137,8 +152,7 @@ internal class DeviceHttp(private val token: String) {
         verifyWav(partial, uid)
         if (partial.length() == 0L) throw IOException("empty download for $uid")
         if (!partial.renameTo(target)) {
-            partial.copyTo(target, overwrite = true)
-            partial.delete()
+            throw IOException("could not atomically publish audio for $uid")
         }
     }
 
@@ -149,14 +163,14 @@ internal class DeviceHttp(private val token: String) {
         val req = request(host, "/api/v1/notes/$uid/ack").newBuilder()
             .post(body.toRequestBody(JSON))
             .build()
-        Http.client.newCall(req).execute().use { resp ->
+        client.newCall(req).execute().use { resp ->
             if (resp.code != 204 && !resp.isSuccessful) throw IOException("ack HTTP ${resp.code} for $uid")
         }
     }
 
     fun deleteRemote(host: String, uid: String) {
         val req = request(host, "/api/v1/notes/$uid").newBuilder().delete().build()
-        Http.client.newCall(req).execute().use { resp ->
+        client.newCall(req).execute().use { resp ->
             if (resp.code != 204 && resp.code != 404 && !resp.isSuccessful) {
                 throw IOException("delete HTTP ${resp.code} for $uid")
             }
@@ -165,28 +179,34 @@ internal class DeviceHttp(private val token: String) {
 
     /** RIFF header parses, 16 kHz mono s16, data chunk length matches the file. */
     private fun verifyWav(file: File, uid: String) {
-        val bytes = file.readBytes()
-        if (bytes.size < 44) throw IOException("$uid: too small to be a WAV")
-        val bb = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-        fun tag(at: Int) = String(ByteArray(4) { bb.get(at + it) }, Charsets.US_ASCII)
-        if (tag(0) != "RIFF" || tag(8) != "WAVE") throw IOException("$uid: not a RIFF/WAVE file")
-        var pos = 12
+        RandomAccessFile(file, "r").use { input ->
+        fun tag() = ByteArray(4).also(input::readFully).toString(Charsets.US_ASCII)
+        fun u32() = Integer.reverseBytes(input.readInt()).toLong() and 0xffffffffL
+        fun u16() = java.lang.Short.reverseBytes(input.readShort()).toInt() and 0xffff
+        val size = input.length()
+        if (size < 44 || tag() != "RIFF" || u32() != size - 8 || tag() != "WAVE")
+            throw IOException("$uid: invalid RIFF/WAVE size or header")
+        var pos = 12L
         var format = -1
         var channels = 0
         var rate = 0
         var bits = 0
-        var dataLen = -1
-        while (pos + 8 <= bb.limit()) {
-            val id = tag(pos)
-            val len = bb.getInt(pos + 4)
+        var dataLen = -1L
+        while (pos + 8 <= size) {
+            input.seek(pos)
+            val id = tag()
+            val len = u32()
             val body = pos + 8
+            if (len > size - body) throw IOException("$uid: truncated $id chunk")
             when (id) {
                 "fmt " -> {
-                    format = bb.getShort(body).toInt() and 0xffff
-                    channels = bb.getShort(body + 2).toInt()
-                    rate = bb.getInt(body + 4)
-                    bits = bb.getShort(body + 14).toInt()
-                    if (format == 0xfffe && len >= 26) format = bb.getShort(body + 24).toInt() and 0xffff
+                    if (len < 16) throw IOException("$uid: short fmt chunk")
+                    format = u16()
+                    channels = u16()
+                    rate = u32().toInt()
+                    input.seek(body + 14)
+                    bits = u16()
+                    if (format == 0xfffe && len >= 40) { input.seek(body + 24); format = u16() }
                 }
                 "data" -> dataLen = len
             }
@@ -195,9 +215,8 @@ internal class DeviceHttp(private val token: String) {
         if (format != 1 || bits != 16) throw IOException("$uid: expected 16-bit PCM, got format=$format bits=$bits")
         if (channels != 1) throw IOException("$uid: expected mono, got $channels channels")
         if (rate != 16000) throw IOException("$uid: expected 16 kHz, got $rate")
-        if (dataLen < 0) throw IOException("$uid: no data chunk")
-        val expected = 44L + dataLen
-        if (bytes.size.toLong() < expected) throw IOException("$uid: truncated data chunk")
+        if (dataLen <= 0 || dataLen % 2 != 0L) throw IOException("$uid: invalid PCM data chunk")
+        }
     }
 
     /** sha256 of a downloaded file, for the log line that records what was verified. */

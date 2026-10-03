@@ -28,6 +28,10 @@ struct AlwaysOnStats {
 };
 extern AlwaysOnStats g_aoStats;
 bool recordAlways(uint32_t maxDurationMs = 0); // 0 = until alwaysOnRequestStop()
+// Main-loop-owned consumer. The existing I2S producer remains independent.
+bool alwaysOnBegin();
+bool alwaysOnPoll(); // one available ring item, never waits for input
+bool alwaysOnFinish(); // stop producer, drain accepted audio, close/index note
 void alwaysOnRequestStop();          // safe to call from anywhere
 bool alwaysOnRunning();
 bool alwaysOnRecording();

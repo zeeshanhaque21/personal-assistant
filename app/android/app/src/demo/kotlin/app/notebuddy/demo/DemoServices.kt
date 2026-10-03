@@ -9,6 +9,7 @@ import app.notebuddy.domain.ActionRunner
 import app.notebuddy.domain.NoteBuddyServices
 import app.notebuddy.domain.DeviceRepository
 import app.notebuddy.domain.DeviceState
+import app.notebuddy.domain.DeviceMode
 import app.notebuddy.domain.DiscoveredDevice
 import app.notebuddy.domain.LinkState
 import app.notebuddy.domain.ModelRepository
@@ -232,6 +233,28 @@ class DemoServices(private val context: Context) : NoteBuddyServices, DebugContr
             }
             return Result.success(waiting.size)
         }
+
+        override suspend fun setMode(mode: DeviceMode): Result<Unit> {
+            if (deviceFlow.value.link == LinkState.UNPAIRED || deviceFlow.value.link == LinkState.OFFLINE)
+                return Result.failure(IllegalStateException("Wake your Note Buddy first"))
+            delay(500)
+            deviceFlow.update { it.copy(mode = mode, captureActive = mode == DeviceMode.ALWAYS_ON, recording = mode == DeviceMode.ALWAYS_ON) }
+            return Result.success(Unit)
+        }
+
+        override suspend fun provisionHotspotFallback(): Result<Unit> {
+            delay(500)
+            deviceFlow.update { it.copy(network = "fallback", wifi = WifiState.UP) }
+            return Result.success(Unit)
+        }
+
+        override suspend fun clearHotspotFallback(): Result<Unit> {
+            delay(500)
+            deviceFlow.update { it.copy(network = null, wifi = WifiState.DOWN, ip = null) }
+            return Result.success(Unit)
+        }
+
+        override suspend fun adoptBondedDevice(): Result<String?> = Result.success(null)
 
         override suspend fun forget(): Result<Unit> {
             delay(500)
@@ -565,6 +588,7 @@ class DemoServices(private val context: Context) : NoteBuddyServices, DebugContr
         name = "NoteBuddy-7F2A",
         mac = MAC,
         firmware = "0.9.3 (2026-09-18)",
+        mode = DeviceMode.STANDBY,
         batteryPct = 78,
         charging = false,
         recording = false,

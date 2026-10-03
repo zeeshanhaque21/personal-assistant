@@ -47,8 +47,25 @@ interface DeviceRepository {
     /** Starts LE Secure Connections bonding; Android shows the passkey dialog, the device shows the passkey. */
     suspend fun pair(address: String): Result<Unit>
     suspend fun provisionWifi(ssid: String, password: String): Result<Unit>
+    /**
+     * Provisions the phone's own hotspot as the device's fallback network, so
+     * notes still transfer when the two are on different Wi-Fi. Reading the
+     * hotspot SSID/password needs ACCESS_FINE_LOCATION on API 31+, which is why
+     * this is opt-in and the permission is requested at the point of use.
+     */
+    suspend fun provisionHotspotFallback(): Result<Unit>
+    /** Drops the fallback network again. */
+    suspend fun clearHotspotFallback(): Result<Unit>
+    /**
+     * Adopt a Note Buddy that Android still has bonded even though the app was
+     * reinstalled and lost its own record of it. Returns the address adopted, or
+     * null when no bonded Note Buddy is present.
+     */
+    suspend fun adoptBondedDevice(): Result<String?>
     /** Pulls all pending notes now. Returns how many were transferred. */
     suspend fun syncNow(): Result<Int>
+    /** Requires a reachable device; failure leaves the last confirmed mode unchanged. */
+    suspend fun setMode(mode: DeviceMode): Result<Unit>
     suspend fun forget(): Result<Unit>
 }
 

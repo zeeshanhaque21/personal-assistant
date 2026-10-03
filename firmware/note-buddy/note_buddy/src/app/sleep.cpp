@@ -6,6 +6,8 @@
 #include "ui.h"
 #include "battery.h"
 #include "config_store.h"
+#include "record.h"
+#include "draw.h"
 #include "network.h"
 #include "phone_link.h"
 #include "sync_policy.h"
@@ -63,7 +65,7 @@ void sleepBoot(bool sweepReturned) {
                 syncpolicy::offerSync(syncState);
   if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER &&
       (!syncState.pending || syncpolicy::offerSync(syncState)) &&
-      !cfg::stayAwake() && !isBatteryCharging() && !otaNeedsVerification()) {
+      !cfg::alwaysOnMode() && !cfg::stayAwake() && !isBatteryCharging() && !otaNeedsVerification()) {
     Serial.println("[sleep] empty/exhausted timer wake, skipping peripheral boot");
     armSleep(0);
   }
@@ -77,12 +79,19 @@ void syncAttemptFailed(unsigned pending) {
 }
 bool syncOfferOnWake() { return offerOnWake && syncState.pending; }
 unsigned syncFailureCount() { return syncState.failures; }
+uint32_t syncRetrySeconds() { return syncpolicy::retrySeconds(syncState); }
 
 void resetActivity() {
   lastActivityMs = millis();
 }
 
 void enterUltraSleep() {
+  if (cfg::alwaysOnMode() || alwaysOnRunning()) {
+    resetActivity();
+    state = STATE_IDLE;
+    showIdle();
+    return;
+  }
   // Settings -> "stay awake" outranks every other reason to sleep.  The guard
   // lives here rather than at the checkAutoSleep() call site because
   // enterUltraSleep() is also reached directly from the button handlers, and
@@ -118,7 +127,7 @@ void enterUltraSleep() {
   // showUltraSleepScreen() will not render the image correctly, leaving the
   // previous screen frozen on the display.  EPD_Init() reloads the full LUT
   // and makes the subsequent refresh reliable regardless of prior state.
-  if (display) display->EPD_Init();
+  if (display) { wakeDisplay(); display->EPD_Init(); }
 
   auto link = phonelink::getState();
   syncReconcilePending(link.pending);
@@ -197,6 +206,7 @@ void checkBatteryWarning() {
 // Guards: active transfer server or active recording suppress sleep.
 //
 void checkAutoSleep() {
+  if (cfg::alwaysOnMode() || alwaysOnRunning()) return;
 #ifdef PHONE_LINK_INSECURE_TEST
   // Test build only: never auto-sleep.  Deep sleep cuts USB-Serial/JTAG, which
   // kills the link tests.  The battery-voltage charging heuristic is unreliable

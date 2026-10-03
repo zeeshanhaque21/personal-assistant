@@ -44,6 +44,9 @@ Changes go through the orchestrator; do not change it unilaterally.
 - The phone requests MTU 247; every JSON payload fits in 240 bytes.
 - Status object: `{"bat":87,"chg":false,"rec":false,"pending":3,"wifi":"up|connecting|down|unconfigured","ip":"192.168.68.140","port":80,"ssid":"home"}`.
   Status is notified on every change of any field.
+  Two-mode firmware additionally reports `mode:"standby|always_on"`, `capture:<bool>`, `drops:<capture ring overruns>`, `device_ap:true` and `net:"home|fallback|device_ap"`.
+  `rec` is true during manual recording or continuous always-on capture, while `capture` specifically identifies the always-on engine.
+  Only completed indexed notes are downloadable; the open capture file is not exposed.
 
 ### Security and pairing
 
@@ -66,6 +69,14 @@ Every command carries an integer `id` that the response echoes.
 | `{"id":4,"op":"rotate_token"}` | Replaces the HTTP token. | `"token":".."` |
 | `{"id":5,"op":"set_time","unix":1790400000,"tz":"PST8PDT,M3.2.0,M11.1.0"}` | Sets the RTC and POSIX timezone. | none |
 | `{"id":6,"op":"unpair"}` | Deletes the bond and the token. | none |
+| `{"id":7,"op":"set_mode","mode":"always_on"}` | Starts capture and persists device-owned mode; `standby` drains and closes the active note. | Confirmed `"mode":"always_on|standby"`; failure leaves mode unconfirmed. |
+| `{"id":8,"op":"ap_start","retry":false}` | Opens a private WPA2 device AP and HTTP server for bulk transfer. A user-initiated retry sends `retry:true` to reset the failure budget; automatic attempts do not. | `"ssid":"NoteBuddy-XXXX","pass":"<session secret>","ip":"192.168.4.1"` |
+| `{"id":9,"op":"sync_done"}` | Confirms session completion, then closes Wi-Fi and the BLE connection after a short response-drain delay. | none |
+| `{"id":10,"op":"wifi_down"}` | Closes the legacy STA HTTP transport. | none |
+
+Mode changes and AP credentials require an authenticated encrypted control link.
+Commands are queued out of NimBLE callbacks and executed by the application owner.
+While a completed file streams, mode changes remain serviced; unrelated commands receive `busy` rather than changing the stream's transport underneath it.
 
 Unknown ops return `ok:false, err:"unknown_op"`.
 
@@ -74,7 +85,9 @@ Unknown ops return `ok:false, err:"unknown_op"`.
 - Advertising packet: flags, the complete 128-bit service UUID, and manufacturer data with company ID `0xFFFF` followed by 4 bytes `[1 (protocol version), flags, pending (0-255), battery %]`.
   Flag bits: bit0 notes pending, bit1 recording, bit2 Wi-Fi up, bit3 pairing mode.
 - The scan response carries the device name.
-- The device advertises (interval 100-200 ms) in pairing mode, for 5 minutes after every saved recording, from any wake until it goes back to sleep (2 minutes idle), and while USB power is present.
+- The device advertises (interval 100-200 ms) in pairing mode, for a bounded 30-second discovery window after a saved recording, from any wake until it goes back to sleep (2 minutes idle), and while USB power is present.
+  Pending bonded notes use RTC-retained retry waits of 5/10/20/40 minutes and stop timed wakes after the fifth failed opportunity.
+  An acknowledged recording resets the failure budget while preserving the remaining pending count.
   "USB power present" is currently detected as a USB host being connected (`Serial.isPlugged()`) or the battery voltage reading as charging; a wall charger with a full battery looks like battery power, so the board may deep-sleep on it.
   Open question: whether VBUS or the ETA6098 CHRG pin reaches a GPIO on this board (check the schematic); if so, switch to that signal.
   Otherwise it does not advertise, so deep sleep stays cheap.
@@ -83,7 +96,7 @@ Unknown ops return `ok:false, err:"unknown_op"`.
 
 ## Wi-Fi HTTP API
 
-- Plain HTTP on port 80 on the device's LAN address (from BLE Status). mDNS: host `notebuddy-xxxx.local`, service `_notebuddy._tcp`.
+- Plain HTTP on port 80 on the device AP or legacy LAN address (from BLE). Legacy mDNS: host `notebuddy-xxxx.local`, service `_notebuddy._tcp`.
 - Every request needs `Authorization: Bearer <token>`; otherwise the response is `401`.
 - Errors are JSON `{"err":"<code>"}` with a matching HTTP status.
 
@@ -97,8 +110,10 @@ Unknown ops return `ok:false, err:"unknown_op"`.
 
 - The phone verifies each download: byte count equals `bytes` and `Content-Length`, the RIFF header parses, format is 16 kHz mono s16, and the data chunk length matches.
   Only then does it send `ack`.
-- Wi-Fi idle rule: the device keeps Wi-Fi and HTTP up while any request arrived in the last 90 seconds, then shuts them down and returns to its normal sleep behaviour.
-  Recording always takes priority; if the user starts recording, transfers are refused with `503 {"err":"recording"}`.
+- Legacy Wi-Fi idles down after 90 seconds without authenticated HTTP activity.
+  AP sessions end on `sync_done` or 180 seconds without authenticated progress; successful stream writes refresh progress, so file size alone does not expire a healthy transfer.
+  Manual recording takes priority and refuses transfers with `503 {"err":"recording"}`.
+  Always-on capture continues during completed-file transfers; OTA, USB mass storage, playback and legacy cloud sync require standby.
 - The device serves one request at a time; the phone downloads sequentially.
 
 ## Firmware update over Wi-Fi
@@ -119,11 +134,21 @@ Lets the Mac (and later the phone app) update firmware without USB; USB stays th
 ## Phone-side transfer sequence
 
 1. Background scan sees the advertisement with the pending flag, or the user taps Sync.
-2. Connect GATT, read Status. If `wifi` is not `up`, send `wifi_up` and wait for the response (20 s timeout).
+2. Connect GATT and read Status.
+   If `device_ap` is true, request `ap_start`, join the private hotspot with Android's local-only network request, and bind only device HTTP sockets/DNS to that network.
+   If Android requires association approval, the user must approve it; background joins are not promised to be silent.
+   Older firmware without this capability uses `wifi_up` and the existing LAN/phone-hotspot route.
 3. `GET /api/v1/notes` (all notes, not `pending=1`) and cross-check each uid against the phone's own record of notes it has received from this device.
-   For each note the phone has not received: download audio to the app's private storage, verify, record it as received, and `ack` if it is not already `transferred`.
+   For each new note: download audio to private storage, verify the byte count/range and WAV structure, fsync audio, atomically publish it, persist the note, fsync receipt, and only then `ack` if it is not already `transferred`.
+   For a received note whose remote ACK is still missing, retry ACK without downloading or creating the note again.
    `transferred` only means some phone took the note, so a second phone paired later still catches up on everything still on the SD card.
    A note deleted in the app stays recorded as received and is not downloaded again.
    The pending count and flag only wake phones for notes no phone has taken yet; catching up older notes happens on the next sync.
 4. Queue each verified note for transcription and diarization on the phone.
-5. Disconnect GATT. The device idles Wi-Fi down after 90 seconds.
+5. Finish with `sync_done` for the device AP, or `wifi_down` for legacy STA, then release the requested Android network and GATT connection.
+   Failed shutdown commands do not discard local recordings; the device's inactivity deadline is the fallback.
+
+## Validation status
+
+Build, host policy, screen-simulator and software HTTP transaction evidence is tracked in [TWO_MODE_VALIDATION.md](TWO_MODE_VALIDATION.md).
+The physical board/Android association and battery-powered lifecycle remain required acceptance gates.

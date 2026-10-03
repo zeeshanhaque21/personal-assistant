@@ -46,7 +46,7 @@ class TransferService : Service() {
                         try {
                             NoteBuddyCore.services(this@TransferService)?.device?.let { d ->
                                 (d as? app.notebuddy.core.device.DeviceRepositoryImpl)
-                                    ?.onPendingAdvertised(address)
+                                    ?.onPendingAdvertised(address)?.onFailure { notifyNeedsAttention(it.message) }
                             }
                         } finally {
                             stopSelf(startId)
@@ -64,6 +64,20 @@ class TransferService : Service() {
     override fun onDestroy() {
         scope.cancel()
         super.onDestroy()
+    }
+
+    private fun notifyNeedsAttention(message: String?) {
+        val open = PendingIntent.getActivity(
+            this, 1, Intent().setClassName(packageName, "app.notebuddy.MainActivity"), PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification = NotificationCompat.Builder(this, CHANNEL)
+            .setContentTitle("Notes waiting on your device")
+            .setContentText(message ?: "Open Note Buddy to approve Wi-Fi and sync")
+            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build()
+        runCatching { getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID + 1, notification) }
     }
 
     private fun startForegroundCompat() {

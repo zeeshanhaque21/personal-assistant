@@ -91,6 +91,8 @@ int     claimNoteNumber(uint32_t seedIfMissing);
 // not a mode to live in.
 bool    stayAwake();
 void    setStayAwake(bool on);
+bool    alwaysOnMode();
+bool    setAlwaysOnMode(bool on);
 
 
 // ── Minimum recording threshold ──────────────────────────────────────────────

@@ -236,12 +236,15 @@ private fun PermissionsStep(onNext: () -> Unit) {
         onNext()
     }
     val btMissing = missing.any { it == Manifest.permission.BLUETOOTH_SCAN || it == Manifest.permission.BLUETOOTH_CONNECT }
-    val notifMissing = Manifest.permission.POST_NOTIFICATIONS in missing
+    val asksNotifications = Build.VERSION.SDK_INT >= 33
+    val notifMissing = asksNotifications && Manifest.permission.POST_NOTIFICATIONS in missing
+    val wifiMissing = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.NEARBY_WIFI_DEVICES in missing
+        else Manifest.permission.ACCESS_FINE_LOCATION in missing
     // Only Android 17+ has (and asks for) local network access.
     val asksLocalNetwork = Build.VERSION.SDK_INT >= 37
     val lanMissing = LOCAL_NETWORK in missing
     StepScaffold(
-        title = if (asksLocalNetwork) "Three permissions" else "Two permissions",
+        title = "Connect your device",
         body = "Android asks next. Here is what each one is for.",
         actions = {
             if (missing.isEmpty()) {
@@ -255,11 +258,15 @@ private fun PermissionsStep(onNext: () -> Unit) {
         GlassCard(Modifier.fillMaxWidth()) {
             PermissionRow(Icons.Rounded.Bluetooth, "Nearby devices", "Finds your Note Buddy and keeps a quiet Bluetooth link to it. Required for pairing.", granted = !btMissing)
             Spacer(Modifier.height(Space.l))
+            PermissionRow(Icons.Rounded.Wifi, "Device Wi-Fi", if (Build.VERSION.SDK_INT >= 33)
+                "Receives recordings through the device's private hotspot. Android may ask you to approve the connection."
+                else "Android 12 requires precise location permission to join the device hotspot. Note Buddy does not read your location.", granted = !wifiMissing)
+            Spacer(Modifier.height(Space.l))
             if (asksLocalNetwork) {
-                PermissionRow(Icons.Rounded.Wifi, "Devices on your network", "Recordings come over your home Wi-Fi from the Note Buddy. Required to receive notes.", granted = !lanMissing)
+                PermissionRow(Icons.Rounded.Wifi, "Devices on your network", "Allows recording downloads over local Wi-Fi, including the device hotspot.", granted = !lanMissing)
                 Spacer(Modifier.height(Space.l))
             }
-            PermissionRow(Icons.Rounded.Notifications, "Notifications", "Tells you when a note is transcribed, and shows progress while it works. Optional.", granted = !notifMissing)
+            if (asksNotifications) PermissionRow(Icons.Rounded.Notifications, "Notifications", "Shows progress and alerts you when a Wi-Fi connection needs approval. Optional.", granted = !notifMissing)
         }
         Spacer(Modifier.height(Space.m))
         Text(

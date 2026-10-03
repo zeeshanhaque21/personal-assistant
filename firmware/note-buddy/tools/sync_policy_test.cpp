@@ -1,4 +1,5 @@
 #include "../note_buddy/src/app/sync_policy.h"
+#include "../note_buddy/src/app/device_mode.h"
 #include <assert.h>
 #include <stdio.h>
 
@@ -42,5 +43,14 @@ int main() {
   // Elapsed unsigned subtraction remains correct across millis() wrap.
   const uint32_t start = UINT32_MAX - 100;
   assert(windowEnded(uint32_t(start + DISCOVERY_MS) - start, 2, false, false));
+  assert(!sessionExpired(start + SESSION_LIMIT_MS - 1, start));
+  assert(sessionExpired(start + SESSION_LIMIT_MS, start));
+  assert(!sessionExpired(start + SESSION_LIMIT_MS + 100, start + SESSION_LIMIT_MS));
+  DeviceMode mode = DeviceMode::Standby;
+  assert(parseDeviceMode("always_on", mode) && mode == DeviceMode::AlwaysOn);
+  assert(!parseDeviceMode("alwayson", mode) && mode == DeviceMode::AlwaysOn);
+  assert(!parseDeviceMode(nullptr, mode));
+  assert(parseDeviceMode("standby", mode) && mode == DeviceMode::Standby);
+  assert(!strcmp(deviceModeName(mode), "standby"));
   puts("PASS: pending, partial ACK, backoff, ceiling, reset, bounded/wrapped windows");
 }

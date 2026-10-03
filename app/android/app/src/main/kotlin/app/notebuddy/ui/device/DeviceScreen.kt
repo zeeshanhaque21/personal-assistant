@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.SdStorage
@@ -49,11 +50,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.notebuddy.domain.DeviceState
+import app.notebuddy.domain.DeviceMode
 import app.notebuddy.domain.LinkState
 import app.notebuddy.domain.WifiState
 import app.notebuddy.ui.Format
 import app.notebuddy.ui.LocalServices
 import app.notebuddy.ui.components.ActionRow
+import app.notebuddy.ui.components.QuietButton
 import app.notebuddy.ui.components.NoteBuddyProgressBar
 import app.notebuddy.ui.components.Divider
 import app.notebuddy.ui.components.GlassTextField
@@ -91,6 +94,17 @@ fun DeviceScreen() {
     val density = LocalDensity.current
     var topPx by remember { mutableIntStateOf(0) }
     var syncing by remember { mutableStateOf(false) }
+    val syncDevice = rememberDeviceSync(
+        onResult = { result ->
+            result.fold(
+                onSuccess = { messenger.show(if (it == 0) "Nothing new on the device" else "Transferring $it note${if (it == 1) "" else "s"}") },
+                onFailure = { messenger.show(it.message ?: "Could not reach the device") },
+            )
+        },
+        onBusyChanged = { syncing = it },
+    )
+    var modeBusy by remember { mutableStateOf(false) }
+    val reachable = device.link == LinkState.BLE_CONNECTED || device.link == LinkState.TRANSFERRING
 
     Box(Modifier.fillMaxSize()) {
         Column(
@@ -109,11 +123,73 @@ fun DeviceScreen() {
                         title = "No Note Buddy paired",
                         body = "Pair over Bluetooth once. After that, notes move to this phone on their own.",
                     ) {
-                        PrimaryButton("Pair a device", onClick = { nav.push(Route.Pair) })
+                        var adopting by remember { mutableStateOf(false) }
+                        PrimaryButton(
+                            if (adopting) "Looking…" else "Pair a device",
+                            enabled = !adopting,
+                            onClick = { nav.push(Route.Pair) },
+                        )
+                        // Android keeps its bond outside app data, so a reinstall
+                        // leaves the device paired to this phone while the app has
+                        // no record of it. Offer that before making the user unpair
+                        // by hand in system settings.
+                        QuietButton(
+                            if (adopting) "Checking this phone…" else "This phone is already paired?",
+                            enabled = !adopting,
+                            onClick = {
+                                adopting = true
+                                scope.launch {
+                                    val r = services.device.adoptBondedDevice()
+                                    adopting = false
+                                    messenger.show(
+                                        if (r.getOrNull() == null) {
+                                            "No paired Note Buddy found on this phone"
+                                        } else {
+                                            "Note Buddy restored"
+                                        },
+                                    )
+                                }
+                            },
+                        )
                     }
                 }
             } else {
                 HeroCard(device)
+                GlassCard(Modifier.fillMaxWidth()) {
+                    Text(if (reachable) "Recording mode" else "Last confirmed mode", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        when (device.mode) {
+                            DeviceMode.ALWAYS_ON -> "Always on: continuously listening, saving speech to SD."
+                            DeviceMode.STANDBY -> "Standby: sleeps between button activity and bounded sync attempts."
+                            null -> "Wake the device to read its mode. Older firmware needs an update."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text("Changes appear only after the device confirms. Wake a sleeping device first.", style = MaterialTheme.typography.bodySmall)
+                    if (reachable && device.mode == DeviceMode.ALWAYS_ON && !device.captureActive) {
+                        Text("Capture stopped. Saved notes remain. Select standby and retry always on.", color = NoteBuddyTheme.colors.danger)
+                    }
+                    if (device.captureDroppedChunks > 0) {
+                        Text("Last capture reported ${device.captureDroppedChunks} dropped audio chunks; recordings may have gaps.", color = NoteBuddyTheme.colors.danger)
+                    }
+                    for (mode in DeviceMode.entries) {
+                        SecondaryButton(
+                            text = if (mode == DeviceMode.ALWAYS_ON) "Always on" else "Standby",
+                            enabled = !modeBusy && !syncing && device.link != LinkState.TRANSFERRING && (device.mode != mode || !reachable),
+                            onClick = {
+                                modeBusy = true
+                                scope.launch {
+                                    try {
+                                        services.device.setMode(mode).fold(
+                                            onSuccess = { messenger.show("Device confirmed ${if (mode == DeviceMode.ALWAYS_ON) "always on" else "standby"}") },
+                                            onFailure = { messenger.show("Mode unchanged: ${it.message}") },
+                                        )
+                                    } finally { modeBusy = false }
+                                }
+                            },
+                        )
+                    }
+                }
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
                     StatTile(
                         icon = batteryIcon(device.batteryPct, device.charging),
@@ -148,25 +224,69 @@ fun DeviceScreen() {
                     Divider(Modifier.padding(vertical = Space.xs))
                     InfoRow(Icons.Rounded.SystemUpdateAlt, "Firmware", device.firmware ?: "Unknown", null)
                     Divider(Modifier.padding(vertical = Space.xs))
-                    val offline = device.link == LinkState.OFFLINE
+                    val offline = !reachable
                     // While connected the timestamp only moves on Status changes, so "Now" alone is the honest value.
                     InfoRow(Icons.Rounded.Schedule, "Last seen", if (offline) Format.ago(device.lastSeen) else "Now", device.lastSeen?.takeIf { offline }?.let { Format.fullDate(it) })
+                    Divider(Modifier.padding(vertical = Space.xs))
+                    // Which network the device is actually on: "home" means the LAN
+                    // address works, "fallback" means it joined this phone's hotspot
+                    // because home was out of reach.
+                    InfoRow(
+                        Icons.Rounded.Wifi,
+                        "Reachable on",
+                        when (device.network) {
+                            "device_ap" -> "Device hotspot"
+                            "fallback" -> "This phone's hotspot"
+                            "home" -> "Home Wi-Fi"
+                            else -> "Not connected"
+                        },
+                        null,
+                    )
+                    Divider(Modifier.padding(vertical = Space.xs))
+                    var hotspotBusy by remember { mutableStateOf(false) }
+                    InfoRow(
+                        Icons.Rounded.Link,
+                        if (device.deviceHotspotCapable) "Legacy phone hotspot" else "Off-LAN transfer",
+                        if (device.network == "fallback") "On" else "Off",
+                        if (device.deviceHotspotCapable) "Sync uses the device's private hotspot; Android may ask you to approve the connection. This is an optional legacy fallback."
+                        else "Lets the device use this phone's hotspot when home Wi-Fi is out of reach",
+                    )
+                    QuietButton(
+                        text = when {
+                            hotspotBusy -> "Working…"
+                            device.network == "fallback" -> "Turn off"
+                            else -> "Turn on"
+                        },
+                        enabled = !hotspotBusy,
+                        onClick = {
+                            val turningOff = device.network == "fallback"
+                            hotspotBusy = true
+                            scope.launch {
+                                val r = if (turningOff) {
+                                    services.device.clearHotspotFallback()
+                                } else {
+                                    services.device.provisionHotspotFallback()
+                                }
+                                hotspotBusy = false
+                                r.fold(
+                                    onSuccess = {
+                                        messenger.show(if (turningOff) "Off-LAN transfer off" else "Device can now use this phone's hotspot")
+                                    },
+                                    onFailure = {
+                                        messenger.show("Could not set that up: ${it.message ?: "unknown"}")
+                                    },
+                                )
+                            }
+                        },
+                    )
                 }
                 GlassCard(Modifier.fillMaxWidth()) {
                     PrimaryButton(
                         if (device.pendingNotes > 0) "Sync ${device.pendingNotes} note${if (device.pendingNotes == 1) "" else "s"} now" else "Sync now",
                         loading = syncing,
+                        enabled = !modeBusy,
                         icon = Icons.Rounded.Sync,
-                        onClick = {
-                            scope.launch {
-                                syncing = true
-                                services.device.syncNow().fold(
-                                    onSuccess = { messenger.show(if (it == 0) "Nothing new on the device" else "Transferring $it note${if (it == 1) "" else "s"}") },
-                                    onFailure = { messenger.show(it.message ?: "Could not reach the device") },
-                                )
-                                syncing = false
-                            }
-                        },
+                        onClick = syncDevice,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(Space.s))
@@ -204,7 +324,7 @@ private fun HeroCard(device: DeviceState) {
                 if (device.recording || device.pendingNotes > 0) {
                     Spacer(Modifier.height(Space.xs))
                     Row(horizontalArrangement = Arrangement.spacedBy(Space.xs), verticalAlignment = Alignment.CenterVertically) {
-                        if (device.recording) RecordingPill()
+                        if (device.recording && (device.link == LinkState.BLE_CONNECTED || device.link == LinkState.TRANSFERRING)) RecordingPill()
                         if (device.pendingNotes > 0) {
                             Text("${device.pendingNotes} waiting to transfer", style = MaterialTheme.typography.labelMedium, color = c.textPrimary)
                         }

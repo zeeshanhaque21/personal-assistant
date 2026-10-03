@@ -32,6 +32,15 @@ Each owner adds dependencies only in its own module's `build.gradle.kts`, with l
 
 ## Devices
 
+### Device hotspot and Android VPNs
+
+After upgrading an already-paired app, Sync requests newly missing device-connection permissions before starting a transfer.
+Android groups Bluetooth and nearby Wi-Fi under Nearby devices, but their runtime grants can differ.
+If hotspot association succeeds but socket binding fails with `EPERM`, check whether an active VPN prevents direct network access.
+On Android Tailscale, use the avatar menu's **App-based split tunneling** to exclude **Note Buddy**, then leave Settings to save.
+Tailscale remains active for other apps, but all of Note Buddy's traffic and DNS bypass the tailnet, making tailnet-only services unavailable to it.
+See [Tailscale's Android split-tunneling guide](https://tailscale.com/kb/1444/android-app-split-tunneling).
+
 - Pixel 7 Pro is the user's own phone. Agents use it only with the user's explicit go-ahead for that session (granted 2026-09-27 for P4 Google STT, which needs API 33+ and AICore). The serial changes with wireless debugging; check `adb devices -l` for `Pixel_7_Pro`.
   `.locks/pixel` is held by the user by default; the approved agent swaps the owner line and restores it from `.locks/pixel-owner.user-backup` afterwards. Back up `run-as app.notebuddy` data under `backup/` before updating the app.
 - All agent device work happens on the Galaxy Note 10+ (USB serial `RF8MA3AWAGZ`; its wireless port 192.168.68.129:34207 stopped accepting connections). Always pass `-s RF8MA3AWAGZ`.

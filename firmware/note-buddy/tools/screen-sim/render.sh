@@ -8,10 +8,10 @@ repo="$(cd "$here/../.." && pwd)"
 src="$repo/note_buddy"
 gfx="${ADAFRUIT_GFX:-$HOME/Documents/Arduino/libraries/Adafruit_GFX_Library}"
 out="$(mkdir -p "${1:-$repo/build/screens}" && cd "${1:-$repo/build/screens}" && pwd)"
-tree="$repo/build/screen-sim"
+mkdir -p "$repo/build"
+tree="$(mktemp -d "$repo/build/screen-sim.XXXXXX")"
 
 # Mirror the sketch layout so ui.cpp's relative includes resolve, then shadow the ESP32-only headers with stubs.
-rm -rf "$tree"
 mkdir -p "$tree/src/app" "$tree/src/display" "$tree/out"
 cp "$src"/config.h "$src"/types.h "$src"/logo_bitmap.h "$tree/"
 cp "$src"/src/app/*.h "$tree/src/app/"
@@ -23,7 +23,7 @@ cp "$here"/stubs/epaper_driver_bsp.h "$tree/src/display/"
 cd "$tree"
 clang++ -std=c++17 -O1 -w -I "$here/stubs" -I "$gfx" -I . \
   "$here/sim.cpp" src/app/*.cpp -o sim
-./sim
+./sim "${SCREEN_SIM_ONLY:-}"
 
 uv run -q --with pillow python - "$tree/out" "$out" <<'PY'
 import sys, pathlib

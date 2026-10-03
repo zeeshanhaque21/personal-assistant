@@ -20,14 +20,18 @@ Successful durable sync resets the retry budget.
 BLE coordinates transfer; bulk audio transfer should use the agreed device-hotspot path with a matching Android client.
 Turn radios and switched rails off when their work is complete.
 
-## Verified current seams and gaps
+## Implemented seams, pending hardware proof
 
-The firmware's `recordAlways()` blocks the main loop, which also services the phone-link HTTP and lifecycle work.
-The Android repository's `watchStatus()` only initiates automatic transfer when `rec` is false.
-The Android `DeviceRepository` currently exposes pairing, Wi-Fi and sync operations but no explicit device-mode operation.
-The Android Device screen shows recording/link status and Wi-Fi controls but no two-mode selector.
-Its bulk-transfer path requests `wifi_up` and assumes a reachable LAN IP; the existing fallback is the phone hotspot, not the agreed device hotspot.
-These are integration gaps, not all diagnosed defects, and the capture/sync scheduling must be resolved without silently introducing recording gaps or unsafe concurrent SD access.
+Firmware uses `alwaysOnBegin/Poll/Finish` for production capture; the blocking `recordAlways()` wrapper remains only for diagnostics.
+The I2S producer is separate, while capture drain, SD writes, completed-note indexing and transfer handling share the application owner.
+The device's NVS setting owns mode selection, with confirmed device-button and authenticated BLE transitions.
+Android exposes mode selection and stores the last confirmed mode without optimistic selection.
+`device_ap` capability allows completed-file transfer during always-on capture; older firmware keeps its LAN/phone-hotspot path.
+Authenticated `ap_start` shares per-session WPA2 credentials, and Android requests a local-only network used only by its device HTTP client.
+`sync_done`, inactivity deadlines and cleanup bound the radio session; local receipt is fsynced before remote ACK and retried after a lost ACK.
+Background association can require user approval, with a notification when intervention is needed.
+These are source-level implementations with build and software-transaction checks, not proof of lossless capture, physical Wi-Fi association or measured battery savings.
+See [validation and outstanding hardware gates](../../../docs/TWO_MODE_VALIDATION.md).
 
 ## Existing work to retain
 

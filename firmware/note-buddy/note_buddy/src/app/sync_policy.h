@@ -41,4 +41,8 @@ inline bool windowEnded(uint32_t elapsed, uint32_t pending, bool connected, bool
   return !pending || elapsed >= SESSION_LIMIT_MS ||
          (elapsed >= DISCOVERY_MS && !connected && !wifiBusy);
 }
+// Active AP sessions expire on lack of authenticated progress, not file age.
+inline bool sessionExpired(uint32_t now, uint32_t lastProgress) {
+  return uint32_t(now - lastProgress) >= SESSION_LIMIT_MS;
+}
 } // namespace syncpolicy

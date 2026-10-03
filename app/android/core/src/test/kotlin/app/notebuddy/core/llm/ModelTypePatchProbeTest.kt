@@ -1,6 +1,7 @@
 package app.notebuddy.core.llm
 
 import org.junit.Test
+import org.junit.Assume.assumeTrue
 import java.io.File
 import java.io.RandomAccessFile
 
@@ -9,9 +10,12 @@ class ModelTypePatchProbeTest {
 
     @Test
     fun probe() {
+        val configured = System.getenv("NOTEBUDDY_LLM_PROBE_DIR")
+        assumeTrue("Optional real-model probe: set NOTEBUDDY_LLM_PROBE_DIR inside the project", configured != null)
+        val root = File(requireNotNull(configured))
         for (name in listOf("MiniCPM5-2B_int4.litertlm", "gemma-4-E2B-it.litertlm")) {
-            val src = File("/tmp/llmspike/models/$name")
-            val copy = File("/tmp/llmspike/patched-$name")
+            val src = File(root, "models/$name")
+            val copy = File.createTempFile("patched-", ".litertlm", root)
             src.copyTo(copy, overwrite = true)
             val before = declaredModelType(copy)
             val patch = LlmModelFile.modelTypePatch(copy)
