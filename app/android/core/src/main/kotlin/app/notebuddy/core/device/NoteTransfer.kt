@@ -1,5 +1,6 @@
 package app.notebuddy.core.device
 
+import app.notebuddy.core.store.NoteCodec
 import app.notebuddy.core.store.ReceivedLedger
 import app.notebuddy.domain.Note
 import app.notebuddy.domain.NoteOrigin
@@ -42,6 +43,7 @@ internal suspend fun receiveCompletedNotes(
                     audioPath = target.absolutePath,
                     transcript = null,
                     error = null,
+                    recordingContext = r.context?.let(NoteCodec::recordingContextObject),
                 ),
                 null,
             )

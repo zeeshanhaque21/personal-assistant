@@ -1,7 +1,11 @@
 package app.notebuddy.ui.note
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.animateColor
@@ -40,10 +44,12 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Forward10
@@ -51,7 +57,10 @@ import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PersonSearch
+import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.RateReview
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Replay10
 import androidx.compose.material.icons.rounded.SearchOff
@@ -94,11 +103,13 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.notebuddy.domain.Note
 import app.notebuddy.domain.NoteStatus
 import app.notebuddy.domain.ProcessingProgress
 import app.notebuddy.domain.Speaker
+import app.notebuddy.domain.needsIdentification
 import app.notebuddy.ui.Format
 import app.notebuddy.ui.LocalServices
 import app.notebuddy.ui.device.rememberDeviceSync
@@ -137,16 +148,22 @@ import app.notebuddy.ui.theme.speaker
 import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import java.time.Instant
+import kotlin.math.roundToInt
 
 private sealed interface DetailRow {
     val key: String
 
     data object Header : DetailRow { override val key = "header" }
     data object Status : DetailRow { override val key = "status" }
+    data object ReviewBanner : DetailRow { override val key = "review-banner" }
     data object Summary : DetailRow { override val key = "summary" }
+    data object EnrichmentWarning : DetailRow { override val key = "enrichment-warning" }
+    data object Identity : DetailRow { override val key = "identity" }
     data object TranscriptLabel : DetailRow { override val key = "t-label" }
     data class Turn(val index: Int) : DetailRow { override val key = "turn-$index" }
     data object Suggestions : DetailRow { override val key = "suggestions" }
+    data object Context : DetailRow { override val key = "context" }
     data object Details : DetailRow { override val key = "details" }
 }
 
@@ -216,16 +233,20 @@ private fun NoteContent(note: Note, progress: ProcessingProgress?) {
         null
     }
 
-    val rows = remember(note.status, turns.size, note.summary, note.suggestions) {
+    val rows = remember(note.status, turns.size, note.summary, note.suggestions, note.enrichmentError, note.transcript?.review, transcript?.speakers, note.recordingContext) {
         buildList {
             add(DetailRow.Header)
             if (note.status != NoteStatus.READY) add(DetailRow.Status)
+            if (note.transcript?.review != null) add(DetailRow.ReviewBanner)
             if (note.summary != null) add(DetailRow.Summary)
+            if (note.enrichmentError != null) add(DetailRow.EnrichmentWarning)
+            if (transcript?.speakers?.any { it.needsIdentification } == true) add(DetailRow.Identity)
             if (turns.isNotEmpty()) {
                 add(DetailRow.TranscriptLabel)
                 turns.indices.forEach { add(DetailRow.Turn(it)) }
             }
             if (note.transcript != null) add(DetailRow.Suggestions)
+            if (note.recordingContext != null) add(DetailRow.Context)
             add(DetailRow.Details)
         }
     }
@@ -279,21 +300,59 @@ private fun NoteContent(note: Note, progress: ProcessingProgress?) {
                     }, onSyncDevice = syncDevice)
                     DetailRow.TranscriptLabel -> SectionLabel("Transcript", Modifier.padding(top = Space.s, start = Space.xxs))
                     DetailRow.Summary -> SummaryCard(note)
+                    DetailRow.EnrichmentWarning -> Text(
+                        "${note.enrichmentError}. Your original transcript is preserved. Use Re-suggest to retry.",
+                        color = c.textSecondary,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    DetailRow.ReviewBanner -> ReviewBanner(note, scope, services, messenger)
+                    DetailRow.Identity -> IdentityCard(note, sheets)
                     DetailRow.Suggestions -> SuggestionSection(note, onChanged = {})
                     is DetailRow.Turn -> {
                         val turn = turns[row.index]
                         val speaker = transcript?.speakers?.firstOrNull { it.id == turn.segment.speakerId }
-                        TurnBlock(
-                            turn = turn,
-                            speaker = speaker,
-                            activeWord = activeWord,
-                            onSeek = { ms ->
-                                player.seekTo(ms)
-                                if (!player.playing && player.ready) player.toggle()
-                            },
-                            onRename = { sheets.show { RenameSpeakerSheet(note, speaker ?: Speaker(turn.segment.speakerId, "Speaker ${turn.segment.speakerId + 1}"), sheets) } },
-                        )
+                        val review = transcript?.review
+                        if (review != null) {
+                            val segmentCorrections = review.corrections.filter { it.segment == row.index }
+                            TurnReviewBlock(
+                                turn = turn,
+                                speaker = speaker,
+                                corrections = segmentCorrections,
+                                approved = review.approved,
+                                onDecide = { id, accept ->
+                                    scope.launch {
+                                        services.notes.reviewCorrection(note.uid, id, accept).onFailure {
+                                            messenger.show(it.message ?: "Could not save that decision")
+                                        }
+                                    }
+                                },
+                                onEdit = { text ->
+                                    scope.launch {
+                                        services.notes.editTranscriptTurn(note.uid, row.index, text).onFailure {
+                                            messenger.show(it.message ?: "Could not save the edit")
+                                        }
+                                    }
+                                },
+                                onSeek = { ms ->
+                                    player.seekTo(ms)
+                                    if (!player.playing && player.ready) player.toggle()
+                                },
+                                onRename = { sheets.show { IdentifySpeakerSheet(note, speaker ?: Speaker(turn.segment.speakerId, "Speaker ${turn.segment.speakerId + 1}"), sheets) } },
+                            )
+                        } else {
+                            TurnBlock(
+                                turn = turn,
+                                speaker = speaker,
+                                activeWord = activeWord,
+                                onSeek = { ms ->
+                                    player.seekTo(ms)
+                                    if (!player.playing && player.ready) player.toggle()
+                                },
+                                onRename = { sheets.show { IdentifySpeakerSheet(note, speaker ?: Speaker(turn.segment.speakerId, "Speaker ${turn.segment.speakerId + 1}"), sheets) } },
+                            )
+                        }
                     }
+                    DetailRow.Context -> ContextCard(note)
                     DetailRow.Details -> DetailsFooter(note, onDelete = { sheets.show { DeleteSheet(note, sheets) } })
                 }
             }
@@ -309,7 +368,7 @@ private fun NoteContent(note: Note, progress: ProcessingProgress?) {
                 }
             },
             actions = {
-                if (transcript != null) GlassIconButton(Icons.Rounded.IosShare, "Share as Markdown", onClick = { shareMarkdown(note, services, context, scope, messenger) })
+                if (app.notebuddy.core.store.NoteShareExport.hasStableAudio(note)) GlassIconButton(Icons.Rounded.IosShare, "Share note", onClick = { sheets.show { ShareNoteSheet(note, sheets) } })
                 GlassIconButton(Icons.Rounded.MoreHoriz, "More actions", onClick = { sheets.show { MoreSheet(note, sheets) } })
             },
         )
@@ -428,6 +487,10 @@ private fun NoteHeader(note: Note, sheets: SheetController) {
                     color = c.textPrimary,
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
+                if (note.titleProvisional) {
+                    Spacer(Modifier.width(Space.xs))
+                    ProvisionalBadge()
+                }
                 Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.Edit, contentDescription = null, tint = c.textSecondary, modifier = Modifier.size(20.dp))
                 }
@@ -444,12 +507,21 @@ private fun NoteHeader(note: Note, sheets: SheetController) {
                 Pill(
                     text = s.label,
                     selected = false,
-                    onClick = { sheets.show { RenameSpeakerSheet(note, s, sheets) } },
+                    onClick = { sheets.show { IdentifySpeakerSheet(note, s, sheets) } },
                     leading = { SpeakerAvatar(s.id, s.label, size = 20) },
                     asToggle = false,
-                    a11yLabel = "${s.label}. Rename speaker",
+                    a11yLabel = speakerPillLabel(s),
                 )
             }
+        }
+        note.transcript?.speakers?.firstOrNull { it.needsIdentification }?.let { s ->
+            Spacer(Modifier.height(Space.xs))
+            Text(
+                identityNote(s) ?: "Tap a speaker to name their voice.",
+                style = MaterialTheme.typography.bodySmall,
+                color = c.textSecondary,
+                modifier = Modifier.padding(start = Space.xxs),
+            )
         }
         Spacer(Modifier.height(Space.xs))
         FlowRow(
@@ -545,9 +617,126 @@ private fun StatusCard(note: Note, progress: ProcessingProgress?, onRetry: () ->
     }
 }
 
+/**
+ * Where and when this note was recorded, when the phone captured a context at start. The address is always an
+ * approximation, and an old fix is labelled as old rather than shown as a current position.
+ */
+@Composable
+private fun ContextCard(note: Note) {
+    val ctx = note.recordingContext ?: return
+    val c = NoteBuddyTheme.colors
+    GlassCard(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Place, null, tint = c.accent, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(Space.s))
+            Text("Recorded here", style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
+        }
+        val approximate = ctx.approximate
+        // Freshness is judged against the recording-start anchor, not the clock at the moment of viewing: a fix
+        // that was already old when the note was recorded stays "old", it does not become current because the
+        // user opens the note soon afterwards (Gate C4). A note with no start/sync time to judge the fix against
+        // (only a location survived) is shown as UNCERTAIN rather than guessed either way.
+        val stale = ctx.isStale()
+        val ageUnknown = ctx.fixAgeUnknown
+        ctx.nearbyAddress?.let { address ->
+            Spacer(Modifier.height(Space.xs))
+            Text(
+                if (approximate) "$address (approximate)" else address,
+                style = MaterialTheme.typography.bodyLarge,
+                color = c.textPrimary,
+            )
+        }
+        if (ctx.hasLocation) {
+            val lat = ctx.latitude ?: 0.0
+            val lon = ctx.longitude ?: 0.0
+            // A quantized/approximate fix is not shown to a precision it does not have.
+            val coords = if (approximate) "%.4f, %.4f".format(lat, lon) else "%.5f, %.5f".format(lat, lon)
+            Spacer(Modifier.height(Space.xxs))
+            Text(coords, style = MaterialTheme.typography.bodySmall.merge(NumericStyle), color = c.textSecondary)
+            ctx.accuracyMeters?.let {
+                Text(
+                    (if (approximate) "Approximate location, within about " else "Accuracy about ") +
+                        "${it.roundToInt()} m",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.textSecondary,
+                )
+            }
+            val fixMs = ctx.locationFixUtcMs
+            if (fixMs != null) {
+                Text(
+                    when {
+                        stale -> "Location from ${Format.time(Instant.ofEpochMilli(fixMs))} (may have changed)"
+                        // No start/sync anchor: the fix has no knowable age, so say so instead of implying "now".
+                        ageUnknown -> "Location from ${Format.time(Instant.ofEpochMilli(fixMs))} (age unknown)"
+                        else -> "Location at ${Format.time(Instant.ofEpochMilli(fixMs))}"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (stale || ageUnknown) c.warning else c.textSecondary,
+                )
+            }
+        } else {
+            Spacer(Modifier.height(Space.xs))
+            Text(
+                "No location was available for this recording.",
+                style = MaterialTheme.typography.bodySmall,
+                color = c.textSecondary,
+            )
+        }
+    }
+}
+
+/**
+ * Optional, foreground-only location opt-in. Shown only while the app lacks a location permission and never
+ * triggers a request on its own: the user taps to grant. No background location is ever requested.
+ */
+@Composable
+private fun LocationPermissionNudge() {
+    val context = LocalContext.current
+    val c = NoteBuddyTheme.colors
+    var granted by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED ||
+                ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED,
+        )
+    }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        granted = result.values.any { it }
+    }
+    if (granted) return
+    GlassCard(Modifier.fillMaxWidth().padding(top = Space.s)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Place, null, tint = c.textSecondary, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(Space.s))
+            Text("Add where new recordings were made", style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
+        }
+        Spacer(Modifier.height(Space.xs))
+        Text(
+            "Allow location while you use the app to tag new recordings with a nearby address. Used only on this phone, only while the app is open; never in the background.",
+            style = MaterialTheme.typography.bodySmall,
+            color = c.textSecondary,
+        )
+        Spacer(Modifier.height(Space.s))
+        SecondaryButton(
+            "Allow location",
+            onClick = {
+                launcher.launch(
+                    arrayOf(
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION,
+                    ),
+                )
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
 @Composable
 private fun DetailsFooter(note: Note, onDelete: () -> Unit) {
     val c = NoteBuddyTheme.colors
+    LocationPermissionNudge()
     Column(Modifier.fillMaxWidth().padding(top = Space.s, start = Space.xxs, end = Space.xxs)) {
         note.transcript?.let { t ->
             Text(
@@ -636,6 +825,83 @@ private fun PlayerBar(player: PlayerState, note: Note, modifier: Modifier = Modi
 
 /* ---------- Sheets ---------- */
 
+/**
+ * The one review control: explicit Accept all (bulk, excluded from learning) and Finish review. Nothing here
+ * marks the note reviewed by opening it; only Finish review does.
+ */
+@Composable
+private fun ReviewBanner(
+    note: Note,
+    scope: kotlinx.coroutines.CoroutineScope,
+    services: app.notebuddy.domain.NoteBuddyServices,
+    messenger: app.notebuddy.ui.components.Messenger,
+) {
+    val c = NoteBuddyTheme.colors
+    val review = note.transcript?.review ?: return
+    val pending = review.corrections.count { it.decision == app.notebuddy.domain.CorrectionDecision.PENDING }
+    val approved = review.approved
+    GlassCard(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                if (approved) Icons.Rounded.Check else Icons.Rounded.RateReview,
+                null,
+                tint = if (approved) c.success else c.warning,
+                modifier = Modifier.size(22.dp),
+            )
+            Spacer(Modifier.width(Space.s))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    if (approved) "Reviewed" else "Review the corrected transcript",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = c.textPrimary,
+                )
+                Text(
+                    when {
+                        approved -> "These corrections were approved and can be learned from future notes."
+                        pending > 0 -> "$pending correction${if (pending == 1) "" else "s"} still need a decision."
+                        else -> "All corrections decided. Finish review to accept the note and learn from it."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.textSecondary,
+                )
+            }
+        }
+        if (!approved) {
+            Spacer(Modifier.height(Space.s))
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                if (pending > 0) {
+                    SecondaryButton(
+                        "Accept all",
+                        icon = Icons.Rounded.Check,
+                        onClick = {
+                            scope.launch {
+                                services.notes.acceptAllCorrections(note.uid).onFailure {
+                                    messenger.show(it.message ?: "Could not accept all corrections")
+                                }
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                PrimaryButton(
+                    "Finish review",
+                    icon = Icons.Rounded.Check,
+                    enabled = pending == 0,
+                    onClick = {
+                        scope.launch {
+                            services.notes.finishTranscriptReview(note.uid).fold(
+                                onSuccess = { messenger.show("Review finished") },
+                                onFailure = { messenger.show(it.message ?: "Could not finish review") },
+                            )
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun MoreSheet(note: Note, sheets: SheetController) {
     val services = LocalServices.current
@@ -644,11 +910,19 @@ private fun MoreSheet(note: Note, sheets: SheetController) {
     val scope = rememberCoroutineScope()
     val c = NoteBuddyTheme.colors
     SheetTitle(note.displayTitle())
+    // Reachable whenever there is stable audio, so explicit audio-only is offered while a transcript is pending.
+    if (app.notebuddy.core.store.NoteShareExport.hasStableAudio(note)) {
+        val complete = app.notebuddy.core.store.NoteShareExport.hasCompleteTranscript(note)
+        app.notebuddy.ui.components.ActionRow(Icons.Rounded.IosShare, "Share note", onClick = {
+            sheets.show { ShareNoteSheet(note, sheets) }
+        }, subtitle = if (complete) "Playable audio and the complete transcript" else "Audio, or the transcript once it is ready", showChevron = false)
+    }
+    // Markdown-only export stays separate and requires a transcript.
     if (note.transcript != null) {
-        app.notebuddy.ui.components.ActionRow(Icons.Rounded.IosShare, "Share as Markdown", onClick = {
+        app.notebuddy.ui.components.ActionRow(Icons.Rounded.Description, "Share as Markdown", onClick = {
             sheets.hide()
             shareMarkdown(note, services, context, scope, messenger)
-        }, subtitle = "Transcript with speakers and tags", showChevron = false)
+        }, subtitle = "Text only: speakers, tags and front matter", showChevron = false)
     }
     app.notebuddy.ui.components.ActionRow(Icons.Rounded.Refresh, "Reprocess", onClick = {
         sheets.hide()
@@ -723,45 +997,66 @@ private fun DeleteSheet(note: Note, sheets: SheetController) {
     }
 }
 
+private fun speakerPillLabel(s: Speaker): String {
+    val state = when (s.identity) {
+        app.notebuddy.domain.SpeakerIdentity.CONFIRMED -> "remembered voice"
+        app.notebuddy.domain.SpeakerIdentity.MATCHED -> "possible match, needs confirmation"
+        app.notebuddy.domain.SpeakerIdentity.LABELED -> "named on this note only"
+        app.notebuddy.domain.SpeakerIdentity.UNAVAILABLE -> "no recognized voice"
+        app.notebuddy.domain.SpeakerIdentity.UNKNOWN -> "unidentified"
+    }
+    return "${s.label}. $state. Open to identify"
+}
+
+/** One card listing every speaker that still needs a decision; each opens the identification sheet. */
 @Composable
-private fun RenameSpeakerSheet(note: Note, speaker: Speaker, sheets: SheetController) {
-    val services = LocalServices.current
-    val messenger = LocalMessenger.current
-    val scope = rememberCoroutineScope()
+private fun IdentityCard(note: Note, sheets: SheetController) {
     val c = NoteBuddyTheme.colors
-    var name by remember(speaker) { mutableStateOf(speaker.label) }
-    val requester = remember { FocusRequester() }
-    LaunchedEffect(Unit) { requester.requestFocus() }
-    fun save() {
-        val v = name.trim()
-        if (v.isEmpty()) return
-        sheets.hide()
-        scope.launch { services.notes.renameSpeaker(note.uid, speaker.id, v).onFailure { messenger.show(it.message ?: "Could not rename") } }
-    }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        SpeakerAvatar(speaker.id, name.ifBlank { speaker.label }, size = 36)
-        Spacer(Modifier.width(Space.s))
-        Text("Rename speaker", style = MaterialTheme.typography.titleLarge, color = c.textPrimary)
-    }
-    Spacer(Modifier.height(Space.xs))
-    Text("Applies to every turn by this voice in this note.", style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
-    Spacer(Modifier.height(Space.l))
-    GlassTextField(
-        value = name,
-        onValueChange = { name = it },
-        label = "Name",
-        imeAction = ImeAction.Done,
-        onIme = ::save,
-        modifier = Modifier.focusRequester(requester),
-        isError = name.isBlank(),
-        supporting = if (name.isBlank()) "Enter a name" else null,
-    )
-    Spacer(Modifier.height(Space.xl))
-    Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-        SecondaryButton("Cancel", onClick = { sheets.hide() }, modifier = Modifier.weight(1f))
-        PrimaryButton("Save", onClick = ::save, enabled = name.isNotBlank(), modifier = Modifier.weight(1f))
+    val pending = remember(note.transcript) { note.transcript?.speakers?.filter { it.needsIdentification }.orEmpty() }
+    if (pending.isEmpty()) return
+    GlassCard(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.PersonSearch, null, tint = c.info, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(Space.s))
+            Text(
+                if (pending.size == 1) "1 voice to identify" else "${pending.size} voices to identify",
+                style = MaterialTheme.typography.titleMedium,
+                color = c.textPrimary,
+            )
+        }
+        Spacer(Modifier.height(Space.xs))
+        Text(
+            "Recording and transcript are unaffected. Names may be remembered on this phone for future notes.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = c.textSecondary,
+        )
+        Spacer(Modifier.height(Space.s))
+        pending.forEach { s ->
+            Spacer(Modifier.height(Space.xxs))
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(Radius.s))
+                    .clickable(role = Role.Button, onClickLabel = "Identify ${s.label}") {
+                        sheets.show { IdentifySpeakerSheet(note, s, sheets) }
+                    }
+                    .heightIn(min = 48.dp)
+                    .padding(vertical = Space.xxs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SpeakerAvatar(s.id, s.label, size = 28)
+                Spacer(Modifier.width(Space.s))
+                Column(Modifier.weight(1f)) {
+                    Text(s.label, style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
+                    Text(identityNote(s) ?: "Name this voice", style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
+                }
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.textSecondary)
+            }
+        }
     }
 }
+
+/* Bottom of the note screen: identity management lives in Settings > Remembered voices. */
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

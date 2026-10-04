@@ -102,6 +102,7 @@ import app.notebuddy.ui.onboarding.OnboardingFlow
 import app.notebuddy.ui.onboarding.PairScreen
 import app.notebuddy.ui.record.RecordScreen
 import app.notebuddy.ui.settings.AboutScreen
+import app.notebuddy.ui.settings.LearnedCorrectionsScreen
 import app.notebuddy.ui.settings.EngineUnavailableScreen
 import app.notebuddy.ui.settings.SettingsScreen
 import app.notebuddy.ui.theme.NoteBuddyTheme
@@ -235,6 +236,8 @@ private fun MainShell(debugLink: DebugLink?) {
                             Route.Device -> DeviceScreen()
                             Route.Settings -> SettingsScreen()
                             Route.About -> AboutScreen()
+                            Route.LearnedCorrections -> LearnedCorrectionsScreen()
+                            Route.SpeakerLibrary -> app.notebuddy.ui.settings.SpeakerLibraryScreen()
                             Route.Pair -> PairScreen(onDone = { nav.pop() })
                             is Route.Note -> NoteDetailScreen(route.uid)
                         }

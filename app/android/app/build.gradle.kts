@@ -47,6 +47,31 @@ android {
 
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
+// Kotlin bindings alone compile successfully but cannot run the on-device pipeline.
+// Fail before packaging a live APK rather than shipping missing JNI dependencies.
+val verifyLiveNativeRuntime by tasks.registering {
+  val core = project(":core").projectDir
+  val nativeNames = listOf(
+    "libsherpa-onnx-jni.so", "libsherpa-onnx-c-api.so", "libsherpa-onnx-cxx-api.so",
+    "libonnxruntime.so", "liblitert_jni.so", "libLiteRt.so", "libLiteRtClGlAccelerator.so",
+    "liblitertlm_jni.so", "libLiteRtOpenClAccelerator.so", "libLiteRtTopKOpenClSampler.so",
+  )
+  val files = nativeNames.map { core.resolve("src/main/jniLibs/arm64-v8a/$it") } +
+    listOf("sherpa-onnx", "litert-api", "litertlm").map { core.resolve("libs/$it-classes.jar") }
+  inputs.files(files)
+  doLast {
+    val missing = files.filter { !it.isFile || it.length() == 0L }
+    check(missing.isEmpty()) {
+      "Live native runtime is incomplete: ${missing.joinToString { it.name }}. " +
+        "Run bash core/fetch-libs.sh from app/android before building a live APK."
+    }
+  }
+}
+
+tasks.matching { it.name.startsWith("mergeLive") && it.name.endsWith("NativeLibs") }.configureEach {
+  dependsOn(verifyLiveNativeRuntime)
+}
+
 dependencies {
   implementation(project(":domain"))
   implementation(project(":core"))

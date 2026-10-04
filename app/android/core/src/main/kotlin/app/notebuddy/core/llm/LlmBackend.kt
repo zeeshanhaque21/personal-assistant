@@ -8,6 +8,7 @@ import app.notebuddy.domain.LlmBackend as LlmBackendChoice
 import app.notebuddy.domain.ProcessingSettings
 import java.io.Closeable
 import java.io.File
+import kotlinx.coroutines.ensureActive
 
 /** One tool call the model asked for, already decoded to a JSON object string. */
 data class LlmToolCall(val name: String, val argumentsJson: String)
@@ -29,6 +30,10 @@ data class LlmReply(val text: String, val toolCalls: List<LlmToolCall>, val back
 interface LlmBackend : Closeable {
     val label: String
     fun complete(request: LlmRequest): LlmReply
+    fun complete(request: LlmRequest, cancellation: kotlinx.coroutines.Job?): LlmReply {
+        cancellation?.ensureActive()
+        return complete(request).also { cancellation?.ensureActive() }
+    }
     override fun close() {}
 }
 
@@ -97,7 +102,15 @@ private class AutoLlmBackend(
 
     override fun complete(request: LlmRequest): LlmReply = runCatching { local.complete(request) }
         .getOrElse {
+            if (it is java.util.concurrent.CancellationException) throw it
             Log.w("LlmBackends", "on-device backend failed, falling back to remote", it)
             remote.complete(request)
+        }
+
+    override fun complete(request: LlmRequest, cancellation: kotlinx.coroutines.Job?): LlmReply =
+        try { local.complete(request, cancellation) } catch (e: Exception) {
+            if (e is java.util.concurrent.CancellationException) throw e
+            cancellation?.ensureActive()
+            remote.complete(request, cancellation)
         }
 }

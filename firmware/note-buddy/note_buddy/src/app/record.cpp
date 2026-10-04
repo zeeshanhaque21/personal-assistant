@@ -3,6 +3,7 @@
 #include "../../globals.h"
 #include "../../types.h"
 #include "record.h"
+#include "context_store.h"
 #include "wav_header.h"
 #include "segmenter.h"
 #include "SD_MMC.h"
@@ -128,6 +129,15 @@ bool record() {
   if (!f) return false;
 
   writeHeader(f, 0);
+
+  // Freeze the phone-supplied context at segment START, not at finalize or
+  // sync time.  Uses this segment's own start clock when it is trustworthy.
+  {
+    time_t nowSec = time(nullptr);
+    const bool clockTrusted = timeReady && nowSec > 1700000000;
+    uint32_t startUnix = clockTrusted ? (uint32_t)nowSec : 0;
+    ctxstore::snapshotToNote(num, startUnix, clockTrusted);
+  }
 
   RecCtx ctx;
   ctx.ring = xRingbufferCreateWithCaps(REC_RING_LEN, RINGBUF_TYPE_BYTEBUF, MALLOC_CAP_SPIRAM);
@@ -347,6 +357,14 @@ static bool aoOpenNote() {
     s_aoFile.close();
     s_aoError = REC_ERR_CARD_IO;
     return false;
+  }
+  // Snapshot context at the actual captured segment's start, not at the later
+  // file-finalization event, for always-on segments too.
+  {
+    time_t nowSec = time(nullptr);
+    const bool clockTrusted = timeReady && nowSec > 1700000000;
+    uint32_t startUnix = clockTrusted ? (uint32_t)nowSec : 0;
+    ctxstore::snapshotToNote(num, startUnix, clockTrusted);
   }
   s_aoOpen = true;
   g_aoStats.recording = 1;

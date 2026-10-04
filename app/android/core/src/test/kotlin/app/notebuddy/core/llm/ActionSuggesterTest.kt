@@ -250,25 +250,31 @@ class ActionSuggesterTest {
             mapOf("title" to "Budget Review", "begin_time" to "2026-09-30T15:00:00", "end_time" to "2026-09-30T16:00:00"),
         )
         val fixed = ActionSuggester.groundDates(now, zone, text, listOf(call)).single()
-        assertEquals("2026-09-29T15:00:00", fixed.params["begin_time"])
-        assertEquals("2026-09-29T16:00:00", fixed.params["end_time"])
+        assertEquals("2026-09-29T15:00:00-07:00", fixed.params["begin_time"])
+        assertEquals("2026-09-29T16:00:00-07:00", fixed.params["end_time"])
         assertEquals("Budget Review", fixed.params["title"])
     }
 
-    /** A date the model already got right is left alone, and a transcript with no relative day changes nothing. */
+    /**
+     * A date the model already got right keeps its instant but is re-stamped with its recording-zone offset,
+     * so a travelled device reads back the same clock time (F4 residual). A transcript with no relative day
+     * changes nothing about the day and likewise only gains the offset. The old name said "untouched", which
+     * described the pre-repair pass-through; the value is now deliberately touched (re-stamped) to carry the
+     * offset, so the name says so.
+     */
     @Test
-    fun correctDateAndWeekdaylessTranscriptAreUntouched() {
+    fun correctDateAndWeekdaylessTranscriptAreRestampedWithTheRecordingZoneOffset() {
         val zone = java.util.TimeZone.getTimeZone("America/Los_Angeles")
         val now = 1_790_558_545_000L
         val right = ActionSuggester.RawCall("create_calendar_event", mapOf("begin_time" to "2026-09-29T15:00:00"))
         assertEquals(
-            right,
-            ActionSuggester.groundDates(now, zone, "next Tuesday at 3pm", listOf(right)).single(),
+            "2026-09-29T15:00:00-07:00",
+            ActionSuggester.groundDates(now, zone, "next Tuesday at 3pm", listOf(right)).single().params["begin_time"],
         )
         val other = ActionSuggester.RawCall("create_calendar_event", mapOf("begin_time" to "2026-12-01T09:00:00"))
         assertEquals(
-            other,
-            ActionSuggester.groundDates(now, zone, "let's meet at nine on the first of December", listOf(other)).single(),
+            "2026-12-01T09:00:00-08:00",
+            ActionSuggester.groundDates(now, zone, "let's meet at nine on the first of December", listOf(other)).single().params["begin_time"],
         )
     }
 
@@ -285,8 +291,8 @@ class ActionSuggesterTest {
             mapOf("title" to "Budget Review", "begin_time" to "2026-09-29T15:00:00", "end_time" to "2026-09-29T16:00:00"),
         )
         val fixed = ActionSuggester.groundDates(tuesday, zone, "let's do next Tuesday at 3pm", listOf(call)).single()
-        assertEquals("2026-10-06T15:00:00", fixed.params["begin_time"])
-        assertEquals("2026-10-06T16:00:00", fixed.params["end_time"])
+        assertEquals("2026-10-06T15:00:00-07:00", fixed.params["begin_time"])
+        assertEquals("2026-10-06T16:00:00-07:00", fixed.params["end_time"])
     }
 
     /** "this Friday" is the coming Friday, the table's first matching line. */
@@ -296,7 +302,7 @@ class ActionSuggesterTest {
         val now = 1_790_558_545_000L // Sun 2026-09-27
         val call = ActionSuggester.RawCall("create_calendar_event", mapOf("begin_time" to "2026-09-28T14:00:00"))
         val fixed = ActionSuggester.groundDates(now, zone, "standup this Friday at 2pm", listOf(call)).single()
-        assertEquals("2026-10-02T14:00:00", fixed.params["begin_time"])
+        assertEquals("2026-10-02T14:00:00-07:00", fixed.params["begin_time"])
     }
 
     /** "tomorrow" is one specific date, so a model that answered any other day is corrected. */
@@ -306,12 +312,12 @@ class ActionSuggesterTest {
         val now = 1_790_558_545_000L // Sun 2026-09-27
         val call = ActionSuggester.RawCall("create_calendar_event", mapOf("begin_time" to "2026-09-28T09:00:00"))
         assertEquals(
-            "2026-09-28T09:00:00",
+            "2026-09-28T09:00:00-07:00",
             ActionSuggester.groundDates(now, zone, "let's meet at nine tomorrow morning", listOf(call)).single().params["begin_time"],
         )
         val wrong = ActionSuggester.RawCall("create_calendar_event", mapOf("begin_time" to "2026-12-01T09:00:00"))
         assertEquals(
-            "2026-09-28T09:00:00",
+            "2026-09-28T09:00:00-07:00",
             ActionSuggester.groundDates(now, zone, "let's meet at nine tomorrow morning", listOf(wrong)).single().params["begin_time"],
         )
     }
@@ -323,7 +329,7 @@ class ActionSuggesterTest {
         val now = 1_790_558_545_000L // Sun 2026-09-27
         val call = ActionSuggester.RawCall("schedule_notification", mapOf("title" to "Call the bank", "begin_time" to "2026-09-28T08:00:00"))
         assertEquals(
-            "2026-09-30T08:00:00",
+            "2026-09-30T08:00:00-07:00",
             ActionSuggester.groundDates(now, zone, "remind me Wednesday morning", listOf(call)).single().params["begin_time"],
         )
     }
@@ -334,6 +340,67 @@ class ActionSuggesterTest {
         val zone = java.util.TimeZone.getTimeZone("America/Los_Angeles")
         val mail = ActionSuggester.RawCall("send_email", mapOf("extra_email" to "sam@example.com"))
         assertEquals(listOf(mail), ActionSuggester.groundDates(1_790_558_545_000L, zone, "email Sam on Tuesday", listOf(mail)))
+    }
+
+    /**
+     * F4 residual, the failure the lead's 345-test run caught first: a day the model already got right ("nine
+     * tomorrow") was returned offset-less, so the runner read it back in whatever zone the device sat in after
+     * travel and fired at the wrong instant. The grounded value must carry the recording-zone offset, and the
+     * runner must resolve it to the same instant in every device default zone.
+     */
+    @Test
+    fun aCorrectRelativeDateStampsTheRecordingZoneOffsetAndSurvivesTravel() {
+        val la = java.util.TimeZone.getTimeZone("America/Los_Angeles")
+        val now = 1_790_558_545_000L // Sun 2026-09-27 in LA
+        val call = ActionSuggester.RawCall("create_calendar_event", mapOf("begin_time" to "2026-09-28T10:00:00"))
+        val grounded = requireNotNull(ActionSuggester.groundDates(now, la, "meet at ten tomorrow", listOf(call)).single().params["begin_time"])
+        assertEquals("2026-09-28T10:00:00-07:00", grounded)
+        val runnerFormat = app.notebuddy.core.actions.ActionRunnerImpl.reminderFormat()
+        val before = java.time.Instant.parse("2026-09-27T00:00:00Z").toEpochMilli()
+        val originalZone = java.util.TimeZone.getDefault()
+        try {
+            listOf("America/Los_Angeles", "UTC", "Asia/Tokyo").forEach { device ->
+                java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone(device))
+                val at = app.notebuddy.core.actions.ActionRunnerImpl.parseReminderInstant(grounded, runnerFormat, before)
+                assertEquals(
+                    "device zone $device must read the LA 10:00 as the same instant",
+                    java.time.Instant.parse("2026-09-28T17:00:00Z").toEpochMilli(),
+                    at,
+                )
+            }
+        } finally {
+            java.util.TimeZone.setDefault(originalZone)
+        }
+    }
+
+    /**
+     * The same travel guarantee for a transcript that names no relative day: the model's own explicit date must
+     * still gain the recording-zone offset, because the runner cannot otherwise know which zone it meant.
+     */
+    @Test
+    fun anExplicitDateWithNoRelativeDayAlsoStampsTheRecordingZoneOffset() {
+        val la = java.util.TimeZone.getTimeZone("America/Los_Angeles")
+        val now = 1_790_558_545_000L
+        val call = ActionSuggester.RawCall("create_calendar_event", mapOf("begin_time" to "2026-12-01T09:00:00"))
+        val grounded = ActionSuggester.groundDates(now, la, "meet Priya on the first of December", listOf(call)).single().params["begin_time"]
+        assertEquals("2026-12-01T09:00:00-08:00", grounded)
+    }
+
+    /**
+     * An already-offset begin and end that straddle the autumn DST boundary keep their exact instants and their
+     * duration: re-stamping an explicit-offset value must preserve the instant, never shift it.
+     */
+    @Test
+    fun explicitOffsetStraddlingDstKeepsItsDuration() {
+        val la = java.util.TimeZone.getTimeZone("America/Los_Angeles")
+        val now = 1_790_558_545_000L
+        val call = ActionSuggester.RawCall(
+            "create_calendar_event",
+            mapOf("begin_time" to "2026-11-01T00:30:00-07:00", "end_time" to "2026-11-01T02:30:00-08:00"),
+        )
+        val fixed = ActionSuggester.groundDates(now, la, "meet at seven on the said day", listOf(call)).single()
+        assertEquals("2026-11-01T00:30:00-07:00", fixed.params["begin_time"])
+        assertEquals("2026-11-01T02:30:00-08:00", fixed.params["end_time"])
     }
 
     /** A blank reply is no summary; the first speaker turn is shown instead of an empty section. */

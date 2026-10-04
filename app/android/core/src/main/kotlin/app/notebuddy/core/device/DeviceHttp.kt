@@ -37,6 +37,8 @@ internal class DeviceHttp(private val token: String, private val client: okhttp3
         val bytes: Long,
         val tags: List<String>,
         val transferred: Boolean,
+        /** The device's frozen context for this note, or null when it has none (legacy or context-less). */
+        val context: JSONObject? = null,
     )
 
     private fun url(host: String, path: String) = "http://$host$path"
@@ -84,6 +86,7 @@ internal class DeviceHttp(private val token: String, private val client: okhttp3
                         List(tags.length()) { tags.optString(it) }
                     } ?: emptyList(),
                     transferred = j.optBoolean("transferred"),
+                    context = j.optJSONObject("context"),
                 )
             }
         }
@@ -177,6 +180,23 @@ internal class DeviceHttp(private val token: String, private val client: okhttp3
         }
     }
 
+    /**
+     * Sends the bounded recording-context update over the Wi-Fi session path, so a BLE handshake is not the only
+     * way to keep the device current. Best-effort: the caller swallows failures so a context update never blocks
+     * or fails a transfer. Body must be <= 480 bytes; oversize is rejected locally rather than sent.
+     */
+    fun sendContext(host: String, context: JSONObject): Boolean {
+        val body = context.toString().toByteArray(Charsets.UTF_8)
+        if (body.isEmpty() || body.size > CONTEXT_MAX_BYTES) return false
+        val req = request(host, "/api/v1/context").newBuilder()
+            .post(body.toRequestBody(JSON))
+            .build()
+        client.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) throw IOException("context HTTP ${resp.code}")
+        }
+        return true
+    }
+
     /** RIFF header parses, 16 kHz mono s16, data chunk length matches the file. */
     private fun verifyWav(file: File, uid: String) {
         RandomAccessFile(file, "r").use { input ->
@@ -221,4 +241,9 @@ internal class DeviceHttp(private val token: String, private val client: okhttp3
 
     /** sha256 of a downloaded file, for the log line that records what was verified. */
     fun digest(file: File): String = sha256Hex(file)
+
+    companion object {
+        /** The firmware rejects a context body over 480 bytes (docs/PHONE_LINK_PROTOCOL.md). */
+        const val CONTEXT_MAX_BYTES = 480
+    }
 }

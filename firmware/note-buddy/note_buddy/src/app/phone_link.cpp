@@ -21,6 +21,7 @@
 #include "config_store.h"
 #include "record.h"
 #include "device_mode.h"
+#include "context_store.h"
 #include "freertos/queue.h"
 #include <atomic>
 #include "sleep.h"
@@ -543,6 +544,9 @@ static void handleCommand(const String& body) {
     s_finishAtMs = millis() + 250;
 
   } else if (!strcmp(op, "wifi")) {
+    if (state == STATE_RECORDING || transferServerActive || s_otaActive) {
+      sendResponse(id, false, "busy"); return;
+    }
     const char* ssid = doc["ssid"] | "";
     const char* pass = doc["pass"] | "";
     if (!strlen(ssid)) { sendResponse(id, false, "wifi_failed"); return; }
@@ -553,7 +557,29 @@ static void handleCommand(const String& body) {
     if (s_wifiUp) sendResponse(id, true, nullptr, "ip", s_ip.c_str());
     else          s_pendingWifiId = (uint16_t)id;
 
+  } else if (!strcmp(op, "wifi_down")) {
+    if (state == STATE_RECORDING || transferServerActive || s_otaActive) {
+      sendResponse(id, false, "busy"); return;
+    }
+    s_pendingWifiId = 0;
+    // Use the same bounded completion path as sync_done so stale discovery state cannot count success as failure.
+    s_finishAtMs = millis() + 250;
+    s_transferSession = false;
+    wifiDown();
+    sendResponse(id, true, nullptr);
+
   } else if (!strcmp(op, "wifi_up")) {
+    if (state == STATE_RECORDING || transferServerActive || s_otaActive) {
+      sendResponse(id, false, "busy"); return;
+    }
+    if (!cfg::hasWifi() && !cfg::hasWifiFallback()) {
+      sendResponse(id, false, "wifi_failed"); return;
+    }
+    if (s_wifiNet == 2 && s_wifiUp) wifiDown();
+    s_nextSyncAtMs = 0;
+    s_transferSession = true;
+    s_sleepRequested = false;
+    s_finishAtMs = 0;
     wifiUp();
     if (s_wifiUp) sendResponse(id, true, nullptr, "ip", s_ip.c_str());
     else          s_pendingWifiId = (uint16_t)id;
@@ -588,6 +614,14 @@ static void handleCommand(const String& body) {
       timeReady = true;
     }
     sendResponse(id, true, nullptr, nullptr, nullptr);
+
+  } else if (!strcmp(op, "context")) {
+    // Authenticated, bounded recording-context update.  Applied on the
+    // application owner (this runs from the drained command queue), never in a
+    // NimBLE callback.  Only the latest permitted fix is stored; an update that
+    // fails validation leaves the previous snapshot untouched.
+    bool ok = ctxstore::applyUpdate(body);
+    sendResponse(id, ok, ok ? nullptr : "bad_context");
 
   } else if (!strcmp(op, "unpair")) {
     phonelink::unpair();
@@ -671,6 +705,7 @@ static void wifiDown() {
   WiFi.mode(WIFI_OFF);
   s_wifiUp = false;
   s_wifiConnecting = false;
+  s_transferSession = false;
   s_ip = "";
   s_apPass = "";
   Serial.println("[phone] wifi down (idle)");
@@ -691,14 +726,22 @@ static void handleNotes() {
   bool pendingOnly = s_http.hasArg("pending") && s_http.arg("pending") == "1";
 
   JsonDocument doc;
-  JsonArray arr = doc.to<JsonArray>();
+  // The response is a JSON array; build it with ArduinoJson but splice in the
+  // context object we serialize ourselves, so the exact bytes round-trip with
+  // what the phone sends and what the host test exercises.
+  String out;
+  out.reserve(128 + noteIndex.size() * 160);
+  out = "[";
+  bool first = true;
   for (int i = 0; i < (int)noteIndex.size(); i++) {
     int num = noteIndex[i].num;
     bool tr = noteTransferred(num);
     if (pendingOnly && tr) continue;
-    JsonObject o = arr.add<JsonObject>();
+
     size_t bytes = noteWavBytes(num);
     uint32_t dataBytes = (bytes > 44) ? (uint32_t)(bytes - 44) : 0;
+
+    JsonDocument o;
     o["uid"]         = noteUidFor(num);
     o["num"]         = num;
     o["created"]     = noteCreatedUnix(num);
@@ -707,9 +750,28 @@ static void handleNotes() {
     JsonArray tg = o["tags"].to<JsonArray>();
     if (strlen(noteIndex[i].tag)) tg.add(noteIndex[i].tag);
     o["transferred"] = tr;
+
+    String entry;
+    serializeJson(o, entry);
+    // serializeJson yields "{...}"; inject the context member before the brace.
+    char ctxObj[640];
+    ctxObj[0] = 0;
+    recctx::Context ctx;
+    String meta = readNoteMetaRaw(num);
+    if (meta.length() && recctx::parseMeta(meta.c_str(), meta.length(), ctx)) {
+      recctx::serializeWireObject(ctx, ctxObj, sizeof(ctxObj));
+    }
+    if (ctxObj[0] && entry.length() >= 2) {
+      entry.remove(entry.length() - 1);   // drop closing '}'
+      entry += ",\"context\":";
+      entry += ctxObj;
+      entry += "}";
+    }
+    if (!first) out += ",";
+    out += entry;
+    first = false;
   }
-  String out;
-  serializeJson(doc, out);
+  out += "]";
   s_http.send(200, "application/json", out);
 }
 
@@ -789,8 +851,22 @@ static void handleAudio(const String& uid) {
   touchWifiActivity();
 }
 
-static void handleAck(const String& uid) {
+// POST /api/v1/context : the same validated recording-context update over the
+// supported Wi-Fi session path, so a BLE handshake is not the only way to keep
+// the device current.  Body is a bounded JSON object, exactly the BLE payload.
+static void handleContext() {
   touchWifiActivity();
+  if (!httpAuthorized()) { sendErr(401, "unauthorized"); return; }
+  String body = s_http.hasArg("plain") ? s_http.arg("plain") : String();
+  if (body.length() == 0 || body.length() > 480) { sendErr(400, "bad_context"); return; }
+  if (!ctxstore::applyUpdate(body)) { sendErr(400, "bad_context"); return; }
+  JsonDocument doc;
+  doc["ok"] = true;
+  String out; serializeJson(doc, out);
+  s_http.send(200, "application/json", out);
+}
+
+static void handleAck(const String& uid) {  touchWifiActivity();
   if (!httpAuthorized()) { sendErr(401, "unauthorized"); return; }
   int num = -1;
   if (!findNoteByUid(uid, num)) { sendErr(404, "not_found"); return; }
@@ -1016,6 +1092,7 @@ static void httpSetupRoutes() {
 
   s_http.on("/api/v1/info",  HTTP_GET, handleInfo);
   s_http.on("/api/v1/notes", HTTP_GET, handleNotes);
+  s_http.on("/api/v1/context", HTTP_POST, handleContext);
   // The 4th argument is the raw-stream callback: core 3.2.0 buffers a POST body
   // in RAM before the route handler, so the image must be streamed here.
   s_http.on("/api/v1/ota",   HTTP_POST, handleOta, handleOtaRaw);

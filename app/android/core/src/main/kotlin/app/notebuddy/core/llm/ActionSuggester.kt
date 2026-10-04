@@ -2,6 +2,7 @@ package app.notebuddy.core.llm
 
 import android.content.Context
 import android.util.Log
+import app.notebuddy.core.actions.StrictDate
 import app.notebuddy.domain.ActionState
 import app.notebuddy.domain.ActionTier
 import app.notebuddy.domain.ActionType
@@ -17,47 +18,58 @@ import java.util.UUID
  * The SUGGEST stage (plan Q2/Q3/Q5): map over ~10-minute transcript windows, then reduce.
  *
  * Map: each window is one prompt carrying the same date-grounding skill the bench uses, so the model
- * resolves "next Tuesday" against today's real date. Reduce: a summary call, plus dedupe of the tool calls
+ * resolves "next Tuesday" against the recording's date. Reduce: a summary call, plus dedupe of the tool calls
  * the windows produced. Windows split at speaker turns so a sentence is never cut in half.
  */
 internal class ActionSuggester(
     private val context: Context,
     private val settings: () -> ProcessingSettings,
     private val secrets: app.notebuddy.core.secret.SecretStore?,
+    /** Approved-review hints for the correction pass, scoped to the note's confirmed people. */
+    private val correctionHints: () -> String? = { null },
     private val onProgress: (doneMs: Long, totalMs: Long) -> Unit = { _, _ -> },
 ) {
 
     /** Summary text plus the actions the transcript asks for. */
-    data class Result(val summary: String?, val suggestions: List<SuggestedAction>, val backend: String)
+    data class Result(
+        val summary: String?, val suggestions: List<SuggestedAction>, val backend: String,
+        val enrichment: TranscriptEnricher.Result? = null,
+    )
 
-    fun suggest(note: Note, forceRemote: Boolean): Result {
+    fun suggest(note: Note, forceRemote: Boolean, cancellation: kotlinx.coroutines.Job? = null): Result {
         val transcript = note.transcript
             ?: return Result(null, emptyList(), "skipped: no transcript")
         val settings = settings()
         val backend = LlmBackends.forSettings(context, settings, secrets, forceRemote)
-        return backend.use { llm ->
-            val windows = windows(transcript)
+        return backend.use { delegate ->
+            val llm = object : LlmBackend {
+                override val label get() = delegate.label
+                override fun complete(request: LlmRequest) = delegate.complete(request, cancellation)
+            }
+            val enrichment = TranscriptEnricher.enrich(llm, transcript, correctionHints())
+            val windows = windows(enrichment.transcript)
             val calls = mutableListOf<RawCall>()
             // Note-level, not window-level: once an intent has been found anywhere the sweep stops asking
             // about it, so a long recording does not pay for the same question in every window.
             val asked = mutableSetOf<String>()
             // One clock reading for the whole note: the skill's calendar table and the date grounding below
             // must agree, and a 3-hour recording must not straddle midnight between two windows.
-            val now = System.currentTimeMillis()
-            val zone = java.util.TimeZone.getDefault()
+            val anchor = recordingDateAnchor(note)
+            val now = anchor.millis
+            val zone = anchor.zone
             val skill = ActionSkill.render(context, now, zone)
             windows.forEachIndexed { index, window ->
                 onProgress(window.startMs, transcript.words.lastOrNull()?.endMs ?: window.endMs)
                 val reply = runCatching { llm.complete(windowRequest(llm, skill, window.text)) }
-                    .onFailure { Log.w(TAG, "window ${index + 1}/${windows.size} failed", it) }
+                    .onFailure {
+                        if (it is java.util.concurrent.CancellationException) throw it
+                        Log.w(TAG, "window ${index + 1}/${windows.size} failed")
+                    }
                     .getOrNull() ?: return@forEachIndexed
                 val found = parseCalls(reply)
                 calls += groundDates(now, zone, window.text, found + sweep(llm, skill, window.text, found, asked))
             }
-            val summary = runCatching { summarize(llm, transcript.text) }
-                .onFailure { Log.w(TAG, "summary failed", it) }
-                .getOrNull()
-            Result(summary, merge(note.uid, calls), llm.label)
+            Result(enrichment.summary, flagActionDates(note, merge(note.uid, calls)), llm.label, enrichment)
         }
     }
 
@@ -106,7 +118,10 @@ internal class ActionSuggester(
             spent++
             asked += action.action
             val reply = runCatching { llm.complete(sweepRequest(skill, text, action)) }
-                .onFailure { Log.w(TAG, "sweep ${action.action} failed", it) }
+                .onFailure {
+                    if (it is java.util.concurrent.CancellationException) throw it
+                    Log.w(TAG, "sweep ${action.action} failed")
+                }
                 .getOrNull() ?: continue
             val calls = parseCalls(reply).filter { it.intent == action.action }
             if (calls.isEmpty()) continue
@@ -158,8 +173,13 @@ internal class ActionSuggester(
         return firstLineSummary(text)
     }
 
-    /** One decoded tool call: the intent plus its parameters, already flattened to strings. */
-    internal data class RawCall(val intent: String, val params: Map<String, String>)
+    /**
+     * One decoded tool call: the intent plus its parameters, already flattened to strings. [groundingFailure]
+     * is internal-only metadata: it records that a deterministic date shift could not be placed in the recording
+     * zone (a DST gap or overlap), so the reduce step must surface an uncertainty warning instead of trusting the
+     * raw date. It is never written into [params], so it can never reach the intent or a provider payload.
+     */
+    internal data class RawCall(val intent: String, val params: Map<String, String>, val groundingFailure: Boolean = false)
 
     /** Tool calls arrive as `run_intent(intent, parameters-json)`; anything else is ignored. */
     private fun parseCalls(reply: LlmReply): List<RawCall> = reply.toolCalls.mapNotNull { call ->
@@ -181,7 +201,57 @@ internal class ActionSuggester(
     internal data class Window(val startMs: Long, val endMs: Long, val text: String)
 
     companion object {
+        internal data class RecordingDateAnchor(val millis: Long, val zone: java.util.TimeZone, val uncertain: Boolean)
+
+        internal fun recordingDateAnchor(note: Note): RecordingDateAnchor {
+            val ctx = note.recordingContext
+            val start = ctx?.startedAtUtcMs?.takeIf { it > 0 } ?: note.createdAt.toEpochMilli()
+            val zoneId = ctx?.timezoneId?.let { runCatching { java.time.ZoneId.of(it) }.getOrNull() }
+                ?: ctx?.timezoneOffsetMinutes?.takeIf { it in -1080..1080 }
+                    ?.let { java.time.ZoneOffset.ofTotalSeconds(it * 60) }
+            return RecordingDateAnchor(start, zoneId?.let(java.util.TimeZone::getTimeZone)
+                ?: java.util.TimeZone.getDefault(),
+                start <= 0 || zoneId == null || (ctx != null && (ctx.startedAtUtcMs == null || !ctx.timeSynchronized)))
+        }
+
+        internal fun flagActionDates(note: Note, actions: List<SuggestedAction>, nowMillis: Long = System.currentTimeMillis()): List<SuggestedAction> {
+            val anchor = recordingDateAnchor(note)
+            return actions.map { action ->
+                if (action.type != ActionType.CALENDAR_EVENT && action.type != ActionType.REMINDER) return@map action
+                // F4: read the stamped time in the same zone it was written in. An offset-bearing stamp
+                // carries its own zone, so this also honours a string grounded elsewhere in an earlier run. The
+                // recording anchor is passed so a time-only begin is read on the recording day.
+                val begin = action.arguments["begin_time"]?.let { parse(it, anchor.zone, anchor.millis) }
+                val rawEnd = action.arguments["end_time"]
+                val end = rawEnd?.let { parse(it, anchor.zone, anchor.millis) }
+                // A shift the merge step could not place in the recording zone already carries the fixed
+                // uncertainty warning, so this pass must not repeat it.
+                val alreadyUncertain = action.evidence?.contains(GROUNDING_FAILURE) == true
+                val warnings = buildList {
+                    if (!alreadyUncertain && (anchor.uncertain || begin == null)) {
+                        add(GROUNDING_FAILURE)
+                    }
+                    if (begin != null && begin < nowMillis) add("Proposed date is in the past")
+                    // A present but invalid end, or one not after the begin, must warn: the calendar prefill would
+                    // otherwise open a zero or negative span. A blank end is missing, not invalid, so it does not
+                    // warn here; the runner keeps its documented one-hour default.
+                    if (!rawEnd.isNullOrBlank() && (end == null || (begin != null && end <= begin))) {
+                        add("End time is invalid or before the start")
+                    }
+                }
+                if (warnings.isEmpty()) action else action.copy(evidence =
+                    listOfNotNull(action.evidence, "Review date: ${warnings.joinToString("; ")}").joinToString("\n"))
+            }
+        }
         private const val TAG = "ActionSuggester"
+
+        /**
+         * The fixed local warning a DST-unresolvable shift raises. It is a constant, not model text, so a remote
+         * tool cannot inject an unbounded reason; the card selects it by the same `Review date:` prefix as every
+         * other date warning.
+         */
+        private const val GROUNDING_FAILURE = "Recording time, timezone or proposed date is uncertain"
+        private const val GROUNDING_FAILURE_EVIDENCE = "Review date: $GROUNDING_FAILURE"
 
         /**
          * Reduce step: same intent plus same primary parameter = the same action, and the first occurrence wins.
@@ -195,13 +265,16 @@ internal class ActionSuggester(
                 val action = DeviceAction.from(call.intent) ?: return@forEach
                 val key = "${call.intent}|${primary(call.params, action).lowercase()}"
                 if (!seen.add(key)) return@forEach
+                // A grounding failure is a fixed local string, never model text, so it cannot inject an
+                // unbounded reason. It rides in `evidence`, which the card surfaces; it is never a parameter.
+                val groundingEvidence = if (call.groundingFailure) GROUNDING_FAILURE_EVIDENCE else null
                 out += SuggestedAction(
                     id = stableId(noteUid, key),
                     type = typeOf(action),
                     arguments = call.params,
                     tier = tierOf(action),
                     state = ActionState.PENDING,
-                    evidence = null,
+                    evidence = groundingEvidence,
                 )
                 // Q19: a reminder is the in-app notification *and* a calendar event the user can confirm. The
                 // second card is derived here rather than asked of the model, so one call still yields one
@@ -215,7 +288,7 @@ internal class ActionSuggester(
                             arguments = call.params,
                             tier = ActionTier.CONFIRM,
                             state = ActionState.PENDING,
-                            evidence = null,
+                            evidence = groundingEvidence,
                         )
                     }
                 }
@@ -235,34 +308,60 @@ internal class ActionSuggester(
         internal fun groundDates(nowMillis: Long, zone: java.util.TimeZone, text: String, calls: List<RawCall>): List<RawCall> {
             val lower = text.lowercase()
             val today = java.util.Calendar.getInstance(zone).apply { timeInMillis = nowMillis }
-            val said = relativeDay(lower, today) ?: return calls
+            val said = relativeDay(lower, today)
             return calls.map { call ->
                 val action = DeviceAction.from(call.intent)
                 if (action != DeviceAction.CREATE_CALENDAR_EVENT && action != DeviceAction.SCHEDULE_NOTIFICATION) return@map call
-                val begin = call.params["begin_time"]?.let { parse(it) } ?: return@map call
-                val cal = java.util.Calendar.getInstance(zone).apply { timeInMillis = begin }
+                val rawBegin = call.params["begin_time"] ?: return@map call
+                // Strict: an unparseable or invalid begin (2026-02-31, 25:61, ...banana) is left exactly as the
+                // model wrote it, so flagActionDates keeps it uncertain - never a silently grounded instant. The
+                // recording anchor is passed so a time-only begin lands on the recording day, not the clock day.
+                val begin = parse(rawBegin, zone, nowMillis) ?: return@map call
                 // "next <weekday>" and "tomorrow" name one day exactly, so the date is compared as a date.
                 // A bare weekday is the table's first matching line, and the model naming any later Tuesday
                 // is still a Tuesday, so there only the weekday is compared and the date is left alone.
-                val alreadyRight = if (said.exact) {
-                    val named = java.util.Calendar.getInstance(zone).apply { timeInMillis = said.dayMillis }
-                    cal.get(java.util.Calendar.DAY_OF_YEAR) == named.get(java.util.Calendar.DAY_OF_YEAR) &&
-                        cal.get(java.util.Calendar.YEAR) == named.get(java.util.Calendar.YEAR)
-                } else {
-                    val named = java.util.Calendar.getInstance(zone).apply { timeInMillis = said.dayMillis }
-                    cal.get(java.util.Calendar.DAY_OF_WEEK) == named.get(java.util.Calendar.DAY_OF_WEEK)
+                val alreadyRight = when {
+                    said == null -> true
+                    said.exact -> {
+                        val named = java.util.Calendar.getInstance(zone).apply { timeInMillis = said.dayMillis }
+                        val cal = java.util.Calendar.getInstance(zone).apply { timeInMillis = begin }
+                        cal.get(java.util.Calendar.DAY_OF_YEAR) == named.get(java.util.Calendar.DAY_OF_YEAR) &&
+                            cal.get(java.util.Calendar.YEAR) == named.get(java.util.Calendar.YEAR)
+                    }
+                    else -> {
+                        val named = java.util.Calendar.getInstance(zone).apply { timeInMillis = said.dayMillis }
+                        val cal = java.util.Calendar.getInstance(zone).apply { timeInMillis = begin }
+                        cal.get(java.util.Calendar.DAY_OF_WEEK) == named.get(java.util.Calendar.DAY_OF_WEEK)
+                    }
                 }
-                if (alreadyRight) return@map call
-                // The day the transcript named, keeping the time of day the model read out of the transcript.
-                val offset = said.offsetDays
-                val shifted = onDay(today, offset, begin, zone)
-                val end = call.params["end_time"]?.let { parse(it) }
-                val shiftedEnd = end?.let { onDay(today, offset, it, zone) }
-                call.copy(
-                    params = call.params +
-                        ("begin_time" to stamp(shifted, zone)) +
-                        (if (shiftedEnd != null) mapOf("end_time" to stamp(shiftedEnd, zone)) else emptyMap()),
-                )
+                // One shift delta, computed from the begin and applied to BOTH endpoints, so an overnight pairing
+                // (23:00 -> 01:00 next day) keeps its own next-day relationship. The delta is applied whether or
+                // not an endpoint carries an explicit offset: a shifted begin with an unshifted end would be a
+                // bogus multi-day span, and an explicit offset fixes only the ZONE, not the day the transcript
+                // named. A zero delta leaves the model's own instants untouched.
+                val shiftDays = if (alreadyRight) 0 else StrictDate.daysBetween(begin, said!!.dayMillis, zone)
+                val rawEnd = call.params["end_time"]
+                val parsedEnd = rawEnd?.let { parse(it, zone, nowMillis) }
+                if (shiftDays == 0) {
+                    // No shift: the model's own instants are re-stamped in the recording zone (F4), so the
+                    // offset travels with the card. An invalid begin never reached here (it returned raw above),
+                    // and an invalid end is left raw for flagActionDates to warn about.
+                    val stampBegin = mapOf("begin_time" to stamp(begin, zone))
+                    val stampEnd = parsedEnd?.let { mapOf("end_time" to stamp(it, zone)) }.orEmpty()
+                    return@map call.copy(params = call.params + stampBegin + stampEnd)
+                }
+                // A nonzero shift must move the whole pairing or none of it. When either endpoint cannot be placed
+                // in the recording zone (a DST gap or overlap), keeping a shifted begin beside a raw end would be
+                // a bogus multi-day span, and a raw endpoint that still parses on its own day would drop the
+                // uncertainty. So both endpoints stay exactly as the model wrote them and a fixed local warning is
+                // raised through the intermediate call, never as a parameter.
+                val day = shiftOrRaw(begin, shiftDays, zone)
+                val endDay = parsedEnd?.let { shiftOrRaw(it, shiftDays, zone) }
+                val endUnresolvable = !rawEnd.isNullOrBlank() && (parsedEnd == null || endDay == null)
+                if (day == null || endUnresolvable) return@map call.copy(groundingFailure = true)
+                val stampBegin = mapOf("begin_time" to stamp(day, zone))
+                val stampEnd = endDay?.let { mapOf("end_time" to stamp(it, zone)) }.orEmpty()
+                call.copy(params = call.params + stampBegin + stampEnd)
             }
         }
 
@@ -308,15 +407,44 @@ internal class ActionSuggester(
             }.timeInMillis
         }
 
-        /** `yyyy-MM-dd'T'HH:mm:ss`, the only shape the skill asks the model for. */
+        /**
+         * [millis] moved by [days] calendar days in [zone], or null when the target wall time does not exist or
+         * is ambiguous there (a DST gap or overlap). A zero delta returns the value untouched, so an already
+         * correct instant is never re-anchored. The null is the caller's signal to leave the value raw and let
+         * the uncertain flag fire.
+         */
+        private fun shiftOrRaw(millis: Long, days: Int, zone: java.util.TimeZone): Long? =
+            if (days == 0) millis else StrictDate.addDays(millis, days, zone)
+
+        /**
+         * The grounded time, written with its UTC offset (`2026-09-21T10:00:00-07:00`). The offset is what lets
+         * the runner recover the recording-zone instant after the device has travelled: without it the
+         * offset-less string is read back in whatever zone the device now sits in (F4 residual).
+         */
         private fun stamp(millis: Long, zone: java.util.TimeZone): String =
-            java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US)
+            java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", java.util.Locale.US)
                 .apply { timeZone = zone }
                 .format(java.util.Date(millis))
 
-        private fun parse(text: String): Long? = runCatching {
-            java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US).parse(text)?.time
-        }.getOrNull()
+        /**
+         * Parse a stamped time through the shared [StrictDate] parser. An explicit offset wins, because that
+         * records the zone the text meant. A legacy offset-less string (pre-repair notes, or a model that
+         * dropped the offset) is read in [zone], the recording zone, never the device default, so the wall
+         * clock survives a device zone change. An invalid string (`2026-02-31`, `25:61`, `...banana`) parses to
+         * nothing, so the caller keeps its uncertainty instead of grounding a rolled-forward instant.
+         */
+        private fun parse(text: String, zone: java.util.TimeZone, recordingAnchorMillis: Long? = null): Long? =
+            when (val r = StrictDate.parse(text)) {
+                is StrictDate.Result.Instant -> r.millis
+                // A time-only value names no date, so its day comes from the recording anchor. Without one it
+                // would fall back to the real clock and land on the processing day, so the caller must supply
+                // the anchor or accept uncertainty.
+                is StrictDate.Result.Wall -> {
+                    val anchor = if (r.timeOnly) recordingAnchorMillis else null
+                    if (r.timeOnly && anchor == null) null else StrictDate.resolve(r, zone, anchor)
+                }
+                StrictDate.Result.Invalid -> null
+            }
 
         /** Weekday name to `Calendar.DAY_OF_WEEK`, in the order the skill's table prints them. */
         private val WEEKDAYS = linkedMapOf(

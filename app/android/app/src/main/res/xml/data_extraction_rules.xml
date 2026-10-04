@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Cloud auto-backup exclusions (Android 12+ data extraction rules).
+  Voiceprints and private identity/correction stores must never leave this phone automatically:
+  the speaker library, correction memory, credentials and the notes directory (which embeds per-speaker
+  voice embeddings) are excluded from both cloud backup and device-to-device transfer.
+-->
+<data-extraction-rules>
+  <cloud-backup>
+    <!-- Cover all private file-domain data, including variable voiceprint quarantine names. -->
+    <exclude domain="file" path="." />
+    <exclude domain="file" path="speaker-library.json" />
+    <exclude domain="file" path="correction-memory.json" />
+    <exclude domain="file" path="learned-corrections" />
+    <exclude domain="file" path="secrets" />
+    <exclude domain="file" path="notes" />
+  </cloud-backup>
+  <device-transfer>
+    <exclude domain="file" path="." />
+    <exclude domain="file" path="speaker-library.json" />
+    <exclude domain="file" path="correction-memory.json" />
+    <exclude domain="file" path="learned-corrections" />
+    <exclude domain="file" path="secrets" />
+    <exclude domain="file" path="notes" />
+  </device-transfer>
+</data-extraction-rules>

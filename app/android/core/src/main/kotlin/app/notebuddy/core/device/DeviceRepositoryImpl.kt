@@ -10,6 +10,8 @@ import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Context
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.util.Log
 import androidx.core.content.ContextCompat
@@ -64,6 +66,7 @@ internal class DeviceRepositoryImpl(
     private val onNoteTransferred: suspend (note: Note, ackTitle: String?) -> Unit,
     private val deleteAfterTransfer: () -> Boolean,
     private val onBacklogChanged: () -> Unit,
+    private val contextProvider: RecordingContextSource,
 ) : DeviceRepository {
 
     private val _state = MutableStateFlow(
@@ -466,7 +469,10 @@ internal class DeviceRepositoryImpl(
         val status = client.refreshStatus()
         var hotspot: DeviceHotspot.Connection? = null
         var transferClient: okhttp3.OkHttpClient? = null
-        val useDeviceAp = status.optBoolean("device_ap")
+        val connectivity = context.getSystemService(ConnectivityManager::class.java)
+        val vpnActive = connectivity?.getNetworkCapabilities(connectivity.activeNetwork)
+            ?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
+        val useDeviceAp = shouldUseDeviceHotspot(status.optBoolean("device_ap"), vpnActive)
         var ip = status.optString("ip")
         try {
         if (useDeviceAp) {
@@ -481,9 +487,14 @@ internal class DeviceRepositoryImpl(
             if (ip.isEmpty()) throw IllegalStateException("The device reported no hotspot address")
             hotspot = DeviceHotspot(context).join(response.getString("ssid"), response.getString("pass"))
             _state.value = _state.value.copy(ip = ip, wifi = WifiState.UP, network = "device_ap")
-        } else if (status.optString("wifi") != "up" || ip.isEmpty()) {
+        } else if (status.optString("wifi") != "up" || ip.isEmpty() || status.optString("net") == "device_ap") {
+            // Firmware transitions an existing AP to STA in the same command, without an idle/sleep gap.
             val resp = client.command(JSONObject().put("op", "wifi_up"), WIFI_TIMEOUT_MS)
-            if (!resp.optBoolean("ok", false)) throw IllegalStateException(wifiError(resp.optString("err")))
+            if (!resp.optBoolean("ok", false)) throw IllegalStateException(
+                if (vpnActive) "With a VPN enabled, connect Note Buddy and this phone to the same Wi-Fi network. " +
+                    "Configure the device's Wi-Fi in Settings, then retry sync."
+                else wifiError(resp.optString("err")),
+            )
             ip = resp.optString("ip").ifEmpty { client.refreshStatus().optString("ip") }
             if (ip.isEmpty()) throw IllegalStateException("device reported no Wi-Fi address")
             _state.value = _state.value.copy(ip = ip, wifi = WifiState.UP)
@@ -499,6 +510,10 @@ internal class DeviceRepositoryImpl(
             .build()
             .also { transferClient = it }
         val http = DeviceHttp(token, httpClient)
+        // Refresh the device's context over the supported Wi-Fi path too, so a session that never saw a BLE
+        // handshake still keeps the device current. Best-effort: a rejected or failed update never fails a transfer.
+        runCatching { withContext(Dispatchers.IO) { http.sendContext(ip, contextProvider.build()) } }
+            .onFailure { Log.d(TAG, "context over Wi-Fi failed", it) }
         runCatching { withContext(Dispatchers.IO) { http.info(ip) } }.onSuccess { i ->
             // Name and firmware change with firmware updates (for example the Note Buddy rename), not only at pairing.
             val prev = _state.value
@@ -525,7 +540,10 @@ internal class DeviceRepositoryImpl(
         } finally {
             withContext(NonCancellable) {
                 runCatching {
-                    withTimeout(5_000) { client.command(JSONObject().put("op", if (useDeviceAp) "sync_done" else "wifi_down")) }
+                    withTimeout(5_000) {
+                        val response = client.command(JSONObject().put("op", if (useDeviceAp) "sync_done" else "wifi_down"))
+                        if (!response.optBoolean("ok")) throw IllegalStateException("Device session shutdown was rejected")
+                    }
                 }.onFailure { Log.w(TAG, "device session shutdown was not confirmed", it) }
                 transferClient?.connectionPool?.evictAll()
                 hotspot?.close()
@@ -591,16 +609,68 @@ internal class DeviceRepositoryImpl(
         }
     }
 
-    /** Sets the device clock (UTC plus a fixed-offset POSIX zone) so new notes get real timestamps and uids. */
+    /**
+     * Sets the device clock (UTC plus a fixed-offset POSIX zone) so new notes get real timestamps and uids,
+     * then sends the phone-supplied recording context (time, timezone, and the latest CACHED fix) as a separate
+     * authenticated command. Both are best-effort and never await a location fix: this runs on the pairing and
+     * reconnect handshake, so an 8 s fix timeout must not hold the link or delay the token fetch. A fresh fix is
+     * requested independently, after the handshake, for the NEXT context update.
+     */
     private suspend fun setTime(client: GattClient) {
         val now = System.currentTimeMillis()
+        val ctxJson = contextProvider.build(now)
         val offsetMin = java.util.TimeZone.getDefault().getOffset(now) / 60_000
         // POSIX offsets are west-positive: UTC-7 is "LT7".
         val west = -offsetMin
         val tz = "LT" + (if (west < 0) "-" else "") + (kotlin.math.abs(west) / 60) +
             (if (kotlin.math.abs(west) % 60 != 0) ":%02d".format(kotlin.math.abs(west) % 60) else "")
-        runCatching { client.command(JSONObject().put("op", "set_time").put("unix", now / 1000).put("tz", tz)) }
-            .onFailure { Log.w(TAG, "set_time failed", it) }
+        if (ctxJson.opt("timeSynchronized") == true) {
+            runCatching { client.command(JSONObject().put("op", "set_time").put("unix", now / 1000).put("tz", tz)) }
+                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it else Log.w(TAG, "set_time failed") }
+        }
+        sendContextOverBle(client, now)
+    }
+
+    /**
+     * Sends the bounded context update over BLE on the handshake path, from the CACHED fix only. It never awaits
+     * a fresh fix: this runs inside pairing (before the token fetch) and on every reconnect, so a location timeout
+     * here would hold the link. After the command is sent, one permitted fresh fix is requested independently so a
+     * LATER update can carry it; that request is bounded and never blocks the handshake. The payload is the compact
+     * wire object the firmware validates, sized for a single ATT write; a full-precision object does not fit and
+     * would be dropped, so it is never sent. A version-mismatched or older device answers "unknown_op", which is
+     * swallowed.
+     */
+    private suspend fun sendContextOverBle(client: GattClient, nowMs: Long) {
+        val ctxJson = runCatching { contextProvider.build(nowMs) }.getOrNull() ?: return
+        val domain = runCatching {
+            app.notebuddy.core.store.NoteCodec.recordingContextObject(ctxJson)
+        }.getOrNull() ?: return
+        val compact = app.notebuddy.core.store.NoteCodec.compactWire(domain) ?: return
+        // The byte budget that matters is the FULL envelope the ATT write carries, not the bare payload: the
+        // device frame is `{"op":"context", ...payload..., "id":<int>}`. Measuring only the payload understates
+        // the write by the op and a maximal id, so the guard measures payload + op + a worst-case id against the
+        // negotiated 244-byte budget. The id is appended later by GattClient; here we reserve its worst case.
+        val payloadWithOp = JSONObject(compact.toString()).put("op", "context")
+        val envelope = JSONObject(payloadWithOp.toString()).put("id", Int.MAX_VALUE)
+        val bytes = envelope.toString().toByteArray(Charsets.UTF_8).size
+        if (bytes > BLE_CONTEXT_ENVELOPE_MAX_BYTES) {
+            // Should not happen: compactWire is unit-tested to fit the envelope. Fail loud rather than drop.
+            Log.w(TAG, "context over BLE envelope would exceed $BLE_CONTEXT_ENVELOPE_MAX_BYTES bytes ($bytes); not sent")
+            return
+        }
+        runCatching { client.command(payloadWithOp) }
+            .onSuccess { resp ->
+                if (!resp.optBoolean("ok", true)) Log.d(TAG, "device did not accept context: ${resp.optString("err")}")
+            }
+            .onFailure { Log.d(TAG, "context over BLE failed", it) }
+        // Refresh a fresh fix off the handshake path, for the next update; never awaited here.
+        scope.launch {
+            runCatching { contextProvider.requestFreshFix() }
+                .onFailure { t ->
+                    if (t is kotlinx.coroutines.CancellationException) throw t
+                    Log.d(TAG, "background fresh fix failed", t)
+                }
+        }
     }
 
     private suspend fun refreshState() {
@@ -726,6 +796,9 @@ internal class DeviceRepositoryImpl(
         private const val WIFI_TIMEOUT_MS = 30_000L
         private const val AUTO_RETRY_MS = 60_000L
         private const val BOND_START_GRACE_MS = 5_000L
+
+        /** BLE ATT write budget is 244 payload bytes for one negotiated MTU-247 write; the envelope must fit. */
+        private const val BLE_CONTEXT_ENVELOPE_MAX_BYTES = 244
 
         /** Android 17 local network protection: without it, connects to the device's LAN IP silently time out. */
         const val PERMISSION_LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"

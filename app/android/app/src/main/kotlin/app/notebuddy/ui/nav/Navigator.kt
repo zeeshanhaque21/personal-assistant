@@ -19,7 +19,9 @@ sealed interface Route {
     data object Device : Route { override val key = "device" }
     data object Settings : Route { override val key = "settings" }
     data object About : Route { override val key = "about" }
+    data object LearnedCorrections : Route { override val key = "learned-corrections" }
     data object Pair : Route { override val key = "pair" }
+    data object SpeakerLibrary : Route { override val key = "speakers" }
     data class Note(val uid: String) : Route { override val key = "note:$uid" }
 
     val isTab: Boolean get() = this == Home || this == Record || this == Device || this == Settings
@@ -31,7 +33,9 @@ sealed interface Route {
             key == "device" -> Device
             key == "settings" -> Settings
             key == "about" -> About
+            key == "learned-corrections" -> LearnedCorrections
             key == "pair" -> Pair
+            key == "speakers" -> SpeakerLibrary
             key.startsWith("note:") -> Note(key.removePrefix("note:"))
             else -> null
         }
@@ -91,6 +95,7 @@ class Navigator(initial: List<Route>) {
             route == Route.Home -> listOf(Route.Home)
             route.isTab -> listOf(Route.Home, route)
             route == Route.About -> listOf(Route.Home, Route.Settings, Route.About)
+            route == Route.SpeakerLibrary -> listOf(Route.Home, Route.Settings, Route.SpeakerLibrary)
             else -> listOf(Route.Home, route)
         }
     }

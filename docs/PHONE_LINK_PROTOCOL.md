@@ -18,6 +18,72 @@ Changes go through the orchestrator; do not change it unilaterally.
 - The phone also sends `set_time` on every connection, which corrects drift and the timezone.
 - Notes recorded before any of these succeed carry `created = 0`; the phone lists them under "Date unknown" after all dated notes.
 
+## Recording context (time + location)
+
+Firmware v1.9.0 adds a versioned phone-supplied context update. The device has no GPS: the phone sends its own clock and its latest permitted location fix, and the device freezes that snapshot at recording start.
+
+### Context update wire object
+
+Sent as the BLE `context` op payload, or as the body of `POST /api/v1/context`. All fields are optional; absent means unknown, never zero.
+
+| Key | Type | Meaning |
+|---|---|---|
+| `startedAtUtcMs` | uint64 | Phone UTC time when the update was sent. |
+| `contextSyncedAtUtcMs` | uint64 | When the phone gathered this update. |
+| `timezoneId` | string | IANA id (best-effort, e.g. `America/Los_Angeles`). Max 40 chars. |
+| `timezoneOffsetMinutes` | int32 | UTC offset in effect at the fix/sync time. Range ±960. |
+| `latitude`, `longitude` | double | Latest permitted fix; accepted only as a pair, in range, finite. |
+| `locationFixUtcMs` | uint64 | When the fix was taken (may be older than the update). |
+| `accuracyMeters` | float | Horizontal accuracy, finite, 0..1e6. |
+| `approximate` | bool | Android reported an approximate-location result. |
+| `timeSynchronized` | bool | The phone believed its clock was set. |
+
+Out-of-range and non-finite values are rejected individually; a bad coordinate does not discard a usable time update. An update with no usable field returns `ok:false, err:"bad_context"` and leaves the previous snapshot untouched.
+
+Three payload budgets apply, and they must agree: **240 bytes** for the BLE command (one ATT write at MTU 247, 244 minus the client's safety cap), **512 bytes** for the firmware command-queue body, and **480 bytes** for the HTTP `POST /api/v1/context` body.
+
+The full object above exceeds 240 bytes as soon as a location is present (about 265-277 bytes with a long IANA id), so the BLE path sends a **compact** form of the same field names: `contextSyncedAtUtcMs`, `timezoneOffsetMinutes`, `latitude`/`longitude` trimmed to 4 decimal places (~11 m), `approximate`, `locationFixUtcMs`, and `accuracyMeters`. `timezoneId` and the precise start are omitted on BLE (they travel over Wi-Fi). A compact object measures about 180 bytes typical and 186 bytes worst case. The phone never silently drops a context that does not fit: it asserts the compact form is within budget, and logs if a future field pushes it over.
+
+Because trimming to 4 decimal places moves the point, the compact form never advertises a finer accuracy than the rounding: `accuracyMeters` is raised to at least the displacement the rounding introduced, and the context is flagged `approximate`. A device note therefore cannot claim the phone's submeter accuracy at rounded coordinates.
+
+### Snapshot semantics
+
+- The context is snapshotted into a note's `.meta` at recording **start** (manual recording, phone-triggered recording, and each always-on segment's open), never at finalize or sync time. The start time is the device's own clock read at segment open (`rctx_seg_ms`), independent of when the location was gathered.
+- A precise recording-start UTC (`rctx_seg_ms`, and the wire's `startedAtUtcMs`) is written only when the device clock was anchored. After a cold power cycle with an invalid clock, the start is absent rather than guessed from the last sync time.
+- Later context updates never rewrite an existing note's snapshot. A fix that grows old stays identifiable as an old fix via `rctx_fix_ms`.
+- The context survives deep sleep and reboot because it lives in NVS; a cold boot with no stored context simply writes no context keys.
+- The device never presents the phone's cached fix as the device's current physical position. `approximate` is preserved so the phone can label a nearby address as approximate.
+
+### Note metadata keys
+
+At recording start the following lines are appended to `note_NNN.meta` (only for fields that are present):
+
+```
+rctx_v=1
+rctx_time_ms=<phone UTC ms>
+rctx_sync_ms=<context sync UTC ms>
+rctx_tz=<IANA or POSIX id>
+rctx_tz_off_min=<offset>
+rctx_lat=<double>
+rctx_lon=<double>
+rctx_approx=<0|1>
+rctx_fix_ms=<fix UTC ms>
+rctx_acc_m=<metres>
+rctx_time_ok=<0|1>
+rctx_clock_ok=<0|1, the DEVICE clock was anchored at snapshot time>
+rctx_seg_ms=<this segment's real device start (UTC ms), only when the clock was trusted>
+```
+
+`rctx_clock_ok` is the device's own clock trust, distinct from the phone's `rctx_time_ok`. On a flat-RTC cold boot without a valid anchor it is `0` and `rctx_seg_ms` is absent, so a precise recording-start UTC is never manufactured; the wire then omits `startedAtUtcMs`. The cached location is still written (age known from `rctx_fix_ms`). The phone's `rctx_time_ms` is the context-gather instant and is dropped from the snapshot when the device clock is untrusted. `rctx_time_ok` is the phone's own clock claim and never substitutes for `rctx_clock_ok`.
+
+`rctx_seg_ms` takes precedence over the legacy `rctx_seg_unix` (epoch seconds) whenever both are present, regardless of line order, and a re-snapshot replaces prior `rctx_` lines rather than appending duplicates.
+
+Numbers are parsed as whole tokens: `inf`, `nan`, letters, empty values, exponent form (`1e9`), and trailing garbage are all treated as **absent**, never coerced to `0` or truncated. A coordinate only counts when both `rctx_lat` and `rctx_lon` are present and in range, so a legacy note never looks geolocated.
+
+A note with no stored context has no `rctx_` keys, so older notes and older firmware stay compatible: absent fields read as unknown, not as zero coordinates or a guessed date. The `.meta` writer preserves every key it does not own, so these lines survive later tag/title/ack rewrites.
+
+The `GET /api/v1/notes` entry carries the same context as a nested `context` object (present only when the note has one) so the phone can persist it without a second round trip.
+
 ## Recording format
 
 - WAV, PCM s16le, 16000 Hz, mono, from `/notes/note_NNN.wav` on the SD card.
@@ -41,7 +107,9 @@ Changes go through the orchestrator; do not change it unilaterally.
 | Command | `7b3e0004-8c4a-4e0f-9d7a-2f1c5a6b9e10` | write (with response) | JSON command object (below) |
 | Response | `7b3e0005-8c4a-4e0f-9d7a-2f1c5a6b9e10` | notify | JSON `{"id":<cmd id>,"ok":true,...}` or `{"id":..,"ok":false,"err":"<code>"}` |
 
-- The phone requests MTU 247; every JSON payload fits in 240 bytes.
+- The phone requests MTU 247, so one ATT write carries at most 244 bytes; the phone caps the context command at 240 bytes.
+  The single payload budget is therefore 240 bytes for BLE, 512 bytes for the firmware command queue body, and 480 bytes for the HTTP `/api/v1/context` body. The full context object does not fit 240 bytes once a
+  location is present, so the BLE path sends a compact form (see the context extension below); the HTTP path sends the full object.
 - Status object: `{"bat":87,"chg":false,"rec":false,"pending":3,"wifi":"up|connecting|down|unconfigured","ip":"192.168.68.140","port":80,"ssid":"home"}`.
   Status is notified on every change of any field.
   Two-mode firmware additionally reports `mode:"standby|always_on"`, `capture:<bool>`, `drops:<capture ring overruns>`, `device_ap:true` and `net:"home|fallback|device_ap"`.
@@ -73,6 +141,7 @@ Every command carries an integer `id` that the response echoes.
 | `{"id":8,"op":"ap_start","retry":false}` | Opens a private WPA2 device AP and HTTP server for bulk transfer. A user-initiated retry sends `retry:true` to reset the failure budget; automatic attempts do not. | `"ssid":"NoteBuddy-XXXX","pass":"<session secret>","ip":"192.168.4.1"` |
 | `{"id":9,"op":"sync_done"}` | Confirms session completion, then closes Wi-Fi and the BLE connection after a short response-drain delay. | none |
 | `{"id":10,"op":"wifi_down"}` | Closes the legacy STA HTTP transport. | none |
+| `{"id":11,"op":"context", ...}` | Stores a validated phone time/location update in NVS for later recording-start snapshots. All fields optional; see "Recording context" below. | none, or `ok:false, err:"bad_context"` when nothing usable or every value is out of range. |
 
 Mode changes and AP credentials require an authenticated encrypted control link.
 Commands are queued out of NimBLE callbacks and executed by the application owner.
@@ -103,10 +172,11 @@ Unknown ops return `ok:false, err:"unknown_op"`.
 | Method and path | Response |
 |---|---|
 | `GET /api/v1/info` | `{"v":1,"name":"..","fw":"..","mac":"..","bat":87,"chg":false,"sd_used_mb":120,"sd_total_mb":30436,"notes":12,"pending":3}` |
-| `GET /api/v1/notes?pending=1` | `[{"uid":"1790400000-7","num":7,"created":1790400000,"duration_ms":42310,"bytes":1353964,"tags":["work"],"transferred":false}]`, oldest first. Without `pending=1`, all notes. |
+| `GET /api/v1/notes?pending=1` | `[{"uid":"1790400000-7","num":7,"created":1790400000,"duration_ms":42310,"bytes":1353964,"tags":["work"],"transferred":false,"context":{...}}]`, oldest first. Without `pending=1`, all notes. |
 | `GET /api/v1/notes/{uid}/audio` | The WAV file, `Content-Type: audio/wav`, exact `Content-Length`. Supports a single `Range: bytes=N-` for resume (`206`, `Content-Range`). |
 | `POST /api/v1/notes/{uid}/ack` | Body `{"title":"optional, max 40 chars"}`. Marks the note transferred (persisted in its meta file); the title, if given, replaces the date label in the device note list. `204`. |
 | `DELETE /api/v1/notes/{uid}` | Deletes the note from the SD card. Allowed only if transferred, otherwise `409 {"err":"not_transferred"}`. `204`. |
+| `POST /api/v1/context` | Body: the same bounded JSON context object as the BLE `context` op (max 480 bytes). Stores it for later snapshots. `200 {"ok":true}` or `400 {"err":"bad_context"}`. |
 
 - The phone verifies each download: byte count equals `bytes` and `Content-Length`, the RIFF header parses, format is 16 kHz mono s16, and the data chunk length matches.
   Only then does it send `ack`.

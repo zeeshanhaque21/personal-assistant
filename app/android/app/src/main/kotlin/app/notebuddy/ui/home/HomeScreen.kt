@@ -39,6 +39,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FilterListOff
 import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.CircularProgressIndicator
@@ -87,6 +88,7 @@ import app.notebuddy.domain.ModelStatus
 import app.notebuddy.domain.Note
 import app.notebuddy.domain.NoteStatus
 import app.notebuddy.domain.ProcessingProgress
+import app.notebuddy.domain.needsIdentification
 import app.notebuddy.ui.Format
 import app.notebuddy.ui.LocalServices
 import app.notebuddy.ui.components.NoteBuddyProgressBar
@@ -181,12 +183,14 @@ private enum class StatusFilter(val label: String) {
     PROCESSING("In progress"),
     READY("Ready"),
     FAILED("Failed"),
+    NEEDS_REVIEW("Needs review"),
     ON_DEVICE("On device");
 
     fun matches(note: Note): Boolean = when (this) {
         PROCESSING -> note.status in setOf(NoteStatus.RECORDING, NoteStatus.TRANSFERRING, NoteStatus.QUEUED, NoteStatus.TRANSCRIBING, NoteStatus.DIARIZING, NoteStatus.SUGGESTING)
         READY -> note.displayStatus() == DisplayStatus.READY
         FAILED -> note.status == NoteStatus.FAILED
+        NEEDS_REVIEW -> note.displayStatus() == DisplayStatus.NEEDS_REVIEW
         ON_DEVICE -> note.status == NoteStatus.ON_DEVICE
     }
 }
@@ -225,6 +229,12 @@ fun HomeScreen() {
     val statusCounts = remember(notes) { StatusFilter.entries.associateWith { f -> notes.count(f::matches) } }
     val groups = remember(filtered) { Format.groupByDay(filtered) { it.createdAt } }
     val today = rememberToday()
+    // Voices still awaiting a decision, surfaced once per note in a single banner.
+    val pendingVoiceNotes = remember(notes) {
+        notes.filter { it.transcript?.speakers?.any { s -> s.needsIdentification } == true }
+    }
+    val pendingVoicesCount = pendingVoiceNotes.size
+    val pendingVoicesFirst = pendingVoiceNotes.firstOrNull()?.uid
 
     var refreshing by remember { mutableStateOf(false) }
     val refresh = rememberDeviceSync(
@@ -276,6 +286,15 @@ fun HomeScreen() {
                 if (!modelsReady) {
                     item(key = "models") {
                         ModelsBanner(models, onDownload = { scope.launch { services.models.downloadAll() } }, modifier = Modifier.animateItem().padding(horizontal = Space.gutter))
+                    }
+                }
+                if (pendingVoicesCount > 0) {
+                    item(key = "voices") {
+                        PendingVoicesBanner(
+                            count = pendingVoicesCount,
+                            onOpen = { pendingVoicesFirst?.let { nav.push(Route.Note(it)) } },
+                            modifier = Modifier.animateItem().padding(horizontal = Space.gutter),
+                        )
                     }
                 }
                 if (current != null) {
@@ -615,6 +634,33 @@ private fun ModelsBanner(models: List<ModelStatus>, onDownload: () -> Unit, modi
 }
 
 @Composable
+private fun PendingVoicesBanner(count: Int, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val c = NoteBuddyTheme.colors
+    GlassCard(modifier.fillMaxWidth(), contentPadding = PaddingValues(Space.m)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(40.dp).clip(CircleShape).background(c.info.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.RecordVoiceOver, null, tint = c.info, modifier = Modifier.size(20.dp))
+            }
+            Spacer(Modifier.width(Space.s))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    if (count == 1) "1 note has voices to identify" else "$count notes have voices to identify",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = c.textPrimary,
+                )
+                Text(
+                    "Name them once to recognize them in future recordings. Recording and transcripts are unaffected.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = c.textSecondary,
+                )
+            }
+        }
+        Spacer(Modifier.height(Space.s))
+        SecondaryButton("Review voices", onClick = onOpen, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
 private fun LocalNetworkBanner(onAllow: () -> Unit, modifier: Modifier = Modifier) {
     val c = NoteBuddyTheme.colors
     GlassCard(modifier.fillMaxWidth(), contentPadding = PaddingValues(Space.m)) {
@@ -637,15 +683,16 @@ private fun LocalNetworkBanner(onAllow: () -> Unit, modifier: Modifier = Modifie
     }
 }
 
-private fun Note.cardBody(): String? = when (status) {
-    NoteStatus.ON_DEVICE -> "Still on your Note Buddy. It moves here on the next sync."
-    NoteStatus.TRANSFERRING -> "Arriving over Wi-Fi..."
-    NoteStatus.RECORDING -> "Recording on this phone..."
-    NoteStatus.QUEUED -> "Waiting its turn to be transcribed."
-    NoteStatus.TRANSCRIBING, NoteStatus.DIARIZING -> snippet() ?: "Transcribing on this phone..."
-    NoteStatus.SUGGESTING -> snippet() ?: "Summarizing and suggesting actions..."
-    NoteStatus.FAILED -> error ?: "Processing failed. Open to retry."
-    NoteStatus.READY -> snippet()
+private fun Note.cardBody(): String? = when (displayStatus()) {
+    DisplayStatus.NEEDS_REVIEW -> "Review the corrected transcript before it is treated as final."
+    DisplayStatus.ON_DEVICE -> "Still on your Note Buddy. It moves here on the next sync."
+    DisplayStatus.TRANSFERRING -> "Arriving over Wi-Fi..."
+    DisplayStatus.RECORDING -> "Recording on this phone..."
+    DisplayStatus.QUEUED -> "Waiting its turn to be transcribed."
+    DisplayStatus.TRANSCRIBING, DisplayStatus.LABELING -> snippet() ?: "Transcribing on this phone..."
+    DisplayStatus.SUGGESTING -> snippet() ?: "Summarizing and suggesting actions..."
+    DisplayStatus.FAILED -> error ?: "Processing failed. Open to retry."
+    DisplayStatus.READY -> snippet()
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -699,7 +746,7 @@ private fun NoteCard(note: Note, progress: ProcessingProgress?, onClick: () -> U
             Text(
                 body,
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (note.status == NoteStatus.FAILED) c.danger else c.textSecondary,
+                color = if (note.displayStatus() == DisplayStatus.FAILED) c.danger else c.textSecondary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )

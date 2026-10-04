@@ -26,7 +26,37 @@ interface NotesRepository {
     fun search(query: String): Flow<List<Note>>
     suspend fun setTitle(uid: String, title: String?): Result<Unit>
     suspend fun setTags(uid: String, tags: List<String>): Result<Unit>
+    /** Adds a tag the user typed; a later model pass must not erase it. */
+    suspend fun addTag(uid: String, tag: String): Result<Unit> = Result.failure(UnsupportedOperationException())
+    /** Removes a tag, whether the model or the user added it. */
+    suspend fun removeTag(uid: String, tag: String): Result<Unit> = Result.failure(UnsupportedOperationException())
     suspend fun renameSpeaker(uid: String, speakerId: Int, label: String): Result<Unit>
+    suspend fun knownSpeakers(): List<SpeakerPerson> = emptyList()
+    /**
+     * Names a speaker for this note only. [personId] links to a known person's stable id without enrolling any
+     * voice example, so the label follows the person while recognition is never trained from this action.
+     */
+    suspend fun identifySpeaker(uid: String, speakerId: Int, personId: String?, name: String): Result<Unit> =
+        renameSpeaker(uid, speakerId, name)
+    /**
+     * The only enrollment path: an explicit user request to remember this voice writes a cross-recording
+     * example for [personId] (or a new person when null). It must never be called by a plain rename.
+     */
+    suspend fun rememberSpeakerVoice(uid: String, speakerId: Int, personId: String?, name: String): Result<Unit> =
+        Result.failure(UnsupportedOperationException())
+    suspend fun reviewCorrection(uid: String, correctionId: String, accept: Boolean): Result<Unit> = Result.failure(UnsupportedOperationException())
+    suspend fun acceptAllCorrections(uid: String): Result<Unit> = Result.failure(UnsupportedOperationException())
+    suspend fun editTranscriptTurn(uid: String, segment: Int, text: String): Result<Unit> = Result.failure(UnsupportedOperationException())
+    suspend fun finishTranscriptReview(uid: String): Result<Unit> = Result.failure(UnsupportedOperationException())
+    suspend fun learnedCorrections(): List<LearnedCorrection> = emptyList()
+    suspend fun forgetCorrection(id: String): Result<Unit> = Result.failure(UnsupportedOperationException())
+    suspend fun editLearnedCorrection(id: String, replacement: String): Result<Unit> = Result.failure(UnsupportedOperationException())
+    /** Forget a person entirely: their name, every stored voice example and the link on matching notes. */
+    suspend fun forgetPerson(id: String): Result<Unit> = Result.failure(UnsupportedOperationException())
+    /** Keep the person and their name, but drop every stored voice example so they stop auto-matching. */
+    suspend fun forgetPersonVoices(id: String): Result<Unit> = Result.failure(UnsupportedOperationException())
+    /** Remove every person and voice example from the local library. Does not touch note transcripts. */
+    suspend fun clearSpeakerLibrary(): Result<Unit> = Result.failure(UnsupportedOperationException())
     suspend fun reprocess(uid: String): Result<Unit>
     /** Re-run only the SUGGEST stage, optionally forcing the remote backend. */
     suspend fun resuggest(uid: String, remote: Boolean): Result<Unit>
