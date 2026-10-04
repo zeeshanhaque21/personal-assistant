@@ -10,6 +10,8 @@ import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Context
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.util.Log
 import androidx.core.content.ContextCompat
@@ -467,7 +469,10 @@ internal class DeviceRepositoryImpl(
         val status = client.refreshStatus()
         var hotspot: DeviceHotspot.Connection? = null
         var transferClient: okhttp3.OkHttpClient? = null
-        val useDeviceAp = status.optBoolean("device_ap")
+        val connectivity = context.getSystemService(ConnectivityManager::class.java)
+        val vpnActive = connectivity?.getNetworkCapabilities(connectivity.activeNetwork)
+            ?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
+        val useDeviceAp = shouldUseDeviceHotspot(status.optBoolean("device_ap"), vpnActive)
         var ip = status.optString("ip")
         try {
         if (useDeviceAp) {
@@ -482,9 +487,18 @@ internal class DeviceRepositoryImpl(
             if (ip.isEmpty()) throw IllegalStateException("The device reported no hotspot address")
             hotspot = DeviceHotspot(context).join(response.getString("ssid"), response.getString("pass"))
             _state.value = _state.value.copy(ip = ip, wifi = WifiState.UP, network = "device_ap")
-        } else if (status.optString("wifi") != "up" || ip.isEmpty()) {
+        } else if (status.optString("wifi") != "up" || ip.isEmpty() || status.optString("net") == "device_ap") {
+            // wifi_up otherwise reuses an already-running AP and returns an address the VPN cannot reach.
+            if (status.optString("net") == "device_ap") {
+                val down = client.command(JSONObject().put("op", "wifi_down"))
+                if (!down.optBoolean("ok")) throw IllegalStateException("The device did not close its hotspot")
+            }
             val resp = client.command(JSONObject().put("op", "wifi_up"), WIFI_TIMEOUT_MS)
-            if (!resp.optBoolean("ok", false)) throw IllegalStateException(wifiError(resp.optString("err")))
+            if (!resp.optBoolean("ok", false)) throw IllegalStateException(
+                if (vpnActive) "With a VPN enabled, connect Note Buddy and this phone to the same Wi-Fi network. " +
+                    "Configure the device's Wi-Fi in Settings, then retry sync."
+                else wifiError(resp.optString("err")),
+            )
             ip = resp.optString("ip").ifEmpty { client.refreshStatus().optString("ip") }
             if (ip.isEmpty()) throw IllegalStateException("device reported no Wi-Fi address")
             _state.value = _state.value.copy(ip = ip, wifi = WifiState.UP)
