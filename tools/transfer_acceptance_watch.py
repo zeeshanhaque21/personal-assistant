@@ -58,6 +58,8 @@ def main():
     previous = failures = 0
     published_at = None
     while time.monotonic() - start < 8 * 3600:
+        if published_at is not None and time.monotonic() - published_at > 600:
+            raise AcceptanceError("Post-publication inspection exceeded ten minutes")
         try:
             network = device("shell", "dumpsys", "connectivity").decode(errors="replace")
             if "Transports: VPN" not in network:

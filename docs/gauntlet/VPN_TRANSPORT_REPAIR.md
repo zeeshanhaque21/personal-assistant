@@ -92,6 +92,22 @@ The lead added a read-only transfer observer that exits on repeated inspection e
 It does not retry sync, delete, ACK or reset either device.
 It checks published WAV size/header, note persistence and durable receipt before reporting phone-receipt success; remote ACK and whole-product acceptance remain separate.
 Its real representative WAV-header check passed against the retained six-second 0-53 audio, and an intentionally wrong size was rejected.
+
+## October 4 morning readback
+
+The live phone has a published 0-54 WAV of exactly 667430956 bytes; the resumable partial is no longer present.
+The published RIFF and data-chunk lengths match that file size.
+SHA-256: `7831c9cfd024aa617e41b1461a46e5a98bc95c0b820bd1284cb1e68b9a3808e8`.
+The actual note JSON persists recordingContext, and the durable received ledger includes uid 0-54.
+At the morning readback the note is TRANSCRIBING, not yet verified as enriched/Ready.
+The repaired observer returned PHONE_RECEIPT_VALIDATED while explicitly leaving device ACK, ASR and context acceptance unverified.
+The final observer critic returned finite-scope PASS; its remaining slow-failure edge when a published file vanishes is now bounded by the same post-publication deadline.
+Keepalive logs report the Pixel unlocked and ESP32 USB present throughout the overnight run and into the morning.
+Live serial readback confirms stayawake=1, charging=1, plug=1 and 95 percent battery.
+This remains USB-powered awake evidence, not battery-only endurance or standby-power proof.
+Authenticated device readback attempts did not obtain the remote note list, so device-side ACK/source-digest equality is not claimed.
+The final independent merge-gate critic rejected merge pending the approved physical speaker, capture/transfer, sharing/playback, context/clock and battery gates.
+The user asked to finish immediately; the lead has not interpreted urgency as authorization to waive those requirements.
 The operator has been asked to reconnect the ESP32 and unlock the phone while unblocked software work continues.
 GitHub reports both current PR build checks passed at `24ed9bb`; this does not clear the hardware gates.
 
