@@ -109,4 +109,40 @@ The next post-approval editing gate failed on the real approved sample: Edit thi
 The narrow repair removes only that UI approval guard; saved edits still use the existing repository/editor paths that revoke approval and mark metadata stale.
 The existing `approveRecordsApprovedTextAndIsRevokedByALaterEdit` regression pins the underlying transition.
 Core/app tests, live APK build, demo compilation and live lint all succeed after the UI repair.
-Independent review and post-approval physical edit/refresh/restart retest remain pending for this follow-up.
+Independent Sonnet source review returned PASS for the narrow post-approval edit repair.
+After confirming the same fresh archive still matched all 170 retained device files, the validated APK was installed in place.
+The real approved sample exposed Edit this turn, and a verified punctuation-only edit changed its final period to an exclamation mark.
+Saving revoked approval, set summary/actions stale and persisted a MANUAL decision without changing either correction-memory file.
+Finish review returned the note to READY with refreshed non-stale metadata, no enrichment warning, approval and ACCEPTED/ACCEPTED/MANUAL decisions.
+After verifying no running app service or active processing, force-stop/restart retained those decisions, corrected text and approval.
+Raw ASR, all 18 word timing objects, sample audio and speaker library matched the pre-edit backup exactly.
+The unrelated persisted `reviewDirty` field remains true despite successful refreshed metadata; its meaning requires inspection and is not used as proof of refresh completion.
+
+## Acoustic retry after headphone disconnection
+
+The operator identified that the first Mac speech attempt was routed to headphones, so that attempt is not acoustic proof.
+After the operator disconnected headphones and authorized a retry, the lead confirmed the phone RecorderService was foreground, played the validation phrase and stopped capture cleanly.
+The newly retained sample is `rec-mutiblce`, 124500 ms and 3984044 WAV bytes.
+Its durable ASR checkpoint contains the actual spoken phrase: Note Buddy privacy validation, the purple notebook has seven pages, and end of the short test.
+Processing progressed through TRANSCRIBING, DIARIZING and SUGGESTING.
+This establishes real microphone capture of the retry, not speaker identity calibration or completed review/privacy acceptance.
+The sample subsequently reached READY with title Note Buddy Privacy Validation Test, the complete spoken phrase, 14 timed words and no enrichment warning.
+UI hierarchy reads returned Ready/Start recording while the recorder service was active, but hierarchy freshness was not independently established.
+Treat that discrepancy as an unverified UI/state hypothesis, not permission to repeatedly tap start or claim no recording occurred.
+
+## Rejection, bulk exclusion and delete/restart privacy
+
+The fresh disposable acoustic sample proposed two PENDING corrections: Notebuddy to Note buddy and test-period to test-exclamation.
+The lead used the actual Reject Note buddy button, then Accept all for the remaining pending correction, and Finish review.
+Metadata refresh retained approved REJECTED/BULK_ACCEPTED decisions and the rejected source spelling.
+Both correction-memory snapshot and journal remained byte-for-byte identical to the pre-review archive, proving neither rejected nor bulk-accepted change entered learning.
+
+The lead then manually corrected the product name to the accurately spoken Note Buddy, saved the verified draft and explicitly finished review again.
+The approved MANUAL/BULK_ACCEPTED state survived metadata refresh, and the journal gained one record referencing the disposable sample.
+Before deleting only this generated test note through its real confirmation dialog, a fresh six-file archive matched every device file hash.
+Archive: `build/deployment-validation/pixel-privacy-sample-before-delete.tar`.
+SHA-256: `e9751d71d7f6a9f8b283261b368e44f3e2969d3602a567e56a53a3e8d07e54f9`.
+The note directory was removed, its source no longer appeared in retained learning entries/evidence, all four vocabulary pairs remained and the speaker-library file was unchanged.
+The remaining sample identifier is deliberately retained only in deletedSources and the forget-source tombstone, not in excerpts or learning evidence.
+After confirming no active recorder or processing service, app force-stop/restart retained the deletion, absent source evidence and all four approved vocabulary entries.
+This closes the correction-memory deletion/restart physical gate, not enrolled-speaker example deletion or forget-person acceptance.
