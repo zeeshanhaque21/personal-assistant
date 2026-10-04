@@ -70,3 +70,28 @@ The independent lifecycle reviewer confirmed the cancellation root cause and cal
 The follow-up guards both request and launch with a synchronous per-note sharing flag, resets it for failed/cancelled launches, and keeps it set through successful dismissal.
 It also moves file validation/planning inside the existing private-error catch boundary.
 The same Gradle validation command succeeds after this guard.
+
+## First-share free-space repair and WhatsApp receipt
+
+After deploying the reviewed lifecycle and rapid-tap repairs, the first share still stayed on the sheet without staging files.
+The appendix toggle worked, confirming the sheet received taps.
+A controlled comparison created only the missing `cache/share-exports` directory on the Pixel, then repeated the same share action.
+The Android chooser opened with Sharing 2 files.
+The planner had measured usable space on the nonexistent export directory, which Java reports as zero.
+The repair measures the existing app cache filesystem instead; the planner margin and subsequent staging space checks remain unchanged.
+The missing-directory regression failed before the repair and passes afterward.
+Independent source review returned finite-scope PASS without running builds or device commands.
+Core/app tests, live APK assembly, demo compilation and live lint succeeded.
+Result totals: 513 core tests with two skips and no failures/errors; 37 app tests with no failures/errors; lint zero errors and 13 warnings.
+The first-share free-space repair still needs deployment and first-share physical retest without a precreated export directory.
+
+The operator explicitly requested sharing to Zeeshan, himself.
+The mixed audio/transcript WhatsApp share produced only the summary message, not visible attachments.
+The explicit ZIP compatibility option then sent `Note Buddy Validation Recording Test.zip` to `Zeeshan Haque (You)`.
+The final document bubble displayed Seen.
+WhatsApp's actual Sent copy `DOC-20261003-WA0025.zip` is 183411 bytes with SHA-256 `687e4ef4e14899da3420969810a83dad060eb57f88eb480dc97574bdcfa0dded`.
+The persisted ZIP passes its integrity check and contains the WAV and full text export.
+The WAV SHA-256 matches the original sample audio: `ec1a85e5ef5fc47f04f0cf66fbc4a63f7e6ad7dfae6d9dda1185889e49c8b78a`.
+The text contains the entire corrected sample transcript and Validation speaker label.
+This proves the Seen document and WhatsApp's persisted Sent copy, not external-player playback or reliable mixed-attachment delivery.
+The note was not resent after the server restart.

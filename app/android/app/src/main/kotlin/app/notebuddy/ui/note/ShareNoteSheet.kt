@@ -226,7 +226,7 @@ private fun launchShare(
                     includeCorrectionsAppendix = includeAppendix,
                     audioExists = audio is NoteShareExport.AudioValidation.Usable,
                     audioSizeBytes = (audio as? NoteShareExport.AudioValidation.Usable)?.sizeBytes ?: 0L,
-                    availableBytes = manager.exportsRoot.usableSpace,
+                    availableBytes = manager.availableBytes,
                     allowAudioOnly = mode == ShareMode.AUDIO_ONLY,
                 )
             }
