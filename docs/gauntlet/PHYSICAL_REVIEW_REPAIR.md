@@ -95,3 +95,18 @@ The WAV SHA-256 matches the original sample audio: `ec1a85e5ef5fc47f04f0cf66fbc4
 The text contains the entire corrected sample transcript and Validation speaker label.
 This proves the Seen document and WhatsApp's persisted Sent copy, not external-player playback or reliable mixed-attachment delivery.
 The note was not resent after the server restart.
+
+## First-share physical acceptance and post-approval editing
+
+The reviewed free-space repair was installed after a fresh archive matched all 170 retained device files.
+The prior share cache was temporarily moved aside without deletion, establishing that `cache/share-exports` did not exist.
+The actual Share audio and transcript button created the exports and opened the Android chooser with Sharing 2 files.
+No message was sent during that retest, and prior staged share directories were restored without overwriting the new export.
+This closes the first-share free-space physical gate, not WhatsApp mixed-attachment delivery.
+
+The next post-approval editing gate failed on the real approved sample: Edit this turn was absent.
+`TurnReviewBlock` hid the icon whenever review was approved, contradicting the contract permitting later edits and metadata invalidation.
+The narrow repair removes only that UI approval guard; saved edits still use the existing repository/editor paths that revoke approval and mark metadata stale.
+The existing `approveRecordsApprovedTextAndIsRevokedByALaterEdit` regression pins the underlying transition.
+Core/app tests, live APK build, demo compilation and live lint all succeed after the UI repair.
+Independent review and post-approval physical edit/refresh/restart retest remain pending for this follow-up.
