@@ -88,6 +88,10 @@ An actual updated-app Sync command retained VPN transport, received wifi_up ackn
 The 0-54 resumable WAV grew from 116654080 to 117986304 bytes with the VPN still present.
 That is progressing shared-network transfer, not a completed WAV, durable receipt or accepted ACK.
 Later readback showed 134918144 resumable bytes with the revised watcher still reporting both devices healthy.
+The lead added a read-only transfer observer that exits on repeated inspection errors, VPN loss, three minutes without byte progress or eight hours elapsed.
+It does not retry sync, delete, ACK or reset either device.
+It checks published WAV size/header, note persistence and durable receipt before reporting phone-receipt success; remote ACK and whole-product acceptance remain separate.
+Its real representative WAV-header check passed against the retained six-second 0-53 audio, and an intentionally wrong size was rejected.
 The operator has been asked to reconnect the ESP32 and unlock the phone while unblocked software work continues.
 GitHub reports both current PR build checks passed at `24ed9bb`; this does not clear the hardware gates.
 
