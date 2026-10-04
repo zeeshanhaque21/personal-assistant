@@ -110,6 +110,49 @@ class TranscriptEnricherTest {
         assertTrue(result.warnings.isNotEmpty())
     }
 
+    @Test fun approvedReviewRefreshDescribesCurrentTextWithoutRecorrection() {
+        val proposed = TranscriptEnricher.enrich(Fake(::reply), transcript()).transcript
+        val accepted = TranscriptReviewEditor.decide(proposed, proposed.review!!.corrections.single().id, true)
+        val approved = TranscriptReviewEditor.approve(accepted)
+        val llm = Fake(::reply)
+
+        val result = TranscriptEnricher.enrich(llm, approved)
+
+        assertEquals(approved, result.transcript)
+        assertTrue(result.transcript.review!!.approved)
+        assertTrue(llm.requests.none { it.prompt.startsWith("[") })
+        assertEquals(approved.text, JSONObject(llm.requests.single().prompt).getString("next"))
+        assertNotNull(result.summary)
+    }
+
+    @Test fun manualReviewDecisionsSurviveRefreshBeforeAndAfterFinishReview() {
+        val original = transcript().let { t ->
+            t.copy(segments = t.segments.map { it.copy(rawText = it.text) })
+        }
+        val manual = TranscriptReviewEditor.edit(original, 0, "We need the report by 15:00.")
+        for (input in listOf(manual, TranscriptReviewEditor.approve(manual))) {
+            val llm = Fake(::reply)
+            val result = TranscriptEnricher.enrich(llm, input)
+
+            assertEquals(input, result.transcript)
+            assertEquals(app.notebuddy.domain.CorrectionDecision.MANUAL,
+                result.transcript.review!!.corrections.single().decision)
+            assertTrue(llm.requests.none { it.prompt.startsWith("[") })
+            assertEquals(input.text, JSONObject(llm.requests.single().prompt).getString("next"))
+        }
+    }
+
+    @Test fun rejectedAndBulkAcceptedDecisionsSurviveMetadataRefresh() {
+        val proposed = TranscriptEnricher.enrich(Fake(::reply), transcript()).transcript
+        val rejected = TranscriptReviewEditor.decide(proposed, proposed.review!!.corrections.single().id, false)
+        val bulk = TranscriptReviewEditor.acceptAll(proposed)
+        for (input in listOf(rejected, bulk)) {
+            val llm = Fake(::reply)
+            assertEquals(input, TranscriptEnricher.enrich(llm, input).transcript)
+            assertTrue(llm.requests.none { it.prompt.startsWith("[") })
+        }
+    }
+
     @Test fun enrichmentProposesReviewInsteadOfSilentlyApplyingCorrections() {
         val result = TranscriptEnricher.enrich(Fake(::reply), transcript())
         val review = result.transcript.review
