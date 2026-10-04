@@ -41,3 +41,27 @@ Independent review of this repair and fresh backed-up deployment/retest remain r
 The ESP32 serial path `/dev/cu.usbmodem2101` was absent at inspection; the combined firmware has not been flashed.
 Real-recipient sharing, voice calibration, firmware clock/revocation/reboot/transfer and battery-only endurance are not proven by these software tests.
 PR #15 remains draft and unmerged.
+
+## Independent approval and physical retest
+
+Independent Sonnet reviewer returned source-scope PASS for `15882b5`, tracing Finish review through the actual repository, queue and enrichment callers.
+The reviewer did not run Gradle or device commands and did not claim whole-product acceptance.
+Before deploying that reviewed APK, a fresh archive matched all 170 retained device files, including review, correction memory, speaker library and encrypted settings.
+Backup SHA-256: `708d4b0b86a43152d5472ead4024103850a0d0555d2102e120e8f3c58a9ff72e`.
+The in-place APK update preserved all 170 files byte-for-byte.
+
+On real sample `0-53`, individual Accept Note and Accept Buddy controls were exercised, then Finish review.
+The note returned to Ready with title `Note Buddy Validation Recording Test`, no enrichment warning, approved review and two ACCEPTED decisions.
+After a verified-idle force-stop and real app restart, approval and both decisions remained intact.
+The entire original word/timestamp list and raw transcript matched the pre-update sample exactly.
+Sample audio and the complete speaker-library file retained their pre-update SHA-256 hashes.
+The correction-memory journal contained the two approved vocabulary records after restart; both had empty person scope, rather than falsely assigning the per-note label to a remembered person.
+Naming the sample without Remember this voice did not enroll it.
+
+## Additional physical sharing blocker
+
+Selecting Share audio and transcript on the reviewed real sample dismissed the custom sheet, but no system chooser appeared and no staged share files existed.
+The sheet dismissed itself before launching work in its own remembered coroutine scope, cancelling file staging.
+The follow-up keeps the sheet until preparation and chooser launch succeed, and preserves cancellation when the operator manually dismisses it during staging.
+Two new lifecycle regressions failed against dismissal-first ordering; the cancellation regression also exercises the retained manual-dismissal behavior.
+The corrected lifecycle and full requested Gradle validation pass; independent review and physical sharing retest are still pending.

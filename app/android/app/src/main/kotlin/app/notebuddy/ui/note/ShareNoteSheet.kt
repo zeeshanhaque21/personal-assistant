@@ -84,8 +84,7 @@ fun ShareNoteSheet(
     if (resolvedPending != pendingMode) pendingMode = resolvedPending
 
     fun launch(mode: ShareMode) {
-        sheets.hide()
-        launchShare(appContext, note, context, mode, includeAppendix, scope, messenger)
+        launchShare(appContext, note, context, mode, includeAppendix, scope, messenger) { sheets.hide() }
     }
 
     /** Route a share request through the pure state machine: confirm first when unreviewed. */
@@ -197,8 +196,9 @@ private fun launchShare(
     includeAppendix: Boolean,
     scope: CoroutineScope,
     messenger: Messenger,
+    onLaunched: () -> Unit,
 ) {
-    scope.launch {
+    launchPreparedShare(scope, onLaunched) {
         val manager = NoteShareManager(context)
         val plan: NoteSharePlan = withContext(Dispatchers.IO) {
             // Real file validation, off the UI thread: a vanished/temp/truncated file fails closed here.
@@ -214,7 +214,7 @@ private fun launchShare(
                 allowAudioOnly = mode == ShareMode.AUDIO_ONLY,
             )
         }
-        plan.blockedReason?.let { messenger.show(it); return@launch }
+        plan.blockedReason?.let { messenger.show(it); return@launchPreparedShare false }
 
         try {
             // ShareFileStager re-validates before copying, closing the check-to-copy race.
@@ -227,10 +227,23 @@ private fun launchShare(
                 ShareMode.AUDIO_ONLY -> "Share audio"
             }
             context.startActivity(Intent.createChooser(send, label))
+            true
         } catch (e: ShareFailure) {
             messenger.show(e.message ?: "Could not prepare this share")
+            false
         } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
             messenger.show("Could not prepare this share")
+            false
         }
     }
+}
+
+/** Dismissing the sheet cancels its scope, so dismiss only after staging and launching the chooser. */
+internal fun launchPreparedShare(
+    scope: CoroutineScope,
+    onLaunched: () -> Unit,
+    prepareAndLaunch: suspend () -> Boolean,
+) = scope.launch {
+    if (prepareAndLaunch()) onLaunched()
 }
