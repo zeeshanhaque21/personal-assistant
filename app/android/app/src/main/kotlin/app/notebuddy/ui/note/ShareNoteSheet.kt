@@ -43,6 +43,7 @@ import app.notebuddy.ui.theme.NoteBuddyTheme
 import app.notebuddy.ui.theme.Space
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -77,6 +78,7 @@ fun ShareNoteSheet(
     var includeAppendix by remember(note.uid) { mutableStateOf(false) }
     // The exact mode awaiting unreviewed confirmation. Sticky only within one request.
     var pendingMode by remember(note.uid) { mutableStateOf<ShareMode?>(null) }
+    var sharing by remember(note.uid) { mutableStateOf(false) }
 
     // A confirmation must never survive losing the audio/transcript it was about. resolvePending is the
     // tested, shipped guard (not a parallel state machine).
@@ -84,11 +86,20 @@ fun ShareNoteSheet(
     if (resolvedPending != pendingMode) pendingMode = resolvedPending
 
     fun launch(mode: ShareMode) {
-        launchShare(appContext, note, context, mode, includeAppendix, scope, messenger) { sheets.hide() }
+        if (sharing) return
+        sharing = true
+        var launched = false
+        launchShare(appContext, note, context, mode, includeAppendix, scope, messenger) {
+            launched = true
+            sheets.hide()
+        }.invokeOnCompletion {
+            if (!launched) sharing = false
+        }
     }
 
     /** Route a share request through the pure state machine: confirm first when unreviewed. */
     fun request(mode: ShareMode) {
+        if (sharing) return
         val result = ShareSheetState.request(mode, isUnreviewed = unreviewed, hasTranscript = hasTranscript, hasStableAudio = hasStableAudio)
         when (result) {
             is ShareSheetState.Result.Launch -> launch(result.mode)
@@ -98,6 +109,10 @@ fun ShareNoteSheet(
     }
 
     SheetTitle(note.displayTitle())
+    if (sharing) {
+        Text("Preparing share…", style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+        Spacer(Modifier.height(Space.s))
+    }
 
     if (!hasStableAudio) {
         Text(
@@ -197,26 +212,26 @@ private fun launchShare(
     scope: CoroutineScope,
     messenger: Messenger,
     onLaunched: () -> Unit,
-) {
-    launchPreparedShare(scope, onLaunched) {
+): Job {
+    return launchPreparedShare(scope, onLaunched) {
         val manager = NoteShareManager(context)
-        val plan: NoteSharePlan = withContext(Dispatchers.IO) {
-            // Real file validation, off the UI thread: a vanished/temp/truncated file fails closed here.
-            val audio = NoteShareExport.validateAudioFile(note.audioPath)
-            NoteSharePlanner.plan(
-                note = note,
-                context = shareContext,
-                mode = mode,
-                includeCorrectionsAppendix = includeAppendix,
-                audioExists = audio is NoteShareExport.AudioValidation.Usable,
-                audioSizeBytes = (audio as? NoteShareExport.AudioValidation.Usable)?.sizeBytes ?: 0L,
-                availableBytes = manager.exportsRoot.usableSpace,
-                allowAudioOnly = mode == ShareMode.AUDIO_ONLY,
-            )
-        }
-        plan.blockedReason?.let { messenger.show(it); return@launchPreparedShare false }
-
         try {
+            val plan: NoteSharePlan = withContext(Dispatchers.IO) {
+                // Real file validation, off the UI thread: a vanished/temp/truncated file fails closed here.
+                val audio = NoteShareExport.validateAudioFile(note.audioPath)
+                NoteSharePlanner.plan(
+                    note = note,
+                    context = shareContext,
+                    mode = mode,
+                    includeCorrectionsAppendix = includeAppendix,
+                    audioExists = audio is NoteShareExport.AudioValidation.Usable,
+                    audioSizeBytes = (audio as? NoteShareExport.AudioValidation.Usable)?.sizeBytes ?: 0L,
+                    availableBytes = manager.exportsRoot.usableSpace,
+                    allowAudioOnly = mode == ShareMode.AUDIO_ONLY,
+                )
+            }
+            plan.blockedReason?.let { messenger.show(it); return@launchPreparedShare false }
+
             // ShareFileStager re-validates before copying, closing the check-to-copy race.
             val prepared = manager.stage(plan)
             withContext(Dispatchers.IO) { manager.pruneOldExports() }

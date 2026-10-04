@@ -65,3 +65,8 @@ The sheet dismissed itself before launching work in its own remembered coroutine
 The follow-up keeps the sheet until preparation and chooser launch succeed, and preserves cancellation when the operator manually dismisses it during staging.
 Two new lifecycle regressions failed against dismissal-first ordering; the cancellation regression also exercises the retained manual-dismissal behavior.
 The corrected lifecycle and full requested Gradle validation pass; independent review and physical sharing retest are still pending.
+
+The independent lifecycle reviewer confirmed the cancellation root cause and caller wiring, then identified a newly exposed duplicate-tap risk while the sheet remains visible during staging.
+The follow-up guards both request and launch with a synchronous per-note sharing flag, resets it for failed/cancelled launches, and keeps it set through successful dismissal.
+It also moves file validation/planning inside the existing private-error catch boundary.
+The same Gradle validation command succeeds after this guard.
