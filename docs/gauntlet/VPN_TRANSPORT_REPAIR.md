@@ -55,6 +55,39 @@ The protocol-repaired firmware has not been deployed.
 The USB port briefly reappeared, then a passive serial read failed with Device not configured and the port disappeared again.
 No flash or reset was attempted against that unstable connection.
 The Pixel reports inputRestricted=true, preventing further user-interface acceptance until unlocked.
+On resumption, inputRestricted=false and the updated app opened successfully.
+The existing six-second validation note retained its Reviewed badge and note-only Validation speaker label.
+Its actual Share audio and transcript action opened the Android chooser showing two files and the expected WAV filename.
+The chooser was canceled without selecting a recipient or sending another message.
+This confirms the updated build's chooser handoff, not external-player playback or mixed-file delivery.
+The ESP32 USB port remains absent, so firmware deployment is still blocked.
+After the operator reconnected USB, the port remained stable through a fresh full-flash backup and app-only deployment.
+Fresh backup: `build/deployment-validation/esp32-pre-vpn-session-24ed9bb.bin`, 8388608 bytes, SHA-256 `9a41e82c08459928ac6e56e229e7d65ebb97bb666b5936620f7a5ae5e06fc332`.
+The backed-up partition table matched the candidate, with app0 at 0x10000 and size 0x300000; the OTA entry selected app0 with sequence 1 and valid state 2.
+Esptool independently verified the candidate application digest and watchdog-rebooted successfully.
+Postboot serial reports all 52 SD notes, original MAC and retained pairing.
+Deployment logs: `build/deployment-validation/esp32-vpn-session-backup.log`, `esp32-vpn-session-app-write.log`, `esp32-vpn-session-verify-reset.log`.
+The operator requested overnight connection/awake maintenance before going to bed.
+`tools/device_keepalive.py` snapshots original settings, enables firmware STAYAWAKE, keeps the plugged-in Pixel screen awake and checks that it remains unlocked.
+It never removes a lock credential, changes VPN settings, resets hardware or holds serial while the lead tests.
+Its two-cycle physical smoke passed, then detached watcher PID 46504 was confirmed healthy; Mac idle sleep is inhibited while that watcher lives.
+The independent critic rejected the initial watcher's transient-error handling and incomplete restore behavior.
+The revised watcher retries transient failures with visible DEGRADED events and a bounded ten-consecutive-failure escalation.
+It reads back and repairs the phone's awake settings, validates saved values before remote-shell use and attempts both device restores independently.
+It archives the original snapshot only after successful restore verification.
+Four safety unit tests passed, covering shell-value rejection, independent restore, setting repair and refusal to bypass a lock.
+Restarting initialization during the long HTTP stream did not receive a serial acknowledgment within four seconds; the lead did not count that as confirmed configuration.
+The revised watcher resumes with --monitor-only, leaving serial untouched and relying on the earlier acknowledged STAYAWAKE setting.
+Its two-cycle physical smoke passed and detached PID 5203 reports HEALTHY; its own Mac idle-sleep inhibitor follows the Python process.
+The independent critic re-read the revised script and safety tests and returned finite-scope PASS.
+The watcher checks USB presence, not ESP32 liveness, while serial is released for the active HTTP transfer.
+Keepalive work is tracked as issue #29.
+Restore original settings after stopping the watcher with `python3 tools/device_keepalive.py --restore`.
+These awake USB-powered runs are explicitly not battery-only or standby-power evidence.
+An actual updated-app Sync command retained VPN transport, received wifi_up acknowledgment with LAN IP 192.168.68.139 and entered Receiving notes.
+The 0-54 resumable WAV grew from 116654080 to 117986304 bytes with the VPN still present.
+That is progressing shared-network transfer, not a completed WAV, durable receipt or accepted ACK.
+Later readback showed 134918144 resumable bytes with the revised watcher still reporting both devices healthy.
 The operator has been asked to reconnect the ESP32 and unlock the phone while unblocked software work continues.
 GitHub reports both current PR build checks passed at `24ed9bb`; this does not clear the hardware gates.
 
