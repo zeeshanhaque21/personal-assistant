@@ -3,9 +3,11 @@
 Run: python3 -m unittest discover -s tools -p test_device_keepalive.py
 """
 import unittest
+import json
 from unittest.mock import patch
 
 import device_keepalive as keepalive
+import transfer_acceptance_watch as transfer
 
 
 class KeepaliveTest(unittest.TestCase):
@@ -58,6 +60,44 @@ class KeepaliveTest(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "human unlock"):
                 keepalive.check_cycle("/dev/null")
             self.assertFalse(any("locksettings" in call.args for call in adb.call_args_list))
+
+
+class TransferObserverTest(unittest.TestCase):
+    def test_remote_missing_file_on_success_exit_is_not_a_parse_failure(self):
+        with patch.object(transfer, "device", return_value=b"stat: 'audio.wav': No such file or directory\n"):
+            self.assertEqual(transfer.size("audio.wav"), 0)
+
+    def test_existing_partial_returns_its_size(self):
+        with patch.object(transfer, "device", return_value=b"145697792\n"):
+            self.assertEqual(transfer.size("audio.wav.part"), 145697792)
+
+    def test_other_remote_errors_are_not_misclassified_as_missing(self):
+        with patch.object(transfer, "device", return_value=b"Permission denied\n"):
+            with self.assertRaises(RuntimeError):
+                transfer.size("audio.wav")
+
+    def test_publication_wait_retries_incomplete_json_and_uses_long_digest_budget(self):
+        notes = iter([b"{", json.dumps({"uid": "0-54", "audioPath": "/data/app/" + transfer.DIR + "/audio.wav",
+                                       "status": "QUEUED"}).encode()])
+        def command(*args, **kwargs):
+            if args[:3] == ("shell", "dumpsys", "connectivity"):
+                return b"Transports: VPN"
+            if "head" in args:
+                return b"header"
+            if "sha256sum" in args:
+                self.assertEqual(kwargs.get("timeout"), 300)
+                return b"a" * 64 + b"  audio.wav"
+            if args[-1].endswith("note.json"):
+                return next(notes)
+            return b"0-54\n"
+        with patch.object(transfer, "device", side_effect=command), \
+                patch.object(transfer, "size", return_value=transfer.EXPECTED), \
+                patch.object(transfer, "validate_header"), \
+                patch.object(transfer.time, "sleep"), patch.object(transfer, "report") as report:
+            transfer.main()
+            states = [call.args[0] for call in report.call_args_list]
+            self.assertIn("TRANSFER_DEGRADED", states)
+            self.assertEqual(states[-1], "PHONE_RECEIPT_VALIDATED")
 
 
 if __name__ == "__main__":
