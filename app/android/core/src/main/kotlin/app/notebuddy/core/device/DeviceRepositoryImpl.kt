@@ -488,11 +488,7 @@ internal class DeviceRepositoryImpl(
             hotspot = DeviceHotspot(context).join(response.getString("ssid"), response.getString("pass"))
             _state.value = _state.value.copy(ip = ip, wifi = WifiState.UP, network = "device_ap")
         } else if (status.optString("wifi") != "up" || ip.isEmpty() || status.optString("net") == "device_ap") {
-            // wifi_up otherwise reuses an already-running AP and returns an address the VPN cannot reach.
-            if (status.optString("net") == "device_ap") {
-                val down = client.command(JSONObject().put("op", "wifi_down"))
-                if (!down.optBoolean("ok")) throw IllegalStateException("The device did not close its hotspot")
-            }
+            // Firmware transitions an existing AP to STA in the same command, without an idle/sleep gap.
             val resp = client.command(JSONObject().put("op", "wifi_up"), WIFI_TIMEOUT_MS)
             if (!resp.optBoolean("ok", false)) throw IllegalStateException(
                 if (vpnActive) "With a VPN enabled, connect Note Buddy and this phone to the same Wi-Fi network. " +
@@ -544,7 +540,10 @@ internal class DeviceRepositoryImpl(
         } finally {
             withContext(NonCancellable) {
                 runCatching {
-                    withTimeout(5_000) { client.command(JSONObject().put("op", if (useDeviceAp) "sync_done" else "wifi_down")) }
+                    withTimeout(5_000) {
+                        val response = client.command(JSONObject().put("op", if (useDeviceAp) "sync_done" else "wifi_down"))
+                        if (!response.optBoolean("ok")) throw IllegalStateException("Device session shutdown was rejected")
+                    }
                 }.onFailure { Log.w(TAG, "device session shutdown was not confirmed", it) }
                 transferClient?.connectionPool?.evictAll()
                 hotspot?.close()

@@ -544,6 +544,9 @@ static void handleCommand(const String& body) {
     s_finishAtMs = millis() + 250;
 
   } else if (!strcmp(op, "wifi")) {
+    if (state == STATE_RECORDING || transferServerActive || s_otaActive) {
+      sendResponse(id, false, "busy"); return;
+    }
     const char* ssid = doc["ssid"] | "";
     const char* pass = doc["pass"] | "";
     if (!strlen(ssid)) { sendResponse(id, false, "wifi_failed"); return; }
@@ -554,7 +557,29 @@ static void handleCommand(const String& body) {
     if (s_wifiUp) sendResponse(id, true, nullptr, "ip", s_ip.c_str());
     else          s_pendingWifiId = (uint16_t)id;
 
+  } else if (!strcmp(op, "wifi_down")) {
+    if (state == STATE_RECORDING || transferServerActive || s_otaActive) {
+      sendResponse(id, false, "busy"); return;
+    }
+    s_pendingWifiId = 0;
+    // Use the same bounded completion path as sync_done so stale discovery state cannot count success as failure.
+    s_finishAtMs = millis() + 250;
+    s_transferSession = false;
+    wifiDown();
+    sendResponse(id, true, nullptr);
+
   } else if (!strcmp(op, "wifi_up")) {
+    if (state == STATE_RECORDING || transferServerActive || s_otaActive) {
+      sendResponse(id, false, "busy"); return;
+    }
+    if (!cfg::hasWifi() && !cfg::hasWifiFallback()) {
+      sendResponse(id, false, "wifi_failed"); return;
+    }
+    if (s_wifiNet == 2 && s_wifiUp) wifiDown();
+    s_nextSyncAtMs = 0;
+    s_transferSession = true;
+    s_sleepRequested = false;
+    s_finishAtMs = 0;
     wifiUp();
     if (s_wifiUp) sendResponse(id, true, nullptr, "ip", s_ip.c_str());
     else          s_pendingWifiId = (uint16_t)id;
@@ -680,6 +705,7 @@ static void wifiDown() {
   WiFi.mode(WIFI_OFF);
   s_wifiUp = false;
   s_wifiConnecting = false;
+  s_transferSession = false;
   s_ip = "";
   s_apPass = "";
   Serial.println("[phone] wifi down (idle)");
