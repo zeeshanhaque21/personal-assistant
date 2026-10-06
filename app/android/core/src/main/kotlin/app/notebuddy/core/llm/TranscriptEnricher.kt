@@ -71,7 +71,8 @@ internal object TranscriptEnricher {
                 summaries += summary
             } catch (e: Exception) {
                 if (e is java.util.concurrent.CancellationException) throw e
-                warnings += "Transcript correction failed for part ${summaries.size + 1}; original text retained"
+                warnings += "Transcript correction failed for part ${summaries.size + 1}" +
+                    "${cause(e)}; original text retained"
                 // Still give the descriptor the entire uncorrected window, not just its first line.
                 summaries += ids.joinToString(" ") { parts[it].text }
             }
@@ -101,7 +102,7 @@ internal object TranscriptEnricher {
                 description = next
             } catch (e: Exception) {
                 if (e is java.util.concurrent.CancellationException) throw e
-                warnings += "Description failed for part; title, tags and summary may be incomplete"
+                warnings += "Description failed for part${cause(e)}; title, tags and summary may be incomplete"
             }
         }
         val tags = description?.getJSONArray("tags")?.let { array ->
@@ -134,6 +135,8 @@ internal object TranscriptEnricher {
         return out
     }
 
+    private fun cause(e: Exception): String = RemoteLlmBackend.remoteCause(e)?.let { " ($it)" }.orEmpty()
+
     private fun json(llm: LlmBackend, system: String, prompt: String, tokens: Int): JSONObject {
         var failure: Exception? = null
         repeat(2) {
@@ -144,6 +147,8 @@ internal object TranscriptEnricher {
             } catch (e: Exception) {
                 if (e is java.util.concurrent.CancellationException) throw e
                 failure = e
+                // A deterministic remote 4xx repeats exactly, so a second attempt only doubles the latency.
+                if (e is RemoteLlmHttpException && !e.retryable) throw e
             }
         }
         throw failure ?: IllegalStateException("Empty model output")
