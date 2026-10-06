@@ -24,6 +24,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 /**
  * Executes a [SuggestedAction] by starting the same intents Google AI Edge Gallery's `IntentHandler`
@@ -60,10 +61,11 @@ internal class ActionRunnerImpl(
     }
 
     private suspend fun mutate(note: Note, action: SuggestedAction, state: ActionState) {
-        val updated = note.copy(
-            suggestions = note.suggestions.map { if (it.id == action.id) it.copy(state = state) else it },
-        )
-        notes.upsert(updated)
+        val updated = notes.upsertStatus(note.uid) { current ->
+            current.copy(suggestions = current.suggestions.map {
+                if (it.id == action.id) it.copy(state = state) else it
+            })
+        } ?: return
         onChanged(updated)
     }
 
@@ -118,11 +120,12 @@ internal class ActionRunnerImpl(
         endTime: String,
         location: String = "",
     ) {
-        val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US)
-        // The Q19 reminder-derived card carries the notification's parameters, which may have no absolute
-        // time; a calendar event without one still opens on the right day if we anchor it to now.
-        val begin = parseTime(beginTime, format) ?: System.currentTimeMillis()
-        val end = parseTime(endTime, format) ?: (begin + DEFAULT_EVENT_MS)
+        // Offset-aware to match the suggester's stamp; a legacy offset-less string still parses via the
+        // strict fallbacks in parseTimestamp and is read in the device zone, as before.
+        val format = reminderFormat()
+        // The Q19 reminder-derived card carries the notification's parameters, which may have no absolute time;
+        // a blank one still opens on the right day anchored to now, but an explicit invalid value refuses (B2).
+        val (begin, end) = calendarRange(beginTime, endTime, System.currentTimeMillis(), format)
         start(
             Intent(Intent.ACTION_INSERT).apply {
                 data = CalendarContract.Events.CONTENT_URI
@@ -206,11 +209,15 @@ internal class ActionRunnerImpl(
     /**
      * Schedules [ReminderReceiver] at the action's absolute `begin_time` (or 1 h from now when the model gave
      * no time). A reminder is one of the few actions the app can execute itself, so it never opens a screen.
+     *
+     * F3: a date the suggester flagged as in the past must not fire the moment it is tapped. The user sees the
+     * warning on the card (Suggestions.kt) and the runner refuses rather than silently scheduling an instant
+     * that has already gone by. A missing or unparseable time keeps the old one-hour default, because that is
+     * the model giving no date at all, not a past one.
      */
     private fun scheduleReminder(action: SuggestedAction) {
-        val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US)
-        val at = parseTime(action.arguments["begin_time"].orEmpty(), format)
-            ?: (System.currentTimeMillis() + DEFAULT_EVENT_MS)
+        val format = reminderFormat()
+        val at = parseReminderInstant(action.arguments["begin_time"].orEmpty(), format, System.currentTimeMillis())
         val manager = context.getSystemService(AlarmManager::class.java)
             ?: throw IllegalStateException("no AlarmManager")
         val pending = ReminderReceiver.pendingIntent(
@@ -278,8 +285,6 @@ internal class ActionRunnerImpl(
     private fun arg(a: Map<String, String>, vararg keys: String): String =
         keys.firstNotNullOfOrNull { a[it]?.takeIf(String::isNotBlank) }.orEmpty()
 
-    private fun parseTime(text: String, format: SimpleDateFormat): Long? = parseTimestamp(text, format)
-
     private fun start(intent: Intent, missingMessage: String) {
         if (intent.resolveActivity(context.packageManager) == null) {
             throw IllegalStateException(missingMessage)
@@ -313,20 +318,73 @@ internal class ActionRunnerImpl(
         /** The format the skill asks for, then the near misses models actually emit. */
         val TIME_PATTERNS = listOf("yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd HH:mm", "yyyy-MM-dd")
 
+        /** The stamped reminder format carries a UTC offset when the suggester wrote one (`...-07:00`). */
+        fun reminderFormat(): SimpleDateFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US)
+
         /**
-         * Absolute wall-clock time in the device's zone, or null when nothing parses. A null is not fatal for
-         * an event (the runner then uses a one-hour slot) but it is for an alarm, which needs an hour.
+         * The instant a reminder fires, or a refusal when the input cannot be trusted. Pure and Android-free,
+         * so the guard is proved on the JVM without an [AlarmManager] (F3).
+         *
+         * A blank `beginTime` is the model giving no time at all, so the documented one-hour default is kept.
+         * A non-blank value that does not strictly parse, or one already in the past, is refused with an
+         * actionable message instead of being scheduled at the moment of the tap: an explicit but invalid
+         * input must never be turned into a silent now+1h alarm.
          */
-        fun parseTimestamp(text: String, format: SimpleDateFormat): Long? {
-            if (text.isBlank()) return null
-            // A model that answers "next Tuesday at three" must not throw on the tap: SimpleDateFormat.parse
-            // signals a miss with a ParseException, so every attempt is caught and a miss falls through.
-            runCatching { format.parse(text) }.getOrNull()?.let { return it.time }
-            // Models sometimes emit a date-only or a space separator; accept those rather than dropping the action.
-            TIME_PATTERNS.forEach { pattern ->
-                runCatching { SimpleDateFormat(pattern, Locale.US).parse(text) }.getOrNull()?.let { return it.time }
+        fun parseReminderInstant(beginTime: String, format: SimpleDateFormat, nowMillis: Long): Long {
+            if (beginTime.isBlank()) return nowMillis + DEFAULT_EVENT_MS
+            val at = parseTimestamp(beginTime, format)
+                ?: throw IllegalArgumentException(
+                    "Reminder time could not be read; re-suggest the action before scheduling"
+                )
+            if (at < nowMillis) {
+                throw IllegalArgumentException(
+                    "Reminder date is in the past; re-suggest the action before scheduling"
+                )
             }
-            return null
+            return at
+        }
+
+        /**
+         * Absolute wall-clock time, or null when the text does not strictly parse. A null is not fatal for an
+         * event (the runner then uses a one-hour slot) but it is for an alarm, which needs an hour.
+         *
+         * The shared [StrictDate] parser is used, so an explicit offset (`2026-09-21T10:00:00-07:00`, what the
+         * suggester stamps) yields the exact instant regardless of the device's current zone, an offset-less
+         * string is read in the device zone (the pre-existing contract for a legacy value), and an invalid
+         * string (`2026-02-31`, `25:61`, `...banana`) returns null rather than a rolled-forward instant.
+         */
+        fun parseTimestamp(text: String, format: SimpleDateFormat): Long? =
+            when (val r = StrictDate.parse(text)) {
+                is StrictDate.Result.Instant -> r.millis
+                is StrictDate.Result.Wall -> StrictDate.resolve(r, TimeZone.getDefault())
+                StrictDate.Result.Invalid -> null
+            }
+
+        /**
+         * The begin and end instants a calendar prefill opens with, or a refusal. Pure and Android-free, so the
+         * decision is proved on the JVM without a `Context` (B2).
+         *
+         * A blank begin means the card carried no absolute time, so the documented default is kept: open now (a
+         * one-hour slot). But a non-blank begin or end that does not strictly parse is an explicit but invalid
+         * input, not a missing one, so it is refused rather than defaulted to now; an end that is not after the
+         * begin is refused rather than passed on as a zero or negative span. A missing end keeps the one-hour
+         * slot after the begin.
+         */
+        fun calendarRange(beginTime: String, endTime: String, nowMillis: Long, format: SimpleDateFormat): Pair<Long, Long> {
+            val begin = if (beginTime.isBlank()) nowMillis else parseTimestamp(beginTime, format)
+                ?: throw IllegalArgumentException(
+                    "Event start time could not be read; re-suggest the action before opening the calendar"
+                )
+            val end = if (endTime.isBlank()) begin + DEFAULT_EVENT_MS else parseTimestamp(endTime, format)
+                ?: throw IllegalArgumentException(
+                    "Event end time could not be read; re-suggest the action before opening the calendar"
+                )
+            if (end <= begin) {
+                throw IllegalArgumentException(
+                    "Event end time is before the start; re-suggest the action before opening the calendar"
+                )
+            }
+            return begin to end
         }
     }
 }

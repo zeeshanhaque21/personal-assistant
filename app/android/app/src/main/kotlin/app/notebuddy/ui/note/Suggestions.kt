@@ -15,20 +15,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.EventNote
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Email
-import androidx.compose.material.icons.rounded.EventNote
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Sms
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,6 +39,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -207,6 +210,22 @@ private fun SuggestionCard(
                 Spacer(Modifier.height(Space.xxs))
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
             }
+            // F3: the suggester's date review flag must be visible, not buried in `evidence`. A past or
+            // uncertain date shows a warning here so the user reviews the date before tapping Run.
+            warning(action)?.let {
+                Spacer(Modifier.height(Space.xs))
+                Surface(
+                    color = c.danger.copy(alpha = 0.14f),
+                    shape = RoundedCornerShape(Space.xs),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(Modifier.padding(horizontal = Space.s, vertical = Space.xs), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.WarningAmber, null, tint = c.danger, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(Space.xs))
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = c.danger)
+                    }
+                }
+            }
             if (pending) {
                 Spacer(Modifier.height(Space.s))
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
@@ -227,7 +246,7 @@ private fun icon(type: ActionType): ImageVector = when (type) {
     ActionType.MAPS -> Icons.Rounded.Place
     ActionType.SHARE -> Icons.Rounded.Share
     ActionType.REMINDER -> Icons.Rounded.NotificationsActive
-    ActionType.SUMMARIZE -> Icons.Rounded.EventNote
+    ActionType.SUMMARIZE -> Icons.AutoMirrored.Rounded.EventNote
 }
 
 /** The button wording doubles as the tier explanation: prefilled screen vs silent alarm. */
@@ -274,6 +293,19 @@ private fun detail(action: SuggestedAction): String? {
     }
     return parts.filter { !it.isNullOrBlank() }.joinToString("  ·  ").ifBlank { null }
 }
+
+/**
+ * The date-review warning the suggester attached, or null when the date is trustworthy. The suggester writes
+ * `Review date: ...` into `evidence` (ActionSuggester.flagActionDates); this surfaces that one line on the
+ * card so a past or uncertain date is visible before the user taps Run (F3).
+ */
+internal fun warning(action: SuggestedAction): String? =
+    action.evidence
+        ?.lineSequence()
+        ?.firstOrNull { it.startsWith("Review date:") }
+        ?.removePrefix("Review date:")
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
 
 private fun hhmm(hour: String?, minutes: String?): String? {
     val h = hour?.toIntOrNull() ?: return null

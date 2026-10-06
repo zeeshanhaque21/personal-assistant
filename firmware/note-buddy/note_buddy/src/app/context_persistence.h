@@ -36,6 +36,7 @@ enum class StoreState {
   Legacy,          // the old per-field store (no canonical blob yet)
   DamagedKnown,    // a canonical blob of a KNOWN version that failed CRC/length/field
   ProtectedFuture, // a canonical blob of a FUTURE version: never touch it
+  Unreadable,      // failed read: no schema established, retry without writing
 };
 
 // The minimal NVS surface the store needs.  Mirrors the Preferences return
@@ -69,11 +70,11 @@ inline StoreState readBlob(INvs& nvs, Context& c) {
   // A zero length is either an absent blob or a damaged one; a length above the
   // codec's max cannot be classified safely by this build. Protect it instead
   // of overwriting an opaque container produced by newer firmware.
-  if (n == 0) return StoreState::DamagedKnown;
+  if (n == 0) return StoreState::Unreadable;
   if (n > BLOB_MAX) return StoreState::ProtectedFuture;
   uint8_t buf[BLOB_MAX];
   size_t got = nvs.getBytes(BLOB_KEY, buf, n);
-  if (got != n) return StoreState::DamagedKnown;   // a failed/short read
+  if (got != n) return StoreState::Unreadable;
   switch (decodeBlob(buf, got, c)) {
     case BlobStatus::Ok: return StoreState::Ok;
     case BlobStatus::ProtectedFuture: return StoreState::ProtectedFuture;
@@ -181,7 +182,8 @@ inline bool saveToNvs(INvs& nvs, const Context& c) {
 //   Absent / Ok / Legacy / DamagedKnown - a valid new update may write; a damaged
 //     known-version blob is bounded-recoverable by overwriting it.
 inline bool mayWrite(StoreState st) {
-  return st != StoreState::ProtectedFuture;
+  return st == StoreState::Absent || st == StoreState::Ok ||
+      st == StoreState::Legacy || st == StoreState::DamagedKnown;
 }
 
 }  // namespace recctx

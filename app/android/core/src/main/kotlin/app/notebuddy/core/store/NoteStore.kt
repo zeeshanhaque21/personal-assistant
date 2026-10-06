@@ -4,6 +4,8 @@ import app.notebuddy.core.util.optStringOrNull
 import app.notebuddy.core.util.optIntOrNull
 import app.notebuddy.core.util.optLongOrNull
 import app.notebuddy.core.util.optDoubleOrNull
+import app.notebuddy.core.util.strictIntOrNull
+import app.notebuddy.core.util.strictBoolOrNull
 import app.notebuddy.core.util.readText
 import app.notebuddy.core.util.toJsonArray
 import app.notebuddy.core.util.toStringList
@@ -36,6 +38,13 @@ import java.time.Instant
  * No Room / KSP: a plain directory per note keeps the AGP 9 built-in-Kotlin toolchain risk at zero.
  */
 internal object NoteCodec {
+
+    /**
+     * Schema version of the persisted/wire recording-context object. 1 is the current version; a legacy object
+     * with no `contextVersion` is treated as version 0. The codec decodes anything in `0..CONTEXT_VERSION` and
+     * rejects anything newer, unknown or non-integer.
+     */
+    internal const val CONTEXT_VERSION = RecordingContext.CURRENT_VERSION
 
     /** Directory-name prefix for a note: the device MAC for device notes, "phone" for phone recordings. */
     fun originKey(origin: NoteOrigin): String = when (origin) {
@@ -70,8 +79,15 @@ internal object NoteCodec {
      * Only present fields are written, so a null field stays absent rather than becoming a zero. Reading a
      * legacy note (no object) yields null, distinct from an object with all-null fields.
      */
-    /** The full context object stored on the note and sent over Wi-Fi; also the input to post-persist geocoding. */
-    internal fun recordingContextJson(ctx: RecordingContext): JSONObject = JSONObject().apply {        put("startedAtUtcMs", ctx.startedAtUtcMs ?: JSONObject.NULL)
+    /**
+     * The full context object stored on the note and sent over Wi-Fi; also the input to post-persist geocoding.
+     *
+     * Preserve the received schema version across storage and transport; legacy context is never restamped.
+     */
+    internal fun recordingContextJson(ctx: RecordingContext): JSONObject = JSONObject().apply {
+        put("contextVersion", ctx.contextVersion)
+        put("clearLocation", ctx.clearLocation)
+        put("startedAtUtcMs", ctx.startedAtUtcMs ?: JSONObject.NULL)
         put("contextSyncedAtUtcMs", ctx.contextSyncedAtUtcMs ?: JSONObject.NULL)
         put("timezoneId", ctx.timezoneId ?: JSONObject.NULL)
         put("timezoneOffsetMinutes", ctx.timezoneOffsetMinutes ?: JSONObject.NULL)
@@ -86,9 +102,39 @@ internal object NoteCodec {
         put("geocodedAtUtcMs", ctx.geocodedAtUtcMs ?: JSONObject.NULL)
     }
 
-    /** Reads a stored recording context; returns null when the note has none (legacy or context-less). */
-    internal fun recordingContextFrom(j: JSONObject): RecordingContext? =
-        j.optJSONObject("recordingContext")?.let(::recordingContextObject)
+    /**
+     * Reads a persisted note's stored recording context; returns null when the note has none (legacy or
+     * context-less).
+     *
+     * This is the ONE decode path that honours the persisted `contextVersion`. A missing version is a legacy
+     * object (written before the field existed): accepted as version 0, so legacy notes still load. A present
+     * but non-integer, negative, or newer-than-[CONTEXT_VERSION] value is NOT silently reinterpreted as
+     * current: the context is rejected (reads as absent) so a future/forged persisted schema is never decoded
+     * with today's field meanings.
+     *
+     * The bare wire-mapping [recordingContextObject] deliberately does NOT apply this policy: it maps the
+     * device payload the sender already validated, so callers that hold a trusted object keep the non-null
+     * contract.
+     */
+    internal fun recordingContextFrom(j: JSONObject): RecordingContext? {
+        val o = j.optJSONObject("recordingContext") ?: return null
+        if (!acceptedContextVersion(o)) return null
+        return recordingContextObject(o)
+    }
+
+    /**
+     * Validates a context object's `contextVersion` before it is trusted.
+     *
+     * A missing version is a legacy object (written before the field existed): accepted as version 0, so legacy
+     * notes still load. A present but non-integer, negative, or newer-than-[CONTEXT_VERSION] value is not
+     * silently reinterpreted as current: it is rejected (the field reads as absent) so a future/forged schema is
+     * never decoded with today's field meanings.
+     */
+    internal fun acceptedContextVersion(o: JSONObject): Boolean {
+        if (!o.has("contextVersion")) return true // legacy, interpreted as version 0
+        val v = o.strictIntOrNull("contextVersion")
+        return v != null && v in 0..CONTEXT_VERSION
+    }
 
     /**
      * The bounded context object for a single BLE ATT write. The device negotiates MTU 247, so one write carries
@@ -106,23 +152,36 @@ internal object NoteCodec {
      * empty update. The wire byte length is asserted <= [BLE_CONTEXT_MAX_BYTES] by RecordingContextWireTest.
      */
     internal fun compactWire(ctx: RecordingContext): JSONObject? {
-        if (ctx.contextSyncedAtUtcMs == null && !ctx.hasLocation) return null
+        if (ctx.contextSyncedAtUtcMs == null && !ctx.hasLocation && !ctx.clearLocation) return null
         return JSONObject().apply {
+            // Versioned so the firmware can reject a schema it does not understand instead of guessing.
+            put("contextVersion", ctx.contextVersion)
+            if (ctx.clearLocation) put("clearLocation", true)
+            put("timeSynchronized", ctx.timeSynchronized)
+            // Absence of a fix is not revocation; only the provider's explicit intent clears retained location.
             ctx.contextSyncedAtUtcMs?.let { put("contextSyncedAtUtcMs", it) }
             ctx.timezoneOffsetMinutes?.let { put("timezoneOffsetMinutes", it) }
-            if (ctx.hasLocation) {
+            if (ctx.hasLocation && !ctx.clearLocation) {
                 val lat = round4(ctx.latitude!!)
                 val lon = round4(ctx.longitude!!)
                 // Great-circle displacement introduced by trimming, so accuracy reflects the wire, not the phone.
                 val quantized = quantizeErrorMeters(ctx.latitude!!, ctx.longitude!!, lat, lon)
-                val effectiveAccuracy = maxOf(ctx.accuracyMeters?.toDouble() ?: 0.0, quantized)
                 put("latitude", lat)
                 put("longitude", lon)
                 put("approximate", ctx.approximate || quantized > 0.0)
                 ctx.locationFixUtcMs?.let { put("locationFixUtcMs", it) }
-                put("accuracyMeters", effectiveAccuracy)
+                // Only a MEASURED accuracy is raised to the quantization floor. When the phone reported no
+                // accuracy, rounding the coordinates is a wire precision loss, not a measurement, so the wire
+                // must not invent a 0-11 m figure: the field stays absent, exactly as the phone left it.
+                ctx.accuracyMeters?.takeIf { it.isFinite() && it >= 0f && it <= 100_000f }
+                    ?.let { put("accuracyMeters", maxOf(it.toDouble(), quantized)) }
             }
-        }.takeIf { it.length() > 0 }
+        }.also { wire ->
+            // Accuracy is optional. Preserve the clock, provenance and fix rather than dropping the whole
+            // update when op/id plus uncertainty fields exceed a single ATT write.
+            val envelope = JSONObject(wire.toString()).put("op", "context").put("id", Int.MAX_VALUE)
+            if (envelope.toString().toByteArray(Charsets.UTF_8).size > 244) wire.remove("accuracyMeters")
+        }
     }
 
     private fun round4(v: Double): Double = Math.round(v * 10_000.0) / 10_000.0
@@ -134,7 +193,13 @@ internal object NoteCodec {
         return Math.sqrt(dLat * dLat + dLon * dLon)
     }
 
-    /** Maps a bare context object (the device wire shape) to the domain type, reading only present fields. */
+    /**
+     * Maps a bare context object (the device wire shape, or a persisted object already version-checked by the
+     * caller) to the domain type, reading only present fields.
+     *
+     * This is a pure field mapping with no schema policy: it maps a trusted object, so it is non-null. The
+     * persisted decode [recordingContextFrom] applies the `contextVersion` check before calling here.
+     */
     internal fun recordingContextObject(o: JSONObject): RecordingContext =
         RecordingContext(
             startedAtUtcMs = o.optLongOrNull("startedAtUtcMs"),
@@ -145,11 +210,16 @@ internal object NoteCodec {
             longitude = o.optDoubleOrNull("longitude"),
             locationFixUtcMs = o.optLongOrNull("locationFixUtcMs"),
             accuracyMeters = o.optDoubleOrNull("accuracyMeters")?.toFloat(),
-            approximate = o.optBoolean("approximate", false),
-            timeSynchronized = o.optBoolean("timeSynchronized", false),
+            // Unknown provenance is treated as APPROXIMATE, never exact: a missing, null, or non-boolean flag
+            // means we cannot claim the fix was precise, so the safe default is `true`. Only a genuine JSON
+            // boolean can assert exactness, and only when it is actually `false`.
+            approximate = o.strictBoolOrNull("approximate") ?: true,
+            timeSynchronized = o.strictBoolOrNull("timeSynchronized") ?: false,
             nearbyAddress = o.optStringOrNull("nearbyAddress"),
             geocodingProvider = o.optStringOrNull("geocodingProvider"),
             geocodedAtUtcMs = o.optLongOrNull("geocodedAtUtcMs"),
+            clearLocation = o.strictBoolOrNull("clearLocation") ?: false,
+            contextVersion = o.strictIntOrNull("contextVersion") ?: 0,
         )
 
     private fun originJson(origin: NoteOrigin): JSONObject = when (origin) {

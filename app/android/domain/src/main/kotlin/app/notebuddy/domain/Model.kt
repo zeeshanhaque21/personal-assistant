@@ -76,48 +76,60 @@ data class RecordingContext(
     val geocodingProvider: String? = null,
     /** When [nearbyAddress] was produced, epoch ms, or null. */
     val geocodedAtUtcMs: Long? = null,
-    /**
-     * Metadata version of the context shape, or null for a legacy context that predates versioning.
-     * Null is "unknown/legacy", never 0-as-a-real-version; a reader must not treat a missing version as
-     * an understood v1 shape. The device writes `rctx_v` in the frozen note and `contextVersion` on the wire.
-     *
-     * Kept LAST among the constructor parameters so an existing positional construction of this data class
-     * keeps meaning the same fields; adding it first would silently shift every later argument.
-     */
-    val contextVersion: Int? = null,
+    /** Explicit update intent, never inferred from a missing fix. */
+    val clearLocation: Boolean = false,
+    /** Zero is legacy; keep the received version rather than relabelling old context. */
+    val contextVersion: Int = CURRENT_VERSION,
 ) {
     /** True when a usable location fix is present (both coordinates). */
     val hasLocation: Boolean get() = latitude != null && longitude != null
 
-    /** True when the fix is old enough to be labelled stale rather than a current position. */
+    /**
+     * The instant "freshness" is measured against: the recording-start context, never the wall clock at the
+     * moment the note is viewed. The recording start (or, when only the sync time survived a legacy device
+     * payload, [contextSyncedAtUtcMs]) is the real anchor; the fix itself is the LAST resort and only when no
+     * start/sync time exists at all, so a fix with no start time is never treated as its own fresh anchor.
+     * Returns null when the note carries no time anchor at all (legacy context-less note), so nothing is invented.
+     */
+    fun recordingAnchorMs(): Long? = startedAtUtcMs ?: contextSyncedAtUtcMs ?: locationFixUtcMs
+
+    /**
+     * True when the fix was already old at recording start, so an old location is never shown as the recording's
+     * current position just because it is being viewed soon after. Measuring against [recordingAnchorMs] (not a
+     * view-time clock) is what makes a cached fix stay identifiable as old.
+     *
+     * A context with a location but no start/sync time at all has nothing to judge the fix against: its age is
+     * UNKNOWN, reported as false by this method and surfaced as uncertainty by the caller rather than guessed.
+     */
+    fun isStale(): Boolean {
+        val fix = locationFixUtcMs ?: return false
+        if (startedAtUtcMs == null && contextSyncedAtUtcMs == null) return false
+        val anchor = recordingAnchorMs() ?: return false
+        return hasLocation && anchor > fix && anchor - fix >= STALE_FIX_MS
+    }
+
+    /** True when the context carries a fix whose age cannot be judged because no start/sync time survived. */
+    val fixAgeUnknown: Boolean
+        get() = hasLocation && locationFixUtcMs != null && startedAtUtcMs == null && contextSyncedAtUtcMs == null
+
+    /** True when the fix is old enough to be labelled stale rather than a current position, judged at [nowMs]. */
     fun isStale(nowMs: Long): Boolean {
         val fix = locationFixUtcMs ?: return false
         return hasLocation && nowMs > fix && nowMs - fix >= STALE_FIX_MS
     }
 
     companion object {
+        const val CURRENT_VERSION: Int = 1
+
+        fun isVersionAccepted(version: Int): Boolean = version in 0..CURRENT_VERSION
+
         /** A fix older than this is shown as an old fix, not as "now". */
         const val STALE_FIX_MS: Long = 30L * 60L * 1000L
 
-        /** The context schema version this build writes and fully understands. */
-        const val CURRENT_VERSION: Int = 1
-
-        /**
-         * True when a wire or stored context version can be interpreted by this build.
-         *
-         * Null (absent) is legacy and always accepted. Zero is the legacy on-disk shape and is accepted.
-         * A NEGATIVE version is not a real version and is rejected: it can only come from a malformed or
-         * corrupt source, and accepting it would let a nonsense value masquerade as legacy. A version above
-         * [CURRENT_VERSION] is a future shape this build cannot prove it understands; it must not be
-         * half-applied (a v2 "time only" update would otherwise silently drop v1 fields). Callers reject
-         * such an update whole.
-         */
-        fun isVersionAccepted(version: Int?): Boolean =
-            version == null || (version >= 0 && version <= CURRENT_VERSION)
     }
 
     /** True when this context was written by a build that predates versioning. */
-    val isLegacy: Boolean get() = contextVersion == null
+    val isLegacy: Boolean get() = contextVersion == 0
 }
 
 /** Where a note's audio came from. Device notes are keyed by the device MAC; phone notes by "phone". */

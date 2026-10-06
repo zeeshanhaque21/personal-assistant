@@ -46,6 +46,9 @@ class NoteShareManager(context: Context) {
     /** Root of every staged export; also the only FileProvider-exposed root. */
     val exportsRoot: File = File(app.cacheDir, "share-exports")
 
+    /** The export root may not exist until the first share; measure its existing filesystem parent. */
+    val availableBytes: Long get() = availableShareBytes(app.cacheDir)
+
     /**
      * Copies the plan's attachments into a fresh immutable directory, then maps them to FileProvider URIs.
      * See [ShareFileStager] for the byte-level guarantees; this wrapper only handles Android specifics.
@@ -131,3 +134,5 @@ class NoteShareManager(context: Context) {
 
 /** A share could not be staged; the message is user-facing. */
 class ShareFailure(message: String) : Exception(message)
+
+internal fun availableShareBytes(cacheDir: File): Long = cacheDir.usableSpace

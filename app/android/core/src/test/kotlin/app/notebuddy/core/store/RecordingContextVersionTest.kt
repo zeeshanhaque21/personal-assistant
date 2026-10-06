@@ -2,7 +2,7 @@ package app.notebuddy.core.store
 
 import app.notebuddy.domain.RecordingContext
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -20,10 +20,10 @@ class RecordingContextVersionTest {
 
     @Test
     fun absentVersionIsLegacyAndAccepted() {
-        val ctx = RecordingContext(startedAtUtcMs = 1790400000000L)
-        assertNull("no version must decode as null, not 0", ctx.contextVersion)
+        val ctx = NoteCodec.recordingContextObject(org.json.JSONObject("""{"startedAtUtcMs":1790400000000}"""))
+        assertEquals("absent wire version stays legacy", 0, ctx.contextVersion)
         assertTrue("a legacy context is accepted", RecordingContext.isVersionAccepted(ctx.contextVersion))
-        assertTrue("a null version is legacy", ctx.isLegacy)
+        assertTrue("version zero is legacy", ctx.isLegacy)
     }
 
     @Test

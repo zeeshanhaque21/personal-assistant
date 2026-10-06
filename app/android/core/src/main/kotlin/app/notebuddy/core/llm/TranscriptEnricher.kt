@@ -20,8 +20,15 @@ internal object TranscriptEnricher {
     private val numbers = Regex("[0-9]+(?:[.,:/-][0-9]+)*")
 
     fun enrich(llm: LlmBackend, transcript: Transcript, hints: String? = null): Result {
-        val originals = transcript.segments.map { it.rawText ?: it.text }
-            .ifEmpty { listOf(transcript.rawText ?: transcript.text) }
+        // Once the user has decided any change, enrichment is metadata-only. Re-proposing from
+        // raw ASR would erase manual/accepted/rejected decisions and revoke Finish review approval.
+        val preserveReview = transcript.review?.let { review ->
+            review.approved || review.corrections.any {
+                it.decision != app.notebuddy.domain.CorrectionDecision.PENDING
+            }
+        } == true
+        val originals = transcript.segments.map { if (preserveReview) it.text else it.rawText ?: it.text }
+            .ifEmpty { listOf(if (preserveReview) transcript.text else transcript.rawText ?: transcript.text) }
         if (originals.all { it.isBlank() }) return Result(transcript, null, emptyList(), null, emptyList())
         val parts = originals.flatMapIndexed { index, text -> split(text).map { Part(index, it) } }
         val corrected = parts.map { it.text }.toMutableList()
@@ -36,6 +43,11 @@ internal object TranscriptEnricher {
                 end++
             }
             val ids = (start until end).toList()
+            if (preserveReview) {
+                summaries += ids.joinToString("\n") { parts[it].text }
+                start = end
+                continue
+            }
             val input = JSONArray().apply {
                 ids.forEach { id -> put(JSONObject().put("id", id).put("text", parts[id].text)) }
             }
@@ -57,7 +69,8 @@ internal object TranscriptEnricher {
                 require(summary.isNotEmpty() && summary.length <= 1200) { "Missing window summary" }
                 accepted.forEach { (id, text) -> corrected[id] = text }
                 summaries += summary
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                if (e is java.util.concurrent.CancellationException) throw e
                 warnings += "Transcript correction failed for part ${summaries.size + 1}; original text retained"
                 // Still give the descriptor the entire uncorrected window, not just its first line.
                 summaries += ids.joinToString(" ") { parts[it].text }
@@ -74,7 +87,7 @@ internal object TranscriptEnricher {
             text = texts.joinToString("\n"),
             segments = segments,
             rawText = transcript.rawText ?: transcript.text,
-        ).let { TranscriptReviewEditor.propose(it) }
+        ).let { if (preserveReview) transcript else TranscriptReviewEditor.propose(it) }
         var description: JSONObject? = null
         // Rolling reduction visits every part, including long recordings beyond one context window.
         for (summary in summaries.flatMap { split(it) }) {
@@ -86,7 +99,8 @@ internal object TranscriptEnricher {
                 next.getJSONArray("tags")
                 require(next.getString("title").length <= 120 && next.getString("summary").length <= 1600)
                 description = next
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                if (e is java.util.concurrent.CancellationException) throw e
                 warnings += "Description failed for part; title, tags and summary may be incomplete"
             }
         }
@@ -127,7 +141,10 @@ internal object TranscriptEnricher {
                 val text = llm.complete(LlmRequest(system, prompt, false, tokens)).text.trim()
                     .removePrefix("```json").removePrefix("```").removeSuffix("```").trim()
                 return JSONObject(text)
-            } catch (e: Exception) { failure = e }
+            } catch (e: Exception) {
+                if (e is java.util.concurrent.CancellationException) throw e
+                failure = e
+            }
         }
         throw failure ?: IllegalStateException("Empty model output")
     }

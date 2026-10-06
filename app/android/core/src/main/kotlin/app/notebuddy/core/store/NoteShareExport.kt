@@ -302,17 +302,17 @@ object NoteShareExport {
     private fun appendRecordingTime(sb: StringBuilder, note: Note, context: ShareContext?) {
         val start = context?.recordingStart
         val zone = resolveZone(context?.timezoneId)
-        if (start != null && !isUnixEpoch(note.createdAt)) {
+        if (start != null && !isUnixEpoch(start)) {
             sb.append("Recorded: ").append(iso(start, zone))
             if (context.timeUncertain) sb.append("  (time uncertain: clock was not synchronized)")
             sb.append('\n')
             return
         }
-        // Fall back to the persisted createdAt, but never pretend it is the recording start when unknown.
+        // A legacy creation timestamp is not evidence of the recording start.
+        sb.append("Recorded: unknown\n")
         if (!isUnixEpoch(note.createdAt)) {
-            sb.append("Recorded: ").append(iso(note.createdAt, zone)).append('\n')
-        } else {
-            sb.append("Recorded: unknown\n")
+            sb.append("Note created: ").append(iso(note.createdAt, zone))
+                .append("  (recording start was not captured)\n")
         }
         if (context?.recordingStart == null && context?.timeUncertain == true) {
             sb.append("Recording time was not synchronized; treat the timestamp above as approximate.\n")
@@ -339,6 +339,9 @@ object NoteShareExport {
         }
         context.locationFixAgeMs?.let {
             sb.append("Location fix age at recording start: ").append(formatAge(it)).append('\n')
+        }
+        if (hasCoords && context.locationFixAgeMs == null) {
+            sb.append("Location fix age at recording start: unknown; freshness cannot be verified\n")
         }
         if (!hasCoords && context.locationAccuracyMeters == null) {
             sb.append("Location: unavailable\n")

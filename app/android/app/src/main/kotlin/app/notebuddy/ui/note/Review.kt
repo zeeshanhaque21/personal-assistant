@@ -101,12 +101,10 @@ fun TurnReviewBlock(
                 Text(label, style = MaterialTheme.typography.titleSmall, color = color)
             }
             Spacer(Modifier.weight(1f))
-            if (!approved) {
-                GlassIconButton(Icons.Rounded.Edit, "Edit this turn", onClick = {
-                    draft = seg.text
-                    editing = true
-                })
-            }
+            GlassIconButton(Icons.Rounded.Edit, "Edit this turn", onClick = {
+                draft = seg.text
+                editing = true
+            })
             TextButton(onClick = { onSeek(seg.startMs) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     androidx.compose.material3.Icon(Icons.Rounded.PlayArrow, null, tint = c.accent, modifier = Modifier.size(16.dp))

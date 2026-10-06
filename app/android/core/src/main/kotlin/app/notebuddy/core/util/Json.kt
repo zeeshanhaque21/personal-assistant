@@ -39,12 +39,28 @@ fun JSONObject.optStringOrNull(key: String): String? =
 fun JSONObject.strictString(key: String): String? =
     opt(key) as? String
 
-/** The value at [key] only when it is an actual JSON integer (Int or Long), never a Double or a String. */
+/**
+ * The value at [key] only when it is an actual JSON integer (Int or Long), never a Double or a String.
+ *
+ * A 64-bit value outside [Int.MIN_VALUE]..[Int.MAX_VALUE] is REJECTED rather than truncated: `Long.toInt()`
+ * wraps (4294967296 becomes 0, 4294967297 becomes 1), which would launder an out-of-range or damaged version
+ * into a plausible small integer. Only values that fit an Int are returned.
+ */
 fun JSONObject.strictIntOrNull(key: String): Int? = when (val v = opt(key)) {
     is Int -> v
-    is Long -> v.toInt()
+    is Long -> v.takeIf { it in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong() }?.toInt()
     else -> null
 }
+/**
+ * The value at [key] only when it is an actual JSON boolean, never the string "true", the number 1, or null.
+ *
+ * `org.json`'s `optBoolean` coerces a string "true"/"false" and throws or returns a default for other shapes,
+ * which would launder a damaged or forged field into a trusted flag. This returns null unless the value is a
+ * genuine JSON boolean, so the caller can apply its own safe default.
+ */
+fun JSONObject.strictBoolOrNull(key: String): Boolean? =
+    opt(key) as? Boolean
+
 /** Numeric presence-aware reads: a JSON null or a missing key yields null, never 0. */
 fun JSONObject.optLongOrNull(key: String): Long? = if (isNull(key)) null else optLong(key)
 fun JSONObject.optIntOrNull(key: String): Int? = if (isNull(key)) null else optInt(key)
