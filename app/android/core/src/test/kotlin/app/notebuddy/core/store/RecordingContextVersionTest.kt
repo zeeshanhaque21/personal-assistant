@@ -40,6 +40,16 @@ class RecordingContextVersionTest {
     }
 
     @Test
+    fun legacyZeroIsAcceptedButNegativeIsRejected() {
+        // Zero is the legacy on-disk shape (a note written before versioning) and is accepted.
+        assertTrue("legacy 0 is understood", RecordingContext.isVersionAccepted(0))
+        // A negative version is not a real version; it can only be corruption, and accepting it would
+        // let a nonsense value masquerade as legacy.
+        assertFalse("negative is not a version", RecordingContext.isVersionAccepted(-1))
+        assertFalse(RecordingContext.isVersionAccepted(Int.MIN_VALUE))
+    }
+
+    @Test
     fun versionDoesNotChangeLocationSemantics() {
         // A versioned context still treats a missing coordinate as absent, not (0,0).
         val ctx = RecordingContext(contextVersion = 1, latitude = 34.0)
