@@ -1,5 +1,13 @@
 # Note Buddy gauntlet live progress
 
+## Firmware compiles but runtime persistence fails
+
+Lead compilation of both round-3.1 host binaries succeeds under C++11 with warnings treated as errors.
+Actual merge/blob execution fails five assertions; persistence execution fails 15 of 41 checks, including healthy round trips.
+The firmware builder resumed with a falsifiable byte-layout encoder/decoder spike rather than another untested theory.
+No firmware integration, production compilation or flash is claimed.
+See `FIRMWARE_ROUND_3_RUNTIME_VALIDATION.md`.
+
 ## Approved persistence integrated with memory and date
 
 Persistence candidate `4356b2c` and its prerequisites merge cleanly into the integration branch.
