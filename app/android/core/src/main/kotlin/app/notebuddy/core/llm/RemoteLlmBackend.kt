@@ -12,7 +12,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import okhttp3.OkHttpClient
 
-internal class RemoteLlmHttpException(status: Int) : IllegalStateException("Remote LLM HTTP $status")
+internal class RemoteLlmHttpException(val status: Int) : IllegalStateException("Remote LLM HTTP $status") {
+    /** A 4xx repeats byte for byte on a second attempt; only a 5xx or 429 is worth retrying. */
+    val retryable: Boolean get() = status >= 500 || status == 429 || status == 408
+}
 
 /**
  * The remote backend (plan Q3/Q14): any provider-compatible `/v1/chat/completions` endpoint, i.e. an
@@ -22,7 +25,9 @@ internal class RemoteLlmHttpException(status: Int) : IllegalStateException("Remo
 internal class RemoteLlmBackend(
     private val settings: ProcessingSettings,
     private val secrets: SecretStore?,
-    private val client: OkHttpClient = Http.streaming,
+    private val client: OkHttpClient = Http.remoteLlm,
+    /** Optional direct key source for tests that cannot build the Keystore-backed [SecretStore]; wins over [secrets]. */
+    private val apiKey: (() -> String?)? = null,
 ) : LlmBackend {
 
     override val label: String get() = "remote ${settings.remoteLlmModel}"
@@ -51,7 +56,7 @@ internal class RemoteLlmBackend(
             .url(url)
             .header("Content-Type", "application/json")
             .post(body.toString().toRequestBody(JSON))
-        secrets?.get(SECRET_KEY)?.takeIf { it.isNotBlank() }
+        (apiKey?.invoke() ?: secrets?.get(SECRET_KEY))?.takeIf { it.isNotBlank() }
             ?.let { builder.header("Authorization", "Bearer $it") }
 
         val call = client.newCall(builder.build())
@@ -83,6 +88,8 @@ internal class RemoteLlmBackend(
             cancellation?.ensureActive()
             if (e is java.util.concurrent.CancellationException) throw e
             if (e is RemoteLlmHttpException) throw e
+            // A bounded-deadline failure is actionable and carries no provider text.
+            if (e is java.io.InterruptedIOException) throw IllegalStateException("Transcript enrichment timed out")
             throw IllegalStateException("Transcript enrichment unavailable")
         } finally {
             registration?.dispose()
@@ -176,8 +183,19 @@ internal class RemoteLlmBackend(
         /** Key name in the encrypted store, written by the settings screen. */
         const val SECRET_KEY = "remoteLlmApiKey"
 
-        fun describeFailure(e: Throwable): String =
-            if (e is java.util.concurrent.CancellationException) "Processing cancelled"
-            else "Transcript enrichment unavailable"
+        /** The actionable remote cause (status or timeout) for a note warning, or null for any other failure. */
+        fun remoteCause(e: Throwable): String? = when {
+            e is RemoteLlmHttpException -> e.message
+            e is IllegalStateException && e.message == "Transcript enrichment timed out" -> "Remote LLM timed out"
+            else -> null
+        }
+
+        /** Status-only and fixed local strings: provider bodies and arbitrary exception text are never surfaced. */
+        fun describeFailure(e: Throwable): String = when {
+            e is java.util.concurrent.CancellationException -> "Processing cancelled"
+            e is RemoteLlmHttpException -> e.message ?: "Remote LLM request failed"
+            e is IllegalStateException && e.message == "Transcript enrichment timed out" -> "Transcript enrichment timed out"
+            else -> "Transcript enrichment unavailable"
+        }
     }
 }
