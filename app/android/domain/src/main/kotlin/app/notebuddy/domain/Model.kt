@@ -47,12 +47,6 @@ data class Note(
  * is where the PHONE was when this note started, never a claim about the device's current position.
  */
 data class RecordingContext(
-    /**
-     * Metadata version of the context shape, or null for a legacy context that predates versioning.
-     * Null is "unknown/legacy", never 0-as-a-real-version; a reader must not treat a missing version as
-     * an understood v1 shape. The device writes `rctx_v` in the frozen note and `contextVersion` on the wire.
-     */
-    val contextVersion: Int? = null,
     /** Phone UTC time when the context update was sent, epoch ms, or null when unknown. */
     val startedAtUtcMs: Long? = null,
     /** When the phone gathered this update, epoch ms, or null when unknown. */
@@ -82,6 +76,15 @@ data class RecordingContext(
     val geocodingProvider: String? = null,
     /** When [nearbyAddress] was produced, epoch ms, or null. */
     val geocodedAtUtcMs: Long? = null,
+    /**
+     * Metadata version of the context shape, or null for a legacy context that predates versioning.
+     * Null is "unknown/legacy", never 0-as-a-real-version; a reader must not treat a missing version as
+     * an understood v1 shape. The device writes `rctx_v` in the frozen note and `contextVersion` on the wire.
+     *
+     * Kept LAST among the constructor parameters so an existing positional construction of this data class
+     * keeps meaning the same fields; adding it first would silently shift every later argument.
+     */
+    val contextVersion: Int? = null,
 ) {
     /** True when a usable location fix is present (both coordinates). */
     val hasLocation: Boolean get() = latitude != null && longitude != null
@@ -102,11 +105,15 @@ data class RecordingContext(
         /**
          * True when a wire or stored context version can be interpreted by this build.
          *
-         * Null (absent) is legacy and always accepted. A version above [CURRENT_VERSION] is a future
-         * shape this build cannot prove it understands; it must not be half-applied (a v2 "time only"
-         * update would otherwise silently drop v1 fields). Callers reject such an update whole.
+         * Null (absent) is legacy and always accepted. Zero is the legacy on-disk shape and is accepted.
+         * A NEGATIVE version is not a real version and is rejected: it can only come from a malformed or
+         * corrupt source, and accepting it would let a nonsense value masquerade as legacy. A version above
+         * [CURRENT_VERSION] is a future shape this build cannot prove it understands; it must not be
+         * half-applied (a v2 "time only" update would otherwise silently drop v1 fields). Callers reject
+         * such an update whole.
          */
-        fun isVersionAccepted(version: Int?): Boolean = version == null || version <= CURRENT_VERSION
+        fun isVersionAccepted(version: Int?): Boolean =
+            version == null || (version >= 0 && version <= CURRENT_VERSION)
     }
 
     /** True when this context was written by a build that predates versioning. */
