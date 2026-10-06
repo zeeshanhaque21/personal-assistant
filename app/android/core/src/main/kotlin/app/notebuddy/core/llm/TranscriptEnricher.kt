@@ -3,6 +3,7 @@ package app.notebuddy.core.llm
 import app.notebuddy.domain.Transcript
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.concurrent.CancellationException
 
 /** Bounded, speaker-turn-preserving corrections and whole-recording description. */
 internal object TranscriptEnricher {
@@ -57,8 +58,12 @@ internal object TranscriptEnricher {
                 require(summary.isNotEmpty() && summary.length <= 1200) { "Missing window summary" }
                 accepted.forEach { (id, text) -> corrected[id] = text }
                 summaries += summary
-            } catch (_: Exception) {
-                warnings += "Transcript correction failed for part ${summaries.size + 1}; original text retained"
+            } catch (e: Exception) {
+                // Cancellation is the caller going away, not a correction failure: rethrow so the queue's
+                // cancellation path runs instead of the note being marked enriched with a warning.
+                if (e is CancellationException) throw e
+                warnings += "Transcript correction failed for part ${summaries.size + 1} " +
+                    "(${RemoteLlmBackend.describeFailure(e)}); original text retained"
                 // Still give the descriptor the entire uncorrected window, not just its first line.
                 summaries += ids.joinToString(" ") { parts[it].text }
             }
@@ -86,8 +91,10 @@ internal object TranscriptEnricher {
                 next.getJSONArray("tags")
                 require(next.getString("title").length <= 120 && next.getString("summary").length <= 1600)
                 description = next
-            } catch (_: Exception) {
-                warnings += "Description failed for part; title, tags and summary may be incomplete"
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                warnings += "Description failed (${RemoteLlmBackend.describeFailure(e)}); " +
+                    "title, tags and summary may be incomplete"
             }
         }
         val tags = description?.getJSONArray("tags")?.let { array ->
@@ -96,7 +103,17 @@ internal object TranscriptEnricher {
             }.distinctBy { it.lowercase() }.take(8)
         }.orEmpty()
         return Result(updated, description?.getString("title")?.trim(), tags,
-            description?.getString("summary")?.trim(), warnings.distinct())
+            description?.getString("summary")?.trim(), bounded(warnings))
+    }
+
+    /**
+     * Distinct warnings, capped so a long note with many failed parts cannot persist an unbounded error
+     * string. The count of omitted entries is preserved so the size of the failure stays visible.
+     */
+    private fun bounded(warnings: List<String>, max: Int = 4): List<String> {
+        val distinct = warnings.distinct()
+        if (distinct.size <= max) return distinct
+        return distinct.take(max) + "+${distinct.size - max} more enrichment issue(s)"
     }
 
     internal fun safeCorrection(original: String, corrected: String): Boolean =
@@ -127,7 +144,15 @@ internal object TranscriptEnricher {
                 val text = llm.complete(LlmRequest(system, prompt, false, tokens)).text.trim()
                     .removePrefix("```json").removePrefix("```").removeSuffix("```").trim()
                 return JSONObject(text)
-            } catch (e: Exception) { failure = e }
+            } catch (e: Exception) {
+                // Never retry a cancelled call: the second attempt would run after the caller is gone.
+                if (e is CancellationException) throw e
+                failure = e
+                // A deterministic remote failure (4xx, refusal, malformed reply) repeats byte for byte, so a
+                // second attempt only doubles the latency and burns the shared note/work budget for nothing.
+                // Only a transport/5xx failure marked retryable is worth the single bounded retry.
+                if (e is RemoteLlmException && !e.retryable) throw e
+            }
         }
         throw failure ?: IllegalStateException("Empty model output")
     }
