@@ -102,7 +102,7 @@ The `GET /api/v1/notes` entry carries the same context as a nested `context` obj
 
 | Characteristic | UUID | Properties | Content |
 |---|---|---|---|
-| Info | `7b3e0002-8c4a-4e0f-9d7a-2f1c5a6b9e10` | read | JSON `{"v":1,"name":"NoteBuddy-C8E1","fw":"v1.6.0","mac":"ac:27:6e:d1:ee:c8"}` |
+| Info | `7b3e0002-8c4a-4e0f-9d7a-2f1c5a6b9e10` | read | JSON `{"v":1,"name":"NoteBuddy-C8E1","fw":"v1.6.0","mac":"<device-mac>"}` |
 | Status | `7b3e0003-8c4a-4e0f-9d7a-2f1c5a6b9e10` | read, notify | JSON status object (below) |
 | Command | `7b3e0004-8c4a-4e0f-9d7a-2f1c5a6b9e10` | write (with response) | JSON command object (below) |
 | Response | `7b3e0005-8c4a-4e0f-9d7a-2f1c5a6b9e10` | notify | JSON `{"id":<cmd id>,"ok":true,...}` or `{"id":..,"ok":false,"err":"<code>"}` |
@@ -110,7 +110,7 @@ The `GET /api/v1/notes` entry carries the same context as a nested `context` obj
 - The phone requests MTU 247, so one ATT write carries at most 244 bytes; the phone caps the context command at 240 bytes.
   The single payload budget is therefore 240 bytes for BLE, 512 bytes for the firmware command queue body, and 480 bytes for the HTTP `/api/v1/context` body. The full context object does not fit 240 bytes once a
   location is present, so the BLE path sends a compact form (see the context extension below); the HTTP path sends the full object.
-- Status object: `{"bat":87,"chg":false,"rec":false,"pending":3,"wifi":"up|connecting|down|unconfigured","ip":"192.168.68.140","port":80,"ssid":"home"}`.
+- Status object: `{"bat":87,"chg":false,"rec":false,"pending":3,"wifi":"up|connecting|down|unconfigured","ip":"192.0.2.10","port":80,"ssid":"home"}`.
   Status is notified on every change of any field.
   Two-mode firmware additionally reports `mode:"standby|always_on"`, `capture:<bool>`, `drops:<capture ring overruns>`, `device_ap:true` and `net:"home|fallback|device_ap"`.
   `rec` is true during manual recording or continuous always-on capture, while `capture` specifically identifies the always-on engine.

@@ -1,6 +1,6 @@
 # E2E progress (integration agent, 2026-09-26)
 
-Real liveDebug app on the Galaxy Note 10+ (`RF8MA3AWAGZ`) against the ESP32 NoteBuddy-EEC8 (secure firmware v1.6.6).
+Real liveDebug app on the Galaxy Note 10+ (`RF8MA3AWAGZ`) against the ESP32 NoteBuddy-XXXX (secure firmware v1.6.6).
 Screenshots: `docs/e2e/NN-<step>.png`.
 Helpers: `docs/e2e/e2e.sh` (shot, ui, tap, log) and `docs/e2e/serial_watch.py` (serial capture after a watchdog reset).
 
@@ -14,7 +14,7 @@ Nothing yet.
 |---|---|---|
 | 0 Fresh install | done | old app.notebuddy, .demo, .core.test uninstalled; liveDebug installed |
 | 1a Welcome, permissions | done | 01-welcome, 02-permissions, 03-system-permission-dialog (granted by tapping Allow) |
-| 1b Scan, pair | done after fixes | 04-pair-scan, 06-pair-passkey-dialog (passkey typed from serial), 07-pair-result |
+| 1b Scan, pair | done after fixes | screenshots withdrawn because they showed the device name |
 | 1c Device Wi-Fi | in progress | |
 | 1d Model download | pending | |
 | 2 Transfer | pending | |

@@ -5,7 +5,7 @@
 The user confirmed both the ESP32 and Pixel were available for testing, unlocked the phone and allowed interrupting the long note if necessary.
 The phone initially had 7% battery and no power connection, then was connected to power and reached 14% during testing.
 The ESP32 was connected by USB on `/dev/cu.usbmodem2101`.
-Passive serial read confirmed the expected MAC `ac:27:6e:d1:ee:c8`, bonded state and BLE startup.
+Passive serial read confirmed the expected MAC `<device-mac>`, bonded state and BLE startup.
 No new firmware or APK was installed during this session.
 No recordings were deleted, no source excerpts were published and the long transcription was not interrupted.
 Screenshots remain local under gitignored `build/deployment-validation`.
@@ -51,7 +51,7 @@ Independent critics still reject the current context and enrichment repair candi
 
 The older transfers completed: `0-51` finalized at 140562476 bytes and `0-52` at 61177900 bytes.
 The short sample `0-53` then arrived at 208172 bytes with persisted note metadata and recording context.
-All three IDs are in the phone's actual received ledger `files/received/ac_27_6e_d1_ee_c8.txt`.
+All three IDs are in the phone's actual received ledger `files/received/<device-mac>.txt`.
 This supersedes the earlier observation that the short sample had not yet arrived.
 The sample is Queued, with no transcript yet.
 

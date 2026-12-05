@@ -15,7 +15,8 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PIXEL = "192.168.68.125:35095"  # the user's phone; agents must never address it
+# Phone adb serial (USB or wireless). Never hardcode a LAN address here.
+PIXEL = os.environ.get("ANDROID_SERIAL", "").strip()
 AREAS = {
     "firmware": ["firmware/note-buddy/note_buddy", "firmware-logs", "tools"],
     "engine": ["app/android/core", "bench/app-pipeline"],
@@ -67,12 +68,16 @@ def newest(paths):
 
 
 def pixel_connected():
+    if not PIXEL:
+        return False
     out = subprocess.run(["adb", "devices"], capture_output=True, text=True, timeout=20).stdout
     return any(line.startswith(PIXEL) and line.rstrip().endswith("device") for line in out.splitlines())
 
 
 def pixel_intruders():
     """Agent processes still talking to the user's Pixel (Orca's own scrcpy mirror is the user's)."""
+    if not PIXEL:
+        return []
     out = subprocess.run(["ps", "-Ao", "pid,command"], capture_output=True, text=True).stdout
     return [l.strip()[:160] for l in out.splitlines() if PIXEL in l and "scrcpy-server" not in l and "agent_watch" not in l]
 

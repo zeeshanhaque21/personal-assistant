@@ -44,13 +44,13 @@ class NoteCodecTest {
     fun aLegacyDeviceMacBecomesADeviceOrigin() {
         val legacy = JSONObject(
             """
-            {"uid":"1790441374-15","deviceMac":"ac:27:6e:d1:ee:c8","createdAt":1700000000000,
+            {"uid":"1790441374-15","deviceMac":"02:00:00:00:00:01","createdAt":1700000000000,
              "durationMs":5000,"title":null,"tags":[],"status":"READY","audioPath":null,
              "transcript":null,"error":null}
             """.trimIndent(),
         )
         val decoded = NoteCodec.decode(legacy, missing)
-        assertEquals(NoteOrigin.Device("ac:27:6e:d1:ee:c8"), decoded.origin)
+        assertEquals(NoteOrigin.Device("02:00:00:00:00:01"), decoded.origin)
         assertEquals(NoteStatus.READY, decoded.status)
         assertNull(decoded.summary)
         assertTrue(decoded.suggestions.isEmpty())
@@ -58,7 +58,7 @@ class NoteCodecTest {
 
     @Test
     fun originAndPhoneOriginRoundTrip() {
-        for (origin in listOf(NoteOrigin.Device("ac:27:6e:d1:ee:c8"), NoteOrigin.Phone)) {
+        for (origin in listOf(NoteOrigin.Device("02:00:00:00:00:01"), NoteOrigin.Phone)) {
             val decoded = NoteCodec.decode(NoteCodec.json(note(origin)), missing)
             assertEquals(origin, decoded.origin)
         }
@@ -201,7 +201,7 @@ class NoteCodecTest {
     fun aLegacyNoteHasNoRecordingContext() {
         val legacy = JSONObject(
             """
-            {"uid":"1790441374-15","deviceMac":"ac:27:6e:d1:ee:c8","createdAt":1700000000000,
+            {"uid":"1790441374-15","deviceMac":"02:00:00:00:00:01","createdAt":1700000000000,
              "durationMs":5000,"title":null,"tags":[],"status":"READY","audioPath":null,
              "transcript":null,"error":null}
             """.trimIndent(),

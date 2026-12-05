@@ -8,7 +8,7 @@ The initial complete-flash read exceeded its 180-second deadline and produced no
 A bounded retry completed the full 8388608-byte backup.
 Backup: `build/deployment-validation/esp32-pre-combined-7dae788-flash.bin`.
 Backup SHA-256: `f882ed21895554d5cba4674600273cbfe98128e3369dcc713e4c3920fee4bec9`.
-The actual ESP32-S3 MAC was `ac:27:6e:d1:ee:c8`.
+The actual ESP32-S3 MAC was `<device-mac>`.
 The backed-up partition table matched the candidate exactly.
 The OTA sequence selected app0 at `0x10000`, with a `0x300000` slot size.
 The candidate bootloader matched the installed bootloader exactly.

@@ -50,7 +50,7 @@ The actual Pixel screen later showed 23/43 minutes transcribed, then 24/43 minut
 ## Firmware update
 
 The user explicitly confirmed that the attached ESP32 could be stopped and restarted.
-The target was verified as ESP32-S3-PICO-1, 8 MB flash and 8 MB PSRAM, MAC `ac:27:6e:d1:ee:c8`, at `/dev/cu.usbmodem1101`.
+The target was verified as ESP32-S3-PICO-1, 8 MB flash and 8 MB PSRAM, MAC `<device-mac>`, at `/dev/cu.usbmodem1101`.
 The lead rebuilt the firmware into `build/firmware-monorepo` using the checked-in custom dual-OTA partitions.
 The actual compiled partition binary was inspected, rather than relying on the compiler's misleading maximum-size summary.
 The 1827136-byte application fits its 3 MiB slot.
@@ -62,7 +62,7 @@ The existing partition binary matches the compiled partition binary exactly.
 Upload succeeded, verified all written hashes and reset the device.
 Upload erased only bootloader, partition table, OTA metadata and the application regions, leaving the NVS region untouched.
 No SD card erase or recording deletion was requested.
-Post-update serial output reports `BLE up, name=NoteBuddy-EEC8` and `bonded=1`.
+Post-update serial output reports `BLE up, name=NoteBuddy-XXXX` and `bonded=1`.
 This proves boot and BLE initialization, not battery sleep, recording continuity, receiver sharing or every release gate.
 
 ## Final software validation

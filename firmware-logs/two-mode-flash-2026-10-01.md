@@ -4,7 +4,7 @@ The production two-mode build flashed successfully on 2026-10-01.
 This supersedes the earlier disconnected-board flashing blocker, not the remaining full-stack hardware acceptance gates.
 
 - Source commit: `5eb54ead1c67457a1893b8f34f47824622404a10`.
-- Verified USB identity and esptool MAC: `ac:27:6e:d1:ee:c8`.
+- Verified USB identity and esptool MAC: `<device-mac>`.
 - Port: `/dev/cu.usbmodem1101`.
 - Chip: ESP32-S3-PICO-1, revision v0.2, embedded 8 MB flash and 8 MB PSRAM.
 - Application: `build/two-mode-stack/note_buddy.ino.bin`, 1,814,704 bytes.
@@ -13,7 +13,7 @@ This supersedes the earlier disconnected-board flashing blocker, not the remaini
 - Post-flash serial output confirmed BLE startup, 22 pending notes and successful OTA boot self-test.
 
 ```text
-[phone] BLE up, name=NoteBuddy-EEC8 passkey=000000
+[phone] BLE up, name=NoteBuddy-XXXX passkey=<redacted>
 [phone] advertising (flags=0x01 pending=22)
 [phone] wifi down (idle)
 [phone] sync window ended, failures=1

@@ -5,7 +5,7 @@ set -euo pipefail
 
 NAME="$1"
 REQUEST="$2"
-S=192.168.68.125:35095
+S="${ANDROID_SERIAL:?Set ANDROID_SERIAL to the phone adb serial}"
 PKG=com.nemotron3diar
 ROOT=/Users/zeeshanhaque/Projects/ai-tools/personal-assistant/bench/nemotron3-diar
 LOGS="$ROOT/logs"

@@ -15,7 +15,7 @@ class ReceivedLedgerTest {
     private val root: File = Files.createTempDirectory("ledger").toFile()
     private val notes = File(root, "notes").apply { mkdirs() }
     private val ledger = ReceivedLedger(File(root, "received"), notes)
-    private val mac = "ac:27:6e:d1:ee:c8"
+    private val mac = "02:00:00:00:00:01"
 
     @Test
     fun aNoteAnotherPhoneTookIsStillMissingHere() {
@@ -24,9 +24,9 @@ class ReceivedLedgerTest {
 
     @Test
     fun aNoteAlreadyOnDiskCountsAsReceived() {
-        File(notes, "ac_27_6e_d1_ee_c8_1790441374-15").apply { mkdirs() }.resolve("note.json").writeText("{}")
+        File(notes, "02_00_00_00_00_01_1790441374-15").apply { mkdirs() }.resolve("note.json").writeText("{}")
         assertTrue(ledger.has(mac, "1790441374-15"))
-        assertFalse(ledger.has("ac:27:6e:d1:ee:c9", "1790441374-15"))
+        assertFalse(ledger.has("02:00:00:00:00:02", "1790441374-15"))
     }
 
     @Test
