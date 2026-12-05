@@ -70,7 +70,7 @@ AlwaysOnStats g_aoStats;
 bool alwaysOnRunning() { return g_aoStats.running; }
 
 namespace phonelink {
-static LinkState simLink{true, false, false, "", "NoteBuddy-EEC8", 1, 0};
+static LinkState simLink{true, false, false, "", "NoteBuddy-XXXX", 1, 0};
 LinkState getState() { return simLink; }
 String statusLine() { return "paired, asleep"; }
 }  // namespace phonelink
@@ -135,7 +135,7 @@ int main(int argc, char** argv) {
     {"27-ota-failed", [] { showOtaFailed("bad image"); }},
     {"28-sleep", [] { showUltraSleepScreen(); }},
     {"29-transfer-connecting", [] { showTransferConnecting(); }},
-    {"30-transfer-mode", [] { showTransferMode("192.168.68.122"); }},
+    {"30-transfer-mode", [] { showTransferMode("192.0.2.10"); }},
     {"31-settings", [] { showSettings(0); }},
     {"32-phone", [] { showPhoneMenu(0); }},
     {"33-device-info", [] { showDeviceInfo(); }},

@@ -5,11 +5,11 @@ Goal: pick the speech-to-text and speaker-diarization models for the Note Buddy 
 ## Device
 
 - Pixel 7 Pro (cheetah), Tensor G2 (GS201), Mali-G710 GPU, 12 GB RAM, Android 17 (SDK 37), arm64-v8a.
-- adb serial: `192.168.68.125:35095` (wireless debugging).
-- An emulator (`emulator-5554`) is also attached, so every adb command must pass `-s 192.168.68.125:35095`.
+- adb serial: `$ANDROID_SERIAL` (wireless debugging). The address is not stored in the repo.
+- An emulator (`emulator-5554`) is also attached, so every adb command must pass `-s "$ANDROID_SERIAL"`.
 - `libOpenCL.so` and `libOpenCL-pixel.so` are listed in `/vendor/etc/public.libraries.txt`, so apps may load OpenCL.
   Whether LiteRT's GPU path accepts a given graph on Mali is unknown and is one of the things being measured.
-- If the phone drops off `adb devices`, run `adb connect 192.168.68.125:35095` once.
+- If the phone drops off `adb devices`, run `adb connect "$ANDROID_SERIAL"` once.
   If that fails, stop and report "phone disconnected"; do not loop.
 
 ## Shared test data (`bench/data/`)
@@ -45,7 +45,7 @@ Hold it for at most 25 minutes, then release with `rm -rf bench/.phone-lock`, ev
 
 ## Before every timed configuration
 
-1. Force-stop other benchmark apps: `adb -s 192.168.68.125:35095 shell am force-stop <package>` for any package you installed.
+1. Force-stop other benchmark apps: `adb -s "$ANDROID_SERIAL" shell am force-stop <package>` for any package you installed.
 2. Wait until the phone is not throttling: `dumpsys thermalservice` `Thermal Status: 0` and `VIRTUAL-SKIN` below 38.0 C.
    Do not gate on battery temperature: this phone idles at about 34 C on battery, so a 33 C gate never passed and wasted 10 minutes per configuration.
    Poll every 15 s, at most 3 minutes, in one foreground command; record the values and run anyway if it never cools.

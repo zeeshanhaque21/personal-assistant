@@ -8,7 +8,7 @@ This document consolidates the official Waveshare wiki/docs, the official exampl
 Every pin claim is cross-checked against at least two sources.
 Conflicts between sources are flagged explicitly.
 
-The connected unit reports over esptool as ESP32-S3-PICO-1 (LGA56) rev v0.2, 8MB embedded flash (GD), 8MB embedded OPI PSRAM, 40MHz crystal, native USB-Serial/JTAG, MAC ac:27:6e:d1:ee:c8.
+The connected unit reports over esptool as ESP32-S3-PICO-1 (LGA56) rev v0.2, 8MB embedded flash (GD), 8MB embedded OPI PSRAM, 40MHz crystal, native USB-Serial/JTAG, MAC <device-mac>.
 That matches the V2 hardware (V1 used ESP32-S3FH4R2 with 4MB flash and 2MB PSRAM).
 
 ## 1. Summary specification

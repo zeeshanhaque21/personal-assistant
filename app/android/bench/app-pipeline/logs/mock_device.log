@@ -1,8 +1,0 @@
-{"event":"listening","bind":"192.168.68.133","port":8099,"bytes":960104,"notes":["1790400000-1","1790400001-2","1790400002-3"],"truncate":2}
-{"event":"audio_full","uid":"1790400000-1","sent":960104,"total":960104,"sha256":"c319b4abca767b12"}
-{"event":"ack","uid":"1790400000-1","title":null}
-{"event":"audio_range","uid":"1790400001-2","start":4096,"sent":956008,"total":960104}
-{"event":"audio_full","uid":"1790400001-2","sent":960104,"total":960104,"sha256":"c319b4abca767b12"}
-{"event":"ack","uid":"1790400001-2","title":null}
-{"event":"truncated","uid":"1790400002-3","sent":480052,"expected":960104}
-{"event":"audio_full","uid":"1790400002-3","sent":480052,"total":480052,"sha256":"100fbec991591479"}

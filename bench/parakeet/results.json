@@ -102,6 +102,6 @@
     "GPU delegation quoted verbatim from the on-device benchmark_model log: the LiteRT OpenCL (LITERT_CL) delegate took 100 percent of both subgraphs with 1 partition each and zero CPU fallback for both i8 and f32.",
     "CPU Track B path used XNNPACK (default); 122 subgraphs delegated (118 group_norm + encoder/decoder). Flag --use_xnnpack=true is unconsumed (XNNPACK is on by default).",
     "Phone cooldown to <=33.0 C did not converge in 10 min on two of three attempts (plateaued 33.9-34.6 C at ~21 C ambient); f32 GPU did reach 30.0 C. Values recorded as required.",
-    "Serial 192.168.68.125:35095. On-phone dir /data/local/tmp/bench-parakeet/ (left in place pending cleanup)."
+    "Serial ANDROID_SERIAL. On-phone dir /data/local/tmp/bench-parakeet/ (left in place pending cleanup)."
   ]
 }

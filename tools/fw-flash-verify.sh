@@ -66,14 +66,19 @@ echo "log: $LOG"
 # with no credentials comes up in setup mode and never appears on the LAN.
 echo
 echo "=== on the network? ==="
-IP="$(dscacheutil -q host -a name NoteBuddy-EEC8.local 2>/dev/null | awk '/ip_address/{print $2; exit}')"
-if [ -n "$IP" ]; then
-  echo "  resolved NoteBuddy-EEC8.local -> $IP"
-  if curl -fsS --max-time 8 "http://$IP/api/v1/info" 2>/dev/null | grep -q '"name"'; then
-    echo "  ok      the device answers /api/v1/info, so its settings are intact"
-  else
-    echo "  MISSING the device did not answer; it may be in setup mode with no Wi-Fi"
-  fi
+HOST="${DEVICE_MDNS_HOST:-}"
+if [ -z "$HOST" ]; then
+  echo "  MISSING set DEVICE_MDNS_HOST to the device mDNS name; skipping LAN check"
 else
-  echo "  MISSING NoteBuddy-EEC8.local did not resolve; no Wi-Fi, or asleep"
+  IP="$(dscacheutil -q host -a name "$HOST" 2>/dev/null | awk '/ip_address/{print $2; exit}')"
+  if [ -n "$IP" ]; then
+    echo "  resolved mDNS name"
+    if curl -fsS --max-time 8 "http://$IP/api/v1/info" 2>/dev/null | grep -q '"name"'; then
+      echo "  ok      the device answers /api/v1/info, so its settings are intact"
+    else
+      echo "  MISSING the device did not answer; it may be in setup mode with no Wi-Fi"
+    fi
+  else
+    echo "  MISSING mDNS name did not resolve; no Wi-Fi, or asleep"
+  fi
 fi
