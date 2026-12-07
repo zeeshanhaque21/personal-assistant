@@ -43,10 +43,10 @@ See [Tailscale's Android split-tunneling guide](https://tailscale.com/kb/1444/an
 
 - Pixel 7 Pro is the user's own phone. Agents use it only with the user's explicit go-ahead for that session (granted 2026-09-27 for P4 Google STT, which needs API 33+ and AICore). The serial changes with wireless debugging; check `adb devices -l` for `Pixel_7_Pro`.
   `.locks/pixel` is held by the user by default; the approved agent swaps the owner line and restores it from `.locks/pixel-owner.user-backup` afterwards. Back up `run-as app.notebuddy` data under `backup/` before updating the app.
-- All agent device work happens on the Galaxy Note 10+ (USB serial `RF8MA3AWAGZ`; its wireless port 192.168.68.129:34207 stopped accepting connections). Always pass `-s RF8MA3AWAGZ`.
+- All agent device work happens on the Galaxy Note 10+ (USB serial `RF8MA3AWAGZ`). Its wireless debugging serial is not stored in the repo; pass it as `ANDROID_SERIAL`. Always pass `-s RF8MA3AWAGZ` for USB.
   Timed runs on it need `.locks/note10` (same mkdir recipe as below, with `note10` in place of `pixel`); while someone else holds it, do not launch or drive apps on it.
 - Superseded rules below that mention the Pixel lock now apply to `.locks/note10`.
-- Pixel 7 Pro (historical): `ANDROID_SERIAL=192.168.68.125:35095` (wireless debugging). Always pass `-s`.
+- Pixel 7 Pro (historical): wireless debugging. Set `ANDROID_SERIAL` to that serial. Always pass `-s`. Do not commit the address.
 - Timed or long-running work on the Pixel needs the lock (installs and screenshots do not):
   `cd /Users/zeeshanhaque/Projects/ai-tools/personal-assistant && mkdir -p .locks && for i in $(seq 1 90); do mkdir .locks/pixel 2>/dev/null && { echo "<owner> $(date +%s)" > .locks/pixel/owner; echo ACQUIRED; break; }; sleep 20; done`
   Release with `rm -rf .locks/pixel`; hold it at most 20 minutes; never delete someone else's lock.

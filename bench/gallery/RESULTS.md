@@ -376,8 +376,8 @@ After the incident where a bare gradle install overwrote the user's `app.notebud
 | `run_gallery_bench.py` | `ADB_SERIAL` constant; `detect_serial()` exports `ANDROID_SERIAL` and passes `-s` |
 
 Verified by execution, not by reading: `find_serial()` returns the Note 10+ serial and leaves
-`ANDROID_SERIAL` exported; `Dev("adb-2A241FDH300MFC-...")` (a Pixel-shaped serial) raises
-`SystemExit: refusing to drive 'adb-2A241FDH300MFC-...': not the Note 10+`. The harness never
+`ANDROID_SERIAL` exported; `Dev("adb-<pixel-serial>-...")` (a Pixel-shaped serial) raises
+`SystemExit: refusing to drive 'adb-<pixel-serial>-...': not the Note 10+`. The harness never
 touches the Pixel.
 
 ## 16. Mocked run directories (not scores)

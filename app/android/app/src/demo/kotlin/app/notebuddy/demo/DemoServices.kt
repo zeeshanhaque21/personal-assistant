@@ -277,7 +277,7 @@ class DemoServices(private val context: Context) : NoteBuddyServices, DebugContr
                 deviceFlow.update { it.copy(wifi = WifiState.DOWN) }
                 return Result.failure(IllegalArgumentException("The device could not join \"$ssid\". Check the password; Wi-Fi passwords are at least 8 characters."))
             }
-            deviceFlow.update { it.copy(wifi = WifiState.UP, wifiSsid = ssid, ip = "192.168.68.142") }
+            deviceFlow.update { it.copy(wifi = WifiState.UP, wifiSsid = ssid, ip = "192.0.2.10") }
             return Result.success(Unit)
         }
 
@@ -660,8 +660,8 @@ class DemoServices(private val context: Context) : NoteBuddyServices, DebugContr
         recording = false,
         pendingNotes = DemoScripts.count { it.status == NoteStatus.ON_DEVICE },
         wifi = WifiState.UP,
-        wifiSsid = "Haque Home",
-        ip = "192.168.68.142",
+        wifiSsid = "Demo Wi-Fi",
+        ip = "192.0.2.10",
         sdUsedMb = 1_840,
         sdTotalMb = 30_500,
         lastSeen = Instant.now(),

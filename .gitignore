@@ -28,13 +28,18 @@ local.properties
 *.gguf
 .DS_Store
 
-# Firmware serial and e2e logs can contain device tokens
-/firmware-logs/*.log
+# Raw captures under firmware-logs can contain bearer tokens, Wi-Fi names,
+# and LAN addresses. Markdown notes stay tracked; do not put secrets in them.
+/firmware-logs/*
+!/firmware-logs/*.md
+/firmware-logs/build-*/
 .progress/
+
+# Phone and device bench logs (may contain LAN addresses)
+/app/android/bench/app-pipeline/logs/*.log
 
 # Scratch, device captures, build products
 /tmp/
-/firmware-logs/build-*/
 *.apk
 *.logcat
 __pycache__/

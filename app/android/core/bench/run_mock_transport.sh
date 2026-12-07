@@ -4,7 +4,7 @@
 set -uo pipefail
 
 REPO="/Users/zeeshanhaque/Projects/ai-tools/personal-assistant"
-TOKEN="c39e23d9a204bb7a3c3776dfc30132b6b36a9c3a232652e5161988009b6830be"
+TOKEN="${MOCK_DEVICE_TOKEN:?Set MOCK_DEVICE_TOKEN to the 64-hex mock bearer}"
 PORT=8099
 LOG="$REPO/app/android/bench/app-pipeline/logs/mock_device.log"
 MAC_IP="$(ipconfig getifaddr en0)"

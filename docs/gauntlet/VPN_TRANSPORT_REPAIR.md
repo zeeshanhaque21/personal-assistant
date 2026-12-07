@@ -84,7 +84,7 @@ The watcher checks USB presence, not ESP32 liveness, while serial is released fo
 Keepalive work is tracked as issue #29.
 Restore original settings after stopping the watcher with `python3 tools/device_keepalive.py --restore`.
 These awake USB-powered runs are explicitly not battery-only or standby-power evidence.
-An actual updated-app Sync command retained VPN transport, received wifi_up acknowledgment with LAN IP 192.168.68.139 and entered Receiving notes.
+An actual updated-app Sync command retained VPN transport, received wifi_up acknowledgment with LAN IP <device-lan-address> and entered Receiving notes.
 The 0-54 resumable WAV grew from 116654080 to 117986304 bytes with the VPN still present.
 That is progressing shared-network transfer, not a completed WAV, durable receipt or accepted ACK.
 Later readback showed 134918144 resumable bytes with the revised watcher still reporting both devices healthy.

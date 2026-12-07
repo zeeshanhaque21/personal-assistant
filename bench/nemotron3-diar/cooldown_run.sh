@@ -3,7 +3,7 @@
 # usage: cooldown_run.sh <config-name> <selftest-json>
 set -euo pipefail
 NAME="$1"; REQ="$2"
-S=192.168.68.125:35095
+S="${ANDROID_SERIAL:?Set ANDROID_SERIAL to the phone adb serial}"
 ROOT=/Users/zeeshanhaque/Projects/ai-tools/personal-assistant/bench/nemotron3-diar
 
 echo "=== cool-down poll (max 10 min) ==="

@@ -15,7 +15,9 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PIXEL = "192.168.68.125:35095"  # the user's phone; agents must never address it
+# Pixel adb serial, separate from ANDROID_SERIAL (the Note 10+ bench phone).
+# Never hardcode a LAN address. Unset means the Pixel check cannot run.
+PIXEL = os.environ.get("PIXEL_ADB_SERIAL", "").strip()
 AREAS = {
     "firmware": ["firmware/note-buddy/note_buddy", "firmware-logs", "tools"],
     "engine": ["app/android/core", "bench/app-pipeline"],
@@ -67,12 +69,20 @@ def newest(paths):
 
 
 def pixel_connected():
+    if not PIXEL:
+        return False
     out = subprocess.run(["adb", "devices"], capture_output=True, text=True, timeout=20).stdout
     return any(line.startswith(PIXEL) and line.rstrip().endswith("device") for line in out.splitlines())
 
 
 def pixel_intruders():
-    """Agent processes still talking to the user's Pixel (Orca's own scrcpy mirror is the user's)."""
+    """Agent processes still talking to the user's Pixel (Orca's own scrcpy mirror is the user's).
+
+    None means PIXEL_ADB_SERIAL is unset, so the check did not run. An empty list means
+    the serial is set and no agent process is using it.
+    """
+    if not PIXEL:
+        return None
     out = subprocess.run(["ps", "-Ao", "pid,command"], capture_output=True, text=True).stdout
     return [l.strip()[:160] for l in out.splitlines() if PIXEL in l and "scrcpy-server" not in l and "agent_watch" not in l]
 
@@ -95,7 +105,13 @@ def summary(reason, done):
             print("    " + "\n    ".join(lines[-4:]))
     lock = ROOT / ".locks/note10/owner"
     print(f"- note10 lock: {lock.read_text().strip() if lock.exists() else 'free'}")
-    print(f"- pixel adb: {'connected' if pixel_connected() else 'DISCONNECTED'}; esp32 port: {'present' if esp32_present() else 'absent'}")
+    if not PIXEL:
+        pixel_state = "UNCONFIGURED"
+    elif pixel_connected():
+        pixel_state = "connected"
+    else:
+        pixel_state = "DISCONNECTED"
+    print(f"- pixel adb: {pixel_state}; esp32 port: {'present' if esp32_present() else 'absent'}")
 
 
 def main():
@@ -118,6 +134,9 @@ def main():
                 summary(f"STALL {area}: no file writes or session activity for {int((now - t) / 60)} min", done)
                 return
         intruders = pixel_intruders()
+        if intruders is None:
+            summary("PIXEL_UNCONFIGURED: set PIXEL_ADB_SERIAL to the Pixel adb serial", done)
+            return
         if intruders:
             summary("PIXEL_IN_USE_BY_AGENT: " + " | ".join(intruders), done)
             return

@@ -7,13 +7,26 @@ On publication, validate the WAV header, expected size, note and durable receipt
 Device-side ACK, source digest comparison and other physical gates remain separate.
 """
 import json
+import os
+import re
 import struct
 import subprocess
 import time
 
-from device_keepalive import PIXEL, report
+from device_keepalive import phone_serial, report
 
-DIR = "files/notes/ac_27_6e_d1_ee_c8_0-54"
+def _mac_slug() -> str:
+    """Note-directory slug. Tests use a local placeholder; a real watch must set DEVICE_MAC."""
+    raw = os.environ.get("DEVICE_MAC", "02:00:00:00:00:01").strip().lower().replace("-", ":")
+    if raw.count("_") == 5 and ":" not in raw:
+        raw = raw.replace("_", ":")
+    if not re.fullmatch(r"[0-9a-f]{2}(?::[0-9a-f]{2}){5}", raw):
+        raise RuntimeError("DEVICE_MAC must be a MAC address")
+    return raw.replace(":", "_")
+
+SLUG = _mac_slug()
+DIR = f"files/notes/{SLUG}_0-54"
+RECEIPT = f"files/received/{SLUG}.txt"
 EXPECTED = 667430956
 
 
@@ -22,7 +35,7 @@ class AcceptanceError(ValueError):
 
 
 def device(*args, timeout=20):
-    result = subprocess.run(["rtk", "proxy", "adb", "-s", PIXEL, *args],
+    result = subprocess.run(["rtk", "proxy", "adb", "-s", phone_serial(), *args],
                             capture_output=True, timeout=timeout)
     if result.returncode:
         raise RuntimeError(result.stderr.decode(errors="replace")[:200])
@@ -85,7 +98,7 @@ def main():
                 if note.get("uid") != "0-54" or not str(note.get("audioPath", "")).endswith(DIR + "/audio.wav"):
                     raise AcceptanceError("Persisted note identity or audio path differs from this transfer")
                 receipts = device("exec-out", "run-as", "app.notebuddy", "cat",
-                                  "files/received/ac_27_6e_d1_ee_c8.txt").decode().splitlines()
+                                  RECEIPT).decode().splitlines()
                 if "0-54" not in receipts:
                     raise RuntimeError("Published WAV has no durable receipt yet")
                 digest = device("exec-out", "run-as", "app.notebuddy", "sha256sum",
@@ -114,6 +127,8 @@ def main():
 
 if __name__ == "__main__":
     try:
+        if not os.environ.get("DEVICE_MAC", "").strip():
+            raise RuntimeError("Set DEVICE_MAC to the paired device MAC")
         main()
     except Exception as error:
         report("TRANSFER_FAILED", error=str(error))

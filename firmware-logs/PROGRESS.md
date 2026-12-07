@@ -59,7 +59,7 @@ Not yet verified on hardware, fixes written + compiling + pushed:
 ## 2026-09-26 OTA over Wi-Fi (USB session 2)
 
 - USB-flashed insecure v1.6.1 (Range + esp_read_mac + auto-sleep + OTA).
-  Verified on hardware: name=NoteBuddy-EEC8 mac=ac:27:6e:d1:ee:c8; port stable
+  Verified on hardware: name=NoteBuddy-XXXX mac=<device-mac>; port stable
   3 min idle (auto-sleep fix); e2e 27 PASS / 0 FAIL incl. Range 206.
 - rotate_token done; old token 401, new 200; .secrets/device.env updated.
 - Fixed two OTA bugs found by hardware testing and pushed (ec6feb1):
@@ -101,7 +101,7 @@ Evidence in firmware-logs/rollback-forensics/:
 - BLOCKER: after the secure image booted it ran the normal auto-sleep path
   (secure build = auto-sleep enabled) and entered ultra sleep.  USB fully
   de-enumerated, BLE stopped advertising, LAN down.  The port later
-  re-enumerated (usbmodemRF8MA3AWAGZ2) but the SoC does not respond to esptool
+  re-enumerated (usbmodem<device>) but the SoC does not respond to esptool
   (no serial data), so the secure checks (Info without bonding, Command
   rejected without bonding, pairing-mode advertising, clean boot, no NACK
   flood) could NOT be run and are NOT claimed as passing.  Needs a physical wake.
@@ -130,7 +130,7 @@ Board recovered by user PWR press; USB-flashed secure v1.6.6 via
 tools/fw-flash.sh (--after watchdog-reset), "Hash of data verified".
 
 - PASS clean boot: "=== Note Buddy v1.6.6 ===", [SD] 6 notes,
-  [phone] name=NoteBuddy-EEC8 mac=ac:27:6e:d1:ee:c8 bonded=0,
+  [phone] name=NoteBuddy-XXXX mac=<device-mac> bonded=0,
   [ota] self-test passed, app marked valid (err=0).
 - PASS USB sleep fix: 5-min idle capture shows
   "[sleep] USB power present, sleep suppressed" at t=76s/196s/316s; the serial
@@ -139,10 +139,10 @@ tools/fw-flash.sh (--after watchdog-reset), "Hash of data verified".
   FT6336 probe ([touch] no FT6336 at 0x38; touch disabled); ZERO NACK lines in
   the 5-minute idle capture.
 - PASS Info readable without bonding:
-  {"v":1,"name":"NoteBuddy-EEC8","fw":"v1.6.6","mac":"ac:27:6e:d1:ee:c8","ota":{"slot":"app0","pending_verify":false}}
+  {"v":1,"name":"NoteBuddy-XXXX","fw":"v1.6.6","mac":"<device-mac>","ota":{"slot":"app0","pending_verify":false}}
 - PASS Command write rejected without bonding:
   BleakGATTProtocolError (15, 'GATT Protocol Error: Insufficient Encryption').
-- PASS pairing-mode advertising: NoteBuddy-EEC8, advertises at boot with
+- PASS pairing-mode advertising: NoteBuddy-XXXX, advertises at boot with
   manufacturer data 01 09 06 64 (flags 0x09, pending=6, battery=100%).
 - Note: the serial "PAIR" command and "testnote" are compiled only under
   PHONE_LINK_INSECURE_TEST, so on a secure build pairing mode is entered from

@@ -3,7 +3,7 @@
 Benchmarks of NVIDIA Parakeet-TDT 0.6B v3 speech-to-text on a real Pixel 7 Pro (Tensor G2, Mali-G710), through two runtimes.
 
 Device: Pixel 7 Pro (cheetah), Android 17 (SDK 37), arm64-v8a.
-Serial: `192.168.68.125:35095`.
+Serial: `ANDROID_SERIAL`.
 Test clip: `bench/data/pyannote_sample.wav`, 30.0 s, 16 kHz, mono, s16, two speakers (telephone conversation).
 
 ## Summary

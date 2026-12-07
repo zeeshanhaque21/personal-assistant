@@ -19,11 +19,18 @@ import time
 
 ROOT = Path(__file__).resolve().parent.parent
 STATE = ROOT / "build/deployment-validation/device-keepalive-state.json"
-PIXEL = "adb-2A241FDH300MFC-ppHBOK._adb-tls-connect._tcp"
+
+
+def phone_serial() -> str:
+    """Adb serial for the phone. Set ANDROID_SERIAL; do not hardcode a LAN endpoint."""
+    serial = os.environ.get("ANDROID_SERIAL", "").strip()
+    if not serial:
+        raise RuntimeError("Set ANDROID_SERIAL to the phone adb serial")
+    return serial
 
 
 def adb(*args):
-    result = subprocess.run(["rtk", "proxy", "adb", "-s", PIXEL, *args],
+    result = subprocess.run(["rtk", "proxy", "adb", "-s", phone_serial(), *args],
                             capture_output=True, text=True, timeout=20)
     if result.returncode:
         raise RuntimeError(result.stderr.strip()[:250])

@@ -123,7 +123,7 @@ In `ui/components/` and `ui/glass/`:
 | Home | [dark](screenshots/home-dark.png) | [light](screenshots/home-light.png) |
 | Note detail | [dark](screenshots/note-dark.png) | [light](screenshots/note-light.png) |
 | Note detail, failed | [dark](screenshots/note-failed-dark.png) | [light](screenshots/note-failed-light.png) |
-| Device | [dark](screenshots/device-dark.png) | [light](screenshots/device-light.png) |
+| Device | withdrawn (the shots showed a network name and a LAN address) | withdrawn |
 | Settings | [dark](screenshots/settings-dark.png) | [light](screenshots/settings-light.png) |
 | About | [dark](screenshots/about-dark.png) | [light](screenshots/about-light.png) |
 
